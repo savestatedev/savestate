@@ -595,10 +595,12 @@ savestate context compile              Compile context for an agent run
   --agent <id>                         Agent identifier
   --task <text>                        Task intent to compile for
   --limit <n>                          Max RunBrief sections to show
+  --page-size <n>                      Readable alias for --limit
   --offset <n>                         Skip RunBrief sections before --limit
   --json                               Output section counts and pagination metadata
 savestate context explain <run_id>     Explain a compiled context run
   --limit <n>                          Max candidates to show
+  --page-size <n>                      Readable alias for --limit
   --offset <n>                         Skip candidates before --limit
   --json                               Output candidates and pagination metadata
 savestate context validate --file <f>  Validate a context brief JSON file
@@ -662,12 +664,14 @@ savestate trace list                  List Askable Echoes trace runs (no positio
   --json                             Output as JSON
   --json-summary, --summary          Output an envelope with pagination metadata (including maxOffset)
   --offset <n>                       Skip the first N runs (0–1000)
+  --page <n>                         Show a 1-based page (requires --limit or --page-size)
   --limit <n>                        Max runs to show (1–1000)
   --page-size <n>                    Readable alias for --limit
 savestate trace show <run_id>         Show events for one trace run (exactly one run id)
   --json                             Output as JSON
   --json-summary, --summary          Output an envelope with pagination metadata (including maxOffset)
   --offset <n>                       Skip the first N events (0–1000)
+  --page <n>                         Show a 1-based page (requires --limit or --page-size)
   --limit <n>                        Max events to show (1–1000)
   --page-size <n>                    Readable alias for --limit
 savestate trace export                Export trace as JSONL (stdout; no positional arguments)
@@ -676,12 +680,15 @@ savestate trace export                Export trace as JSONL (stdout; no position
   --run <id>                         Export only a specific run
   --format jsonl                     Export format
   --offset <n>                       Skip the first N runs (0–1000)
+  --page <n>                         Show a 1-based page (requires --limit or --page-size)
   --limit <n>                        Max runs to export (1–1000)
   --page-size <n>                    Readable alias for --limit
 
 `trace show` rejects extra run ids instead of silently ignoring them. `trace list` and
 `trace export` reject positional arguments. For an export, `--offset` paginates the full
 run list, so it cannot be combined with `--run <id>`.
+Use `--page` as a one-based alternative to `--offset`; it requires `--limit` or
+`--page-size`, and cannot be combined with `--offset`.
 
 # Get a machine-readable event page with recovery metadata
 savestate trace show run-123 --json-summary --offset 5 --limit 5
