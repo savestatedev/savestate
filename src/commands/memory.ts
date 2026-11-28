@@ -1767,6 +1767,7 @@ export function sortMemoryListEntries(
 
 /** Keep table output readable while still identifying the originating source. */
 export function formatMemoryListSource(source: string): string {
+  if (!source.trim()) return '—';
   const normalized = normalizeMemoryListSource(source).replace(/\s+/g, ' ');
   const characters = Array.from(normalized);
   return characters.length > 18 ? `${characters.slice(0, 15).join('')}...` : normalized;

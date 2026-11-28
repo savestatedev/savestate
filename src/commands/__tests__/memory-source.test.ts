@@ -75,6 +75,10 @@ describe('memory list table source display', () => {
     expect(formatMemoryListSource('  a source with spaces  ')).toBe('a source with s...');
     expect(formatMemoryListSource('openai-assistants-production')).toBe('openai-assistan...');
   });
+
+  it('renders blank legacy sources as an explicit missing value', () => {
+    expect(formatMemoryListSource('   ')).toBe('—');
+  });
 });
 
 describe('memory list table access display', () => {
