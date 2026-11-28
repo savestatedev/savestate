@@ -98,3 +98,7 @@ https://savestate.dev/openapi.json
 https://savestate.dev/.well-known/oauth-protected-resource
 https://github.com/savestatedev/savestate
 https://www.npmjs.com/package/@savestate/cli
+
+## Agent search
+
+- [Site search for agents](https://savestate.dev/.well-known/search?q=your+question): GET with `q` (POST with a plain-text or JSON `{"q": "..."}` body also works). Returns matching page content in Markdown, not a generated answer.
