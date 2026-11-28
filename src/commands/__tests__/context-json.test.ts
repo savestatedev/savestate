@@ -8,6 +8,7 @@ import {
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
   getContextValidatePagination,
+  resolveContextCompilePageSize,
   resolveContextPageSize,
   type ContextCompileJson,
   type ContextConfigJson,
@@ -22,6 +23,18 @@ describe('savestate context explain --page-size', () => {
       'Cannot use --limit and --page-size together; choose one page-size option.',
     );
     expect(() => resolveContextPageSize(undefined, 'many')).toThrow(
+      'Invalid --page-size value "many". Expected a positive integer up to 1000.',
+    );
+  });
+});
+
+describe('savestate context compile --page-size', () => {
+  it('accepts the readable alias and rewrites validation errors', () => {
+    expect(resolveContextCompilePageSize(undefined, '8')).toBe(8);
+    expect(() => resolveContextCompilePageSize('5', '8')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
+    expect(() => resolveContextCompilePageSize(undefined, 'many')).toThrow(
       'Invalid --page-size value "many". Expected a positive integer up to 1000.',
     );
   });

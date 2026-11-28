@@ -338,6 +338,24 @@ export function parseContextCompileLimit(value: string | undefined): number | un
   return limit;
 }
 
+/** Resolve context compile's readable page-size alias without silently choosing between two limits. */
+export function resolveContextCompilePageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseContextCompileLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Parse context validate --offset without turning user input into an unbounded skip. */
 export function parseContextValidateOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -825,13 +843,14 @@ export function registerContextCommands(program: Command): void {
     .requiredOption('-t, --task <intent>', 'Task intent/description (non-empty)')
     .option('-b, --budget <tokens>', 'Token budget', '4000')
     .option('--limit <n>', 'Maximum number of RunBrief section rows to show')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N RunBrief section rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (options) => {
       const compiler = new ContextCompiler();
       const agentId = parseContextAgent(options.agent);
       const task = parseContextTask(options.task);
-      const limit = parseContextCompileLimit(options.limit);
+      const limit = resolveContextCompilePageSize(options.limit, options.pageSize);
       const offset = parseContextCompileOffset(options.offset);
 
       const request: CompileRequest = {

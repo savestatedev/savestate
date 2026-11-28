@@ -595,6 +595,7 @@ savestate context compile              Compile context for an agent run
   --agent <id>                         Agent identifier
   --task <text>                        Task intent to compile for
   --limit <n>                          Max RunBrief sections to show
+  --page-size <n>                      Readable alias for --limit
   --offset <n>                         Skip RunBrief sections before --limit
   --json                               Output section counts and pagination metadata
 savestate context explain <run_id>     Explain a compiled context run
