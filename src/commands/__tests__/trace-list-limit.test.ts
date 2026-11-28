@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseTraceListLimit,
+  parseTracePage,
+  resolveTraceOffset,
   resolveTracePageSize,
   selectTraceRuns,
   traceCommand,
@@ -66,5 +68,25 @@ describe('savestate trace list --limit', () => {
     await expect(
       traceCommand('list', [], { pageSize: '12', jsonSummary: true }),
     ).resolves.toBeUndefined();
+  });
+
+  it('converts a one-based page to an offset', () => {
+    expect(parseTracePage('2')).toBe(2);
+    expect(resolveTraceOffset('2', undefined, 12)).toBe(12);
+  });
+
+  it('rejects page without a page size or with an explicit offset', () => {
+    expect(() => resolveTraceOffset('2', undefined, undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveTraceOffset('2', '12', 10)).toThrow(
+      'Cannot combine --page with --offset.',
+    );
+  });
+
+  it('keeps page offsets within the supported ceiling', () => {
+    expect(() => resolveTraceOffset('102', undefined, 10)).toThrow(
+      'Page 102 exceeds the supported offset ceiling of 1000 for --limit 10.',
+    );
   });
 });
