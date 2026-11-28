@@ -787,7 +787,13 @@ export function registerTraceCommands(program: Command): void {
 export async function traceListCommand(options: TraceListOptions): Promise<void> {
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceListLimit);
   const offset = resolveTraceOffset(options.page, options.offset, limit);
-  const filterOptions = { ...options, limit: limit === undefined ? undefined : String(limit) };
+  // Use the resolved offset so one-based --page navigation affects the data,
+  // not only the pagination hint emitted alongside it.
+  const filterOptions = {
+    ...options,
+    offset: offset === undefined ? undefined : String(offset),
+    limit: limit === undefined ? undefined : String(limit),
+  };
   if (!options.json && !options.jsonSummary) {
     console.log();
   }
@@ -985,7 +991,10 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
     const allRuns = await store.listRuns();
     const runs = applyTraceExportFilters(
       run === 'all' ? allRuns : allRuns.filter((entry) => entry.run_id === run),
-      { offset: options.offset, limit: limit === undefined ? undefined : String(limit) },
+      {
+        offset: offset === undefined ? undefined : String(offset),
+        limit: limit === undefined ? undefined : String(limit),
+      },
     );
     if (run !== 'all' && runs.length === 0) {
       console.log(formatTraceExportMissingJson(
@@ -1025,7 +1034,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
     failForMissingRun();
   }
   const runs = applyTraceExportFilters(candidateRuns, {
-    offset: options.offset,
+    offset: offset === undefined ? undefined : String(offset),
     limit: limit === undefined ? undefined : String(limit),
   });
   const chunks: string[] = [];
