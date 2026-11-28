@@ -26,6 +26,9 @@ import {
   rollbackMemoryCommand,
   expireMemoriesCommand,
   memoryLogCommand,
+  parseMemoryExpireLimit,
+  parseMemoryExpireOffset,
+  resolveMemoryExpireLimit,
 } from './memory-lifecycle.js';
 import { loadConfig } from '../config.js';
 import { resolveStorage } from '../storage/index.js';
@@ -1142,15 +1145,22 @@ export function registerMemoryCommands(program: Command): void {
     .option('--json', 'Output as JSON')
     .action(async (options) => {
       try {
+        // Reject invalid input before loading config, resolving storage, or
+        // prompting for a passphrase. Expiry is destructive, so validation
+        // must complete before any archive work begins.
+        const namespace = parseMemoryNamespace(options.namespace);
+        const limit = resolveMemoryExpireLimit(options.limit, options.pageSize);
+        parseMemoryExpireLimit(limit);
+        parseMemoryExpireOffset(options.offset);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
 
         await expireMemoriesCommand(storage, passphrase, {
-          namespace: parseMemoryNamespace(options.namespace) ?? options.namespace,
+          namespace: namespace ?? options.namespace,
           dryRun: options.dryRun,
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           pageSize: options.pageSize,
           offset: options.offset,
         });
