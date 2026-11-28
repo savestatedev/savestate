@@ -129,7 +129,7 @@
     <p>After you pay, claim the API key yourself from the claim URL. Then <code>savestate login</code>. Card today. No waitlist.</p>
     <ol>
       <li>POST <code>https://savestate.dev/v1/keys</code> with an empty JSON body. The response is HTTP 402 and always includes <code>pay_url</code> and <code>claim_url</code>.</li>
-      <li>Open <code>pay_url</code>. That is Stripe Checkout for Pro at $9/mo. The Team Payment Link is $29/mo.</li>
+      <li>Open <code>pay_url</code> to pay for Pro ($9/mo) in Stripe Checkout. For Team ($29/mo), use the Subscribe to Team button above.</li>
       <li>Poll <code>claim_url</code>. Unpaid stays 402. Processing is 202. Issued is 200 once, with <code>api_key</code>. Store that key. Claimed is 409. Expired is 410.</li>
       <li>Send <code>Authorization: Bearer &lt;api_key&gt;</code>, or run <code>savestate login</code>.</li>
     </ol>
