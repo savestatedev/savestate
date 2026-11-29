@@ -12,6 +12,8 @@ import type { SnapshotIndexEntry } from '../index-file.js';
 
 interface StatsOptions {
   json?: boolean;
+  jsonSummary?: boolean;
+  summary?: boolean;
   platform?: string;
   adapter?: string;
   exclude?: string;
@@ -525,6 +527,7 @@ export function formatStatsMissingJson(): string {
 }
 
 export async function statsCommand(options: StatsOptions): Promise<void> {
+  const jsonOutput = options.json === true || options.jsonSummary === true || options.summary === true;
   parseStatsPlatform(options.platform);
   parseStatsAdapter(options.adapter);
   parseStatsExclude(options.exclude);
@@ -537,12 +540,12 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
   resolveStatsLimit(options.limit, options.pageSize);
   resolveStatsOffset(options);
 
-  if (!options.json) {
+  if (!jsonOutput) {
     console.log();
   }
 
   if (!isInitialized()) {
-    if (options.json) {
+    if (jsonOutput) {
       console.log(formatStatsMissingJson());
       return;
     }
@@ -555,7 +558,7 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
   const matching = filterStatsEntries(index.snapshots, options);
   const filtered = applyStatsFilters(index.snapshots, options);
 
-  if (options.json) {
+  if (jsonOutput) {
     const offset = resolveStatsOffset(options) ?? 0;
     const limit = resolveStatsLimit(options.limit, options.pageSize) ?? null;
     // An offset without a page size is a one-shot slice, not a navigable page.
