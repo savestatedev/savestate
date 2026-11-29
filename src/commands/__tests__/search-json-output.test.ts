@@ -24,5 +24,8 @@ describe('savestate search output mode', () => {
     expect(() => resolveSearchFormat('table', true)).toThrow(
       'Cannot combine --format table with legacy JSON output flags.',
     );
+    expect(() => resolveSearchFormat(undefined, true, true)).toThrow(
+      'Cannot combine --json with --json-summary; choose one output mode.',
+    );
   });
 });

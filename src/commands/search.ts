@@ -129,6 +129,9 @@ export function resolveSearchFormat(
   jsonSummary = false,
 ): SearchFormat {
   const format = parseSearchFormat(formatValue);
+  if (json && jsonSummary) {
+    throw new Error('Cannot combine --json with --json-summary; choose one output mode.');
+  }
   const legacyFormat = jsonSummary ? 'json-summary' : json ? 'json' : undefined;
   if (format !== undefined && legacyFormat !== undefined && format !== legacyFormat) {
     throw new Error(`Cannot combine --format ${format} with legacy JSON output flags.`);
