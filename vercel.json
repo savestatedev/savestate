@@ -6,6 +6,7 @@
     { "source": "/login", "destination": "/dashboard", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/.well-known/search", "destination": "/api/agent-search" },
     { "source": "/v1/keys", "destination": "/api/v1/keys" },
     { "source": "/v1/keys/claims/:id", "destination": "/api/v1/keys/claims/:id" },
     { "source": "/dashboard", "destination": "/dashboard.html" },
