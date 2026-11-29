@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSearchJsonOutput } from '../search.js';
+import { isSearchJsonOutput, parseSearchFormat, resolveSearchFormat } from '../search.js';
 
 describe('savestate search output mode', () => {
   it('treats --json-summary as machine-readable output', () => {
@@ -8,5 +8,21 @@ describe('savestate search output mode', () => {
 
   it('keeps the default search interactive', () => {
     expect(isSearchJsonOutput({ json: false, jsonSummary: false })).toBe(false);
+  });
+
+  it('accepts explicit formats and the summary alias', () => {
+    expect(parseSearchFormat(' JSON ')).toBe('json');
+    expect(parseSearchFormat('summary')).toBe('json-summary');
+    expect(resolveSearchFormat(undefined)).toBe('table');
+    expect(resolveSearchFormat('json-summary')).toBe('json-summary');
+  });
+
+  it('rejects invalid and contradictory output formats', () => {
+    expect(() => parseSearchFormat('yaml')).toThrow(
+      'Invalid --format value "yaml". Expected one of table, json, json-summary, or summary.',
+    );
+    expect(() => resolveSearchFormat('table', true)).toThrow(
+      'Cannot combine --format table with legacy JSON output flags.',
+    );
   });
 });
