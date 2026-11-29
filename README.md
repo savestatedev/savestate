@@ -492,6 +492,7 @@ savestate memory list --since 2026-10-01 --until 2026-10-31 --json-summary
 ```
 
 savestate search <query>              Search across snapshot contents
+  --format <format>                  Output format: table, pretty, json, json-summary, or summary
   --type <types>                     Limit to memory, conversation, identity, or knowledge
   --exclude <types>                  Skip memory, conversation, identity, or knowledge
   --since <date>                     Only search snapshots taken on or after an ISO 8601 date
