@@ -353,7 +353,7 @@
         <tr><th>Flag</th><th>Description</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>--json</code></td><td>Emit usage statistics as JSON, including <code>found</code> plus pagination metadata (total matching snapshots, shown, remaining, offset, limit, page, pageSize, totalPages, emptyReason, suggestedOffset for an exhausted page, and next/previous page offsets). Does not decrypt archives. When SaveState is not initialized, emits a missing summary (found, total, totalBytes, first, latest, storage; omits extra fields). Useful for scripting.</td></tr>
+        <tr><td><code>--json</code></td><td>Emit usage statistics as JSON, including <code>found</code> plus pagination metadata (total matching snapshots, shown, remaining, offset, limit, page, pageSize, totalPages, emptyReason, suggestedOffset for an exhausted page, and next/previous page offsets). Does not decrypt archives. When SaveState is not initialized, emits the same stable schema with zero values, empty adapter/platform maps, an empty tag list, <code>storage: null</code>, and collection-empty pagination metadata. Useful for scripting.</td></tr>
         <tr><td><code>--platform &lt;id&gt;</code></td><td>Only snapshots recorded from this platform. Matching is case-insensitive and ignores surrounding whitespace. Must be a single non-empty platform id (no spaces or commas).</td></tr>
         <tr><td><code>--adapter &lt;id&gt;</code></td><td>Only snapshots from this adapter. Must be one of: clawdbot, claude-code, claude-web, openai-assistants, chatgpt, gemini, cursor, windsurf.</td></tr>
         <tr><td><code>--exclude &lt;ids&gt;</code></td><td>Skip snapshots from these adapters. Must be one or more of: clawdbot, claude-code, claude-web, openai-assistants, chatgpt, gemini, cursor, windsurf.</td></tr>
@@ -363,6 +363,7 @@
         <tr><td><code>--tag &lt;tag&gt;</code></td><td>Only snapshots tagged with this label. Must be a single non-empty snapshot tag (no commas).</td></tr>
         <tr><td><code>--label &lt;label&gt;</code></td><td>Only snapshots with this label. Must be a single non-empty snapshot label (no commas).</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Only aggregate the N most recent snapshots. Must be a positive integer up to 1000. Human-readable output includes the next page offset when more matches remain.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>. Do not combine both flags.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N snapshots after filters. Must be a non-negative integer up to 1000. Human-readable output includes the previous page offset when this is a later page.</td></tr>
       </tbody>
     </table>
