@@ -12,6 +12,7 @@ import { listAdapters } from '../adapters/registry.js';
 import type { SearchResult } from '../types.js';
 
 interface SearchOptions {
+  format?: string;
   type?: string;
   exclude?: string;
   since?: string;
@@ -103,9 +104,40 @@ function suggestedSearchOffset(offset: number, limit: number, total: number | nu
 
 /** Keep both JSON modes free of interactive banners and progress output. */
 export function isSearchJsonOutput(
-  options: Pick<SearchOptions, 'json' | 'jsonSummary'>,
+  options: Pick<SearchOptions, 'format' | 'json' | 'jsonSummary'>,
 ): boolean {
-  return options.json === true || options.jsonSummary === true;
+  return options.format === 'json' || options.format === 'json-summary'
+    || options.json === true || options.jsonSummary === true;
+}
+
+const SEARCH_FORMATS = ['table', 'json', 'json-summary'] as const;
+type SearchFormat = (typeof SEARCH_FORMATS)[number];
+
+export function parseSearchFormat(value: string | undefined): SearchFormat | undefined {
+  if (value === undefined) return undefined;
+  const format = value.trim().toLowerCase();
+  if (format === 'pretty') return 'table';
+  if (format === 'summary') return 'json-summary';
+  if ((SEARCH_FORMATS as readonly string[]).includes(format)) return format as SearchFormat;
+  throw new Error(
+    `Invalid --format value "${value}". Expected one of table, pretty, json, json-summary, or summary.`,
+  );
+}
+
+export function resolveSearchFormat(
+  formatValue: string | undefined,
+  json = false,
+  jsonSummary = false,
+): SearchFormat {
+  const format = parseSearchFormat(formatValue);
+  if (json && jsonSummary) {
+    throw new Error('Cannot combine --json with --json-summary; choose one output mode.');
+  }
+  const legacyFormat = jsonSummary ? 'json-summary' : json ? 'json' : undefined;
+  if (format !== undefined && legacyFormat !== undefined && format !== legacyFormat) {
+    throw new Error(`Cannot combine --format ${format} with legacy JSON output flags.`);
+  }
+  return format ?? legacyFormat ?? 'table';
 }
 
 /** Keep interactive search output explicit about both inclusion and exclusion filters. */
@@ -738,6 +770,7 @@ export function parseSearchQuery(value: string | undefined): string {
 
 export async function searchCommand(rawQuery: string, options: SearchOptions): Promise<void> {
   const query = parseSearchQuery(rawQuery);
+  const outputFormat = resolveSearchFormat(options.format, options.json, options.jsonSummary);
   const snapshotId = parseSearchSnapshot(options.snapshot);
   const adapter = parseSearchAdapter(options.adapter);
   const since = parseSearchSince(options.since);
@@ -755,7 +788,8 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
     ? (requestedTypes ?? [...SEARCH_TYPES]).filter((type) => !excludedTypes.includes(type))
     : requestedTypes;
 
-  const jsonOutput = isSearchJsonOutput(options);
+  const jsonOutput = outputFormat !== 'table';
+  const jsonSummary = outputFormat === 'json-summary';
 
   if (!jsonOutput) {
     console.log();
@@ -765,7 +799,7 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
     if (jsonOutput) {
       const limit = resolveSearchLimit(options.limit, options.pageSize);
       const offset = resolveSearchOffset(options.offset, options.page, limit) ?? 0;
-      const filters = options.jsonSummary
+      const filters = jsonSummary
         ? {
           // Keep uninitialized summaries aligned with initialized searches:
           // report the effective type set after exclusions are applied.
@@ -779,7 +813,7 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
           label: options.label,
         }
         : undefined;
-      console.log(options.jsonSummary
+      console.log(jsonSummary
         ? formatSearchMissingSummaryJson(query, snapshotId ?? '', offset, limit, filters)
         : formatSearchMissingJson(query, snapshotId ?? ''));
       return;
@@ -793,7 +827,7 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
 
   if (types?.length === 0) {
     if (jsonOutput) {
-      console.log(options.jsonSummary
+      console.log(jsonSummary
         ? formatSearchResultsSummaryJson({
           query,
           results: [],
@@ -840,7 +874,7 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
       if (jsonOutput) {
         const limit = resolveSearchLimit(options.limit, options.pageSize);
         const offset = resolveSearchOffset(options.offset, options.page, limit) ?? 0;
-        console.log(options.jsonSummary
+        console.log(jsonSummary
           ? formatSearchMissingSummaryJson(query, snapshotId, offset, limit, {
             type: types,
             exclude: excludedTypes,
@@ -902,7 +936,7 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
     spinner?.stop();
 
     if (jsonOutput) {
-      console.log(options.jsonSummary
+      console.log(jsonSummary
         ? formatSearchResultsSummaryJson({
           query,
           results,
