@@ -1044,6 +1044,10 @@ export function applyListFilters(
 
   return snapshots.filter((s) => {
     const ts = new Date(s.timestamp).getTime();
+    // An invalid legacy timestamp cannot be placed inside a requested date
+    // range. Keep it visible for unfiltered listings, but exclude it when a
+    // date boundary is active instead of letting NaN comparisons pass.
+    if ((since !== undefined || until !== undefined) && Number.isNaN(ts)) return false;
     if (since !== undefined && ts < since) return false;
     if (until !== undefined && ts > until) return false;
     // Indexes created by older adapters may preserve casing or whitespace.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyListFilters,
   formatListJson,
   formatListJsonSummary,
   formatListMissingJson,
@@ -227,6 +228,13 @@ describe('savestate list --json', () => {
       nextOffset: 1,
       guidance: { action: 'next', offset: 1, page: 2 },
     });
+  });
+
+  it('excludes invalid legacy timestamps from date-filtered results', () => {
+    const invalid = { ...older, id: 'ss-invalid', timestamp: 'legacy-date' };
+
+    expect(applyListFilters([invalid, older], { since: '2026-01-01' })).toEqual([older]);
+    expect(applyListFilters([invalid, older], {})).toEqual([invalid, older]);
   });
 
   it('does not read payload-only fields in summary mode', () => {
