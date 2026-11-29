@@ -4870,9 +4870,19 @@ describe('CLI docs', () => {
     const statsSection = docs.slice(docs.indexOf('id="stats"'), docs.indexOf('id="doctor"'));
     expect(statsSection).toContain('--json');
     expect(statsSection).toContain('scripting');
-    expect(statsSection).toContain('found, total, totalBytes, first, latest, storage');
+    expect(statsSection).toContain('stable schema with zero values');
+    expect(statsSection).toContain('storage: null');
     expect(statsSection).toContain('savestate stats --json');
     expect(stats).toContain('export function formatStatsMissingJson');
+  });
+
+  it('documents stats --page-size as the limit alias', () => {
+    const statsSection = docs.slice(docs.indexOf('id="stats"'), docs.indexOf('id="doctor"'));
+    const statsBlock = cli.slice(cli.indexOf("command('stats')"), cli.indexOf("command('doctor')"));
+    expect(statsSection).toContain('--page-size');
+    expect(statsSection).toContain('Readable alias for <code>--limit</code>');
+    expect(statsBlock).toContain(".option('--page-size <n>'");
+    expect(stats).toContain('export function resolveStatsLimit');
   });
 
   it('documents stats --adapter as a known adapter', () => {

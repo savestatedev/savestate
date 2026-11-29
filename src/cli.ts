@@ -164,6 +164,7 @@ program
   .option('--label <label>', 'Only snapshots with this label (single non-empty snapshot label)')
   .option('--limit <n>', 'Only aggregate the N most recent snapshots')
   .option('--page-size <n>', 'Readable alias for --limit')
+  .option('--page <n>', 'Show a 1-based page (requires --limit or --page-size)')
   .option('--offset <n>', 'Skip the first N snapshots after filters (non-negative integer up to 1000)')
   .action(statsCommand);
 
