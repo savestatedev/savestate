@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseListLimit, parseListPage, resolveListOffset } from '../list.js';
+import { parseListLimit, parseListPage, resolveListLimit, resolveListOffset } from '../list.js';
 
 describe('savestate list --limit', () => {
   it('defaults to 50 snapshots', () => {
@@ -25,6 +25,13 @@ describe('savestate list --limit', () => {
     expect(parseListLimit('1000')).toBe(1000);
     expect(() => parseListLimit('1001')).toThrow(
       'Invalid --limit value "1001". Expected a positive integer up to 1000.',
+    );
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveListLimit(undefined, '12')).toBe(12);
+    expect(() => resolveListLimit('12', '20')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
     );
   });
 });

@@ -12,6 +12,7 @@ interface ListOptions {
   oldestFirst?: boolean;
   reverse?: boolean;
   limit?: string;
+  pageSize?: string;
   page?: string;
   offset?: string;
   since?: string;
@@ -525,6 +526,17 @@ export function parseListLimit(value: string | undefined): number {
   return limit;
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveListLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return parseListLimit(pageSizeValue ?? limitValue);
+}
+
 /** Parse list --offset without turning user input errors into an unbounded skip. */
 export function parseListOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -859,7 +871,7 @@ export async function listCommand(options: ListOptions): Promise<void> {
   parseListSnapshot(options.snapshot);
   parseListTag(options.tag);
   parseListLabel(options.label);
-  const limit = parseListLimit(options.limit);
+  const limit = resolveListLimit(options.limit, options.pageSize);
   const offset = resolveListOffset(options.offset, options.page, limit);
   const oldestFirst = Boolean(options.oldestFirst || options.reverse);
   const filters = {
