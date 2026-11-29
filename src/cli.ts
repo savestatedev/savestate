@@ -370,6 +370,7 @@ import { searchCommand } from './commands/search.js';
 program
   .command('search <query>')
   .description('Search across all snapshots (non-empty query)')
+  .option('--format <format>', 'Output format: table, json, json-summary, or summary')
   .option('--type <type>', 'Filter by type (one or more of: memory, conversation, identity, knowledge)')
   .option('--exclude <types>', 'Skip search types (one or more of: memory, conversation, identity, knowledge)')
   .option('--since <date>', 'Only snapshots taken on or after this date (ISO 8601)')
