@@ -7,6 +7,7 @@ import { isInitialized, loadConfig } from '../config.js';
 import { loadIndex, type SnapshotIndexEntry } from '../index-file.js';
 
 interface ListOptions {
+  format?: string;
   json?: boolean;
   jsonSummary?: boolean;
   oldestFirst?: boolean;
@@ -23,6 +24,36 @@ interface ListOptions {
   snapshot?: string;
   tag?: string;
   label?: string;
+}
+
+const LIST_FORMATS = ['table', 'json', 'json-summary'] as const;
+type ListFormat = (typeof LIST_FORMATS)[number];
+
+/** Parse explicit list output formats while keeping aliases user-friendly. */
+export function parseListFormat(value: string | undefined): ListFormat | undefined {
+  if (value === undefined) return undefined;
+
+  const format = value.trim().toLowerCase();
+  if (format === 'summary') return 'json-summary';
+  if ((LIST_FORMATS as readonly string[]).includes(format)) return format as ListFormat;
+
+  throw new Error(
+    `Invalid --format value "${value}". Expected one of table, json, json-summary, or summary.`,
+  );
+}
+
+/** Resolve explicit format and legacy JSON flags without silently choosing one. */
+export function resolveListFormat(
+  formatValue: string | undefined,
+  json = false,
+  jsonSummary = false,
+): ListFormat {
+  const format = parseListFormat(formatValue);
+  const legacyFormat = jsonSummary ? 'json-summary' : json ? 'json' : undefined;
+  if (format !== undefined && legacyFormat !== undefined && format !== legacyFormat) {
+    throw new Error(`Cannot combine --format ${format} with legacy JSON output flags.`);
+  }
+  return format ?? legacyFormat ?? 'table';
 }
 
 const MAX_LIST_LIMIT = 1000;
@@ -191,6 +222,13 @@ export function normalizeListJsonTags(tags?: string[]): string[] {
 export function normalizeListJsonLabel(label?: string | null): string | null {
   const normalized = label?.trim() ?? '';
   return normalized.length > 0 ? normalized : null;
+}
+
+/** Reject passing an ordering flag and its alias together. */
+export function validateListOrdering(reverse = false, oldestFirst = false): void {
+  if (reverse && oldestFirst) {
+    throw new Error('Cannot combine --reverse with --oldest-first; choose one ordering option.');
+  }
 }
 
 /** Keep JSON filter metadata aligned with the values used by the filter parser. */
@@ -866,6 +904,7 @@ export function parseListLabel(value: string | undefined): string | undefined {
 }
 
 export async function listCommand(options: ListOptions): Promise<void> {
+  validateListOrdering(options.reverse === true, options.oldestFirst === true);
   validateListDateRange(options.since, options.until);
   parseListAdapter(options.adapter);
   parseListPlatform(options.platform);
@@ -887,14 +926,15 @@ export async function listCommand(options: ListOptions): Promise<void> {
     label: options.label,
   };
 
-  const jsonOutput = options.json === true || options.jsonSummary === true;
+  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
+  const jsonOutput = outputFormat !== 'table';
   if (!jsonOutput) {
     console.log();
   }
 
   if (!isInitialized()) {
     if (jsonOutput) {
-      console.log(options.jsonSummary
+      console.log(outputFormat === 'json-summary'
         ? formatListMissingJsonSummary(limit, offset, oldestFirst, filters)
         : formatListMissingJson(limit, offset, oldestFirst, filters));
       return;
@@ -910,7 +950,7 @@ export async function listCommand(options: ListOptions): Promise<void> {
 
   if (jsonOutput) {
     console.log(
-      options.jsonSummary
+      outputFormat === 'json-summary'
         ? formatListJsonSummary(filtered, limit, offset, oldestFirst, {
           ...filters,
         })
@@ -1044,6 +1084,10 @@ export function applyListFilters(
 
   return snapshots.filter((s) => {
     const ts = new Date(s.timestamp).getTime();
+    // An invalid legacy timestamp cannot be placed inside a requested date
+    // range. Keep it visible for unfiltered listings, but exclude it when a
+    // date boundary is active instead of letting NaN comparisons pass.
+    if ((since !== undefined || until !== undefined) && Number.isNaN(ts)) return false;
     if (since !== undefined && ts < since) return false;
     if (until !== undefined && ts > until) return false;
     // Indexes created by older adapters may preserve casing or whitespace.

@@ -103,6 +103,7 @@ program
   .command('list')
   .alias('ls')
   .description('List all snapshots')
+  .option('--format <format>', 'Output format: table, json, json-summary, or summary')
   .option('--json', 'Output as JSON')
   .option('--json-summary, --summary', 'Output pagination metadata as JSON without snapshot records (implies --json)')
   .option('--reverse', 'Show oldest snapshots first (alias for --oldest-first)')

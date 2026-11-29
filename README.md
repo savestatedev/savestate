@@ -192,6 +192,7 @@ savestate restore [snapshot-id]       Restore from a snapshot (default: latest)
   --tag <tag>                        Restore the newest snapshot with this tag
   --label <label>                    Restore the newest snapshot with this label
 savestate list                        List all snapshots
+  --format <format>                   Output format: table, json, json-summary, or summary
   --json                             Output as JSON
   --json-summary, --summary          Output pagination metadata without snapshot records (implies --json)
   --oldest-first                     Show snapshots from oldest to newest
@@ -203,9 +204,14 @@ savestate list                        List all snapshots
   --exclude <ids>                    Exclude snapshots from comma-separated adapters
   --since <date>                     Only snapshots taken after an ISO 8601 date
   --until <date>                     Only snapshots taken before an ISO 8601 date
+
+Date filters exclude legacy snapshot-index entries whose timestamps are malformed;
+unfiltered listings still show those entries with an `Unknown date` display value.
   --snapshot <id>                    Show one snapshot by ID
   --tag <tag>                        Only snapshots with this tag
   --label <label>                    Only snapshots with this label
+
+`--reverse` is an alias for `--oldest-first`; pass only one ordering flag.
 
 savestate doctor                     Verify snapshot archives and incremental chains
   --json                             Output per-snapshot diagnoses as JSON
