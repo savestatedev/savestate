@@ -192,6 +192,7 @@ savestate restore [snapshot-id]       Restore from a snapshot (default: latest)
   --tag <tag>                        Restore the newest snapshot with this tag
   --label <label>                    Restore the newest snapshot with this label
 savestate list                        List all snapshots
+  --format <format>                   Output format: table, json, json-summary, or summary
   --json                             Output as JSON
   --json-summary, --summary          Output pagination metadata without snapshot records (implies --json)
   --oldest-first                     Show snapshots from oldest to newest

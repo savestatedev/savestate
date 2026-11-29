@@ -7,6 +7,7 @@ import { isInitialized, loadConfig } from '../config.js';
 import { loadIndex, type SnapshotIndexEntry } from '../index-file.js';
 
 interface ListOptions {
+  format?: string;
   json?: boolean;
   jsonSummary?: boolean;
   oldestFirst?: boolean;
@@ -23,6 +24,36 @@ interface ListOptions {
   snapshot?: string;
   tag?: string;
   label?: string;
+}
+
+const LIST_FORMATS = ['table', 'json', 'json-summary'] as const;
+type ListFormat = (typeof LIST_FORMATS)[number];
+
+/** Parse explicit list output formats while keeping aliases user-friendly. */
+export function parseListFormat(value: string | undefined): ListFormat | undefined {
+  if (value === undefined) return undefined;
+
+  const format = value.trim().toLowerCase();
+  if (format === 'summary') return 'json-summary';
+  if ((LIST_FORMATS as readonly string[]).includes(format)) return format as ListFormat;
+
+  throw new Error(
+    `Invalid --format value "${value}". Expected one of table, json, json-summary, or summary.`,
+  );
+}
+
+/** Resolve explicit format and legacy JSON flags without silently choosing one. */
+export function resolveListFormat(
+  formatValue: string | undefined,
+  json = false,
+  jsonSummary = false,
+): ListFormat {
+  const format = parseListFormat(formatValue);
+  const legacyFormat = jsonSummary ? 'json-summary' : json ? 'json' : undefined;
+  if (format !== undefined && legacyFormat !== undefined && format !== legacyFormat) {
+    throw new Error(`Cannot combine --format ${format} with legacy JSON output flags.`);
+  }
+  return format ?? legacyFormat ?? 'table';
 }
 
 const MAX_LIST_LIMIT = 1000;
@@ -895,14 +926,15 @@ export async function listCommand(options: ListOptions): Promise<void> {
     label: options.label,
   };
 
-  const jsonOutput = options.json === true || options.jsonSummary === true;
+  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
+  const jsonOutput = outputFormat !== 'table';
   if (!jsonOutput) {
     console.log();
   }
 
   if (!isInitialized()) {
     if (jsonOutput) {
-      console.log(options.jsonSummary
+      console.log(outputFormat === 'json-summary'
         ? formatListMissingJsonSummary(limit, offset, oldestFirst, filters)
         : formatListMissingJson(limit, offset, oldestFirst, filters));
       return;
@@ -918,7 +950,7 @@ export async function listCommand(options: ListOptions): Promise<void> {
 
   if (jsonOutput) {
     console.log(
-      options.jsonSummary
+      outputFormat === 'json-summary'
         ? formatListJsonSummary(filtered, limit, offset, oldestFirst, {
           ...filters,
         })

@@ -4,8 +4,28 @@ import {
   parseListPage,
   resolveListLimit,
   resolveListOffset,
+  parseListFormat,
+  resolveListFormat,
   validateListOrdering,
 } from '../list.js';
+
+describe('savestate list --format', () => {
+  it('accepts explicit formats and the summary alias', () => {
+    expect(parseListFormat(' JSON ')).toBe('json');
+    expect(parseListFormat('summary')).toBe('json-summary');
+    expect(resolveListFormat(undefined)).toBe('table');
+    expect(resolveListFormat('json-summary')).toBe('json-summary');
+  });
+
+  it('rejects invalid and contradictory output formats', () => {
+    expect(() => parseListFormat('yaml')).toThrow(
+      'Invalid --format value "yaml". Expected one of table, json, json-summary, or summary.',
+    );
+    expect(() => resolveListFormat('table', true)).toThrow(
+      'Cannot combine --format table with legacy JSON output flags.',
+    );
+  });
+});
 
 describe('savestate list --limit', () => {
   it('defaults to 50 snapshots', () => {
