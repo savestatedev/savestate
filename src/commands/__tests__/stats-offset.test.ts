@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   applyStatsFilters,
   getStatsPreviousOffset,
+  parseStatsPage,
   parseStatsOffset,
+  resolveStatsOffset,
   selectStatsOffsetEntries,
   suggestStatsOffset,
 } from '../stats.js';
@@ -22,6 +24,20 @@ function entry(partial: Partial<SnapshotIndexEntry>): SnapshotIndexEntry {
 }
 
 describe('savestate stats --offset', () => {
+  it('resolves a 1-based page into an offset', () => {
+    expect(parseStatsPage('2')).toBe(2);
+    expect(resolveStatsOffset({ page: '2', pageSize: '10' })).toBe(10);
+  });
+
+  it('requires a page size and rejects ambiguous pagination', () => {
+    expect(() => resolveStatsOffset({ page: '2' })).toThrow(
+      'Cannot use --page without --limit or --page-size.',
+    );
+    expect(() => resolveStatsOffset({ page: '2', pageSize: '10', offset: '10' })).toThrow(
+      'Cannot use --offset with --page; choose one pagination option.',
+    );
+  });
+
   it('defaults to undefined', () => {
     expect(parseStatsOffset(undefined)).toBeUndefined();
   });

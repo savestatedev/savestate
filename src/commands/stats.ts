@@ -22,6 +22,7 @@ interface StatsOptions {
   label?: string;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
 }
 
@@ -248,6 +249,36 @@ export function parseStatsOffset(value: string | undefined): number | undefined 
   return offset;
 }
 
+/** Parse stats --page as a 1-based page number that requires a page size. */
+export function parseStatsPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized) || Number(normalized) < 1) {
+    throw new Error('Invalid --page value. Expected a positive 1-based page number.');
+  }
+  return Number(normalized);
+}
+
+/** Resolve page navigation while keeping --offset and --page unambiguous. */
+export function resolveStatsOffset(options: Pick<StatsOptions, 'offset' | 'page' | 'limit' | 'pageSize'>): number | undefined {
+  const offset = parseStatsOffset(options.offset);
+  const page = parseStatsPage(options.page);
+  const limit = resolveStatsLimit(options.limit, options.pageSize);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --offset with --page; choose one pagination option.');
+  }
+  if (page !== undefined && limit === undefined) {
+    throw new Error('Cannot use --page without --limit or --page-size.');
+  }
+  if (page === undefined || limit === undefined) return offset;
+  const resolvedOffset = (page - 1) * limit;
+  if (resolvedOffset > MAX_STATS_OFFSET) {
+    throw new Error(`Invalid --page value "${page}". The resulting offset must be at most ${MAX_STATS_OFFSET}.`);
+  }
+  return resolvedOffset;
+}
+
 /** Skip the first N snapshots when stats --offset is set. */
 export function selectStatsOffsetEntries<T>(entries: T[], offset?: number): T[] {
   if (offset === undefined) return entries;
@@ -342,11 +373,11 @@ export function sortStatsEntries(snapshots: SnapshotIndexEntry[]): SnapshotIndex
 /** Resolve stats snapshot filters before aggregating usage. */
 export function applyStatsFilters(
   snapshots: SnapshotIndexEntry[],
-  options: Pick<StatsOptions, 'platform' | 'adapter' | 'exclude' | 'snapshot' | 'since' | 'until' | 'tag' | 'label' | 'limit' | 'pageSize' | 'offset'>,
+  options: Pick<StatsOptions, 'platform' | 'adapter' | 'exclude' | 'snapshot' | 'since' | 'until' | 'tag' | 'label' | 'limit' | 'pageSize' | 'page' | 'offset'>,
 ): SnapshotIndexEntry[] {
   let filtered = filterStatsEntries(snapshots, options);
   const limit = resolveStatsLimit(options.limit, options.pageSize);
-  const offset = parseStatsOffset(options.offset);
+  const offset = resolveStatsOffset(options);
   if (limit !== undefined || offset !== undefined) {
     filtered = selectStatsOffsetEntries(
       sortStatsEntries(filtered),
@@ -504,7 +535,7 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
   parseStatsTag(options.tag);
   parseStatsLabel(options.label);
   resolveStatsLimit(options.limit, options.pageSize);
-  parseStatsOffset(options.offset);
+  resolveStatsOffset(options);
 
   if (!options.json) {
     console.log();
@@ -525,7 +556,7 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
   const filtered = applyStatsFilters(index.snapshots, options);
 
   if (options.json) {
-    const offset = parseStatsOffset(options.offset) ?? 0;
+    const offset = resolveStatsOffset(options) ?? 0;
     const limit = resolveStatsLimit(options.limit, options.pageSize) ?? null;
     // An offset without a page size is a one-shot slice, not a navigable page.
     const hasPrevious = hasStatsPreviousPage(offset, limit);
@@ -559,7 +590,7 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
   }
 
   const stats = computeStats(filtered);
-  const offset = parseStatsOffset(options.offset) ?? 0;
+  const offset = resolveStatsOffset(options) ?? 0;
   const limit = resolveStatsLimit(options.limit, options.pageSize);
 
   console.log(chalk.bold('📊 SaveState Stats'));
