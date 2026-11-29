@@ -46,14 +46,14 @@ export function parseMemoryListFormat(value: string | undefined): MemoryListForm
   if (value === undefined) return undefined;
 
   const format = value.trim().toLowerCase();
-  if (format === 'pretty') return 'table';
+  if (format === 'pretty' || format === 'text') return 'table';
   if (format === 'summary') return 'json-summary';
   if ((MEMORY_LIST_FORMATS as readonly string[]).includes(format)) {
     return format as MemoryListFormat;
   }
 
   throw new Error(
-    `Invalid --format value "${value}". Expected one of table, json, json-summary, or summary. Alias: pretty.`,
+    `Invalid --format value "${value}". Expected one of table, json, json-summary, summary, or text. Aliases: pretty, text.`,
   );
 }
 
@@ -720,7 +720,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--page <n>', '1-based page number (use instead of --offset)')
     .option('--offset <n>', 'Skip the first N memories (0-1000; use nextOffset for continuation)')
     .option('-s, --snapshot <id>', 'Snapshot to inspect (default: latest)')
-    .option('--format <format>', 'Output format: table, json, json-summary, summary, or pretty (alias for table)')
+    .option('--format <format>', 'Output format: table, json, json-summary, summary, pretty, or text (aliases for table)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output JSON metadata without memory content; --summary is the short alias (implies --json)')
     .option('--metadata-only', 'Output JSON metadata without memory content (implies --json)')

@@ -15,7 +15,7 @@ describe('savestate memory log output format', () => {
   });
 
   it('explains the pretty alias when an explicit format is invalid', () => {
-    expect(() => parseMemoryListFormat('yaml')).toThrow(/table, json, json-summary, or summary/);
+    expect(() => parseMemoryListFormat('yaml')).toThrow(/table, json, json-summary, summary, or text/);
   });
 
   it('documents explicit formats on memory log', () => {
