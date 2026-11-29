@@ -736,6 +736,7 @@ export function registerMemoryCommands(program: Command): void {
         // Validate pagination before touching encrypted storage or prompting for a passphrase.
         const limit = resolveMemoryListLimit(options.limit, options.pageSize);
         const offset = resolveMemoryListOffset(options.offset, options.page, limit);
+        const source = parseMemorySource(options.source);
         const namespace = parseMemoryNamespace(options.namespace);
         validateMemoryNamespaceFilters(namespace, options.unassigned);
         const format = resolveMemoryListFormat(
@@ -751,7 +752,7 @@ export function registerMemoryCommands(program: Command): void {
         await listMemories(storage, passphrase, {
           tier: parseMemoryTier(options.tier),
           pinned: parseMemoryPinnedFilter(options.pinned, options.unpinned),
-          source: parseMemorySource(options.source),
+          source,
           until,
           namespace,
           unassignedNamespace: options.unassigned,
