@@ -6109,4 +6109,12 @@ describe('CLI docs', () => {
     expect(receiptsSection).toContain('shownBytes');
     expect(receiptsSection).toContain('totalBytes');
   });
+
+  it('keeps receipt CLI help aligned with its pagination bounds', () => {
+    const receiptsBlock = cli.slice(cli.indexOf("command('receipts')"), cli.indexOf("command('stats')"));
+    expect(receiptsBlock).toContain('positive integer up to 1000');
+    expect(receiptsBlock).toContain('non-negative integer');
+    expect(receiptsBlock).toContain('1-based receipt page');
+    expect(receiptsBlock).toContain('ISO 8601 date');
+  });
 });
