@@ -26,6 +26,9 @@ import {
   rollbackMemoryCommand,
   expireMemoriesCommand,
   memoryLogCommand,
+  parseMemoryExpireLimit,
+  parseMemoryExpireOffset,
+  resolveMemoryExpireLimit,
 } from './memory-lifecycle.js';
 import { loadConfig } from '../config.js';
 import { resolveStorage } from '../storage/index.js';
@@ -43,14 +46,14 @@ export function parseMemoryListFormat(value: string | undefined): MemoryListForm
   if (value === undefined) return undefined;
 
   const format = value.trim().toLowerCase();
-  if (format === 'pretty') return 'table';
+  if (format === 'pretty' || format === 'text') return 'table';
   if (format === 'summary') return 'json-summary';
   if ((MEMORY_LIST_FORMATS as readonly string[]).includes(format)) {
     return format as MemoryListFormat;
   }
 
   throw new Error(
-    `Invalid --format value "${value}". Expected one of table, json, json-summary, or summary. Alias: pretty.`,
+    `Invalid --format value "${value}". Expected one of table, json, json-summary, summary, or text. Aliases: pretty, text.`,
   );
 }
 
@@ -717,7 +720,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--page <n>', '1-based page number (use instead of --offset)')
     .option('--offset <n>', 'Skip the first N memories (0-1000; use nextOffset for continuation)')
     .option('-s, --snapshot <id>', 'Snapshot to inspect (default: latest)')
-    .option('--format <format>', 'Output format: table, json, json-summary, summary, or pretty (alias for table)')
+    .option('--format <format>', 'Output format: table, json, json-summary, summary, pretty, or text (aliases for table)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output JSON metadata without memory content; --summary is the short alias (implies --json)')
     .option('--metadata-only', 'Output JSON metadata without memory content (implies --json)')
@@ -733,6 +736,7 @@ export function registerMemoryCommands(program: Command): void {
         // Validate pagination before touching encrypted storage or prompting for a passphrase.
         const limit = resolveMemoryListLimit(options.limit, options.pageSize);
         const offset = resolveMemoryListOffset(options.offset, options.page, limit);
+        const source = parseMemorySource(options.source);
         const namespace = parseMemoryNamespace(options.namespace);
         validateMemoryNamespaceFilters(namespace, options.unassigned);
         const format = resolveMemoryListFormat(
@@ -748,7 +752,7 @@ export function registerMemoryCommands(program: Command): void {
         await listMemories(storage, passphrase, {
           tier: parseMemoryTier(options.tier),
           pinned: parseMemoryPinnedFilter(options.pinned, options.unpinned),
-          source: parseMemorySource(options.source),
+          source,
           until,
           namespace,
           unassignedNamespace: options.unassigned,
@@ -1142,15 +1146,22 @@ export function registerMemoryCommands(program: Command): void {
     .option('--json', 'Output as JSON')
     .action(async (options) => {
       try {
+        // Reject invalid input before loading config, resolving storage, or
+        // prompting for a passphrase. Expiry is destructive, so validation
+        // must complete before any archive work begins.
+        const namespace = parseMemoryNamespace(options.namespace);
+        const limit = resolveMemoryExpireLimit(options.limit, options.pageSize);
+        parseMemoryExpireLimit(limit);
+        parseMemoryExpireOffset(options.offset);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
 
         await expireMemoriesCommand(storage, passphrase, {
-          namespace: parseMemoryNamespace(options.namespace) ?? options.namespace,
+          namespace: namespace ?? options.namespace,
           dryRun: options.dryRun,
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           pageSize: options.pageSize,
           offset: options.offset,
         });
