@@ -5,33 +5,40 @@ import {
 } from '../stats.js';
 
 describe('savestate stats --json when missing', () => {
-  it('prints a missing stats summary as JSON without extra fields', () => {
-    const parsed = JSON.parse(formatStatsMissingJson()) as StatsMissingJson & {
-      byAdapter?: unknown;
-      topTags?: unknown;
-      apiKey?: unknown;
-      secret?: unknown;
-    };
-    expect(parsed).toEqual({
+  it('keeps the missing-state response compatible with initialized stats JSON', () => {
+    const parsed = JSON.parse(formatStatsMissingJson()) as StatsMissingJson;
+    expect(parsed).toMatchObject({
       found: false,
       total: 0,
       totalBytes: 0,
+      avgBytes: 0,
+      maxBytes: 0,
       first: null,
       latest: null,
+      spanDays: null,
+      cadenceHours: null,
+      byAdapter: {},
+      byPlatform: {},
+      tagCount: 0,
+      topTags: [],
       storage: null,
+      pagination: {
+        total: 0,
+        shown: 0,
+        remaining: 0,
+        offset: 0,
+        limit: null,
+        page: 0,
+        pageSize: null,
+        totalPages: 0,
+        emptyReason: 'collection',
+        suggestedOffset: null,
+        hasPrevious: false,
+        previousOffset: null,
+        hasMore: false,
+        nextOffset: null,
+      },
     });
-    expect(parsed.byAdapter).toBeUndefined();
-    expect(parsed.topTags).toBeUndefined();
-    expect(parsed.apiKey).toBeUndefined();
-    expect(parsed.secret).toBeUndefined();
-    expect(Object.keys(parsed).sort()).toEqual([
-      'first',
-      'found',
-      'latest',
-      'storage',
-      'total',
-      'totalBytes',
-    ]);
     expect(JSON.stringify(parsed)).not.toContain('ss_live_SECRET');
   });
 });

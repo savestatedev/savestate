@@ -435,9 +435,18 @@ export interface StatsMissingJson {
   found: false;
   total: 0;
   totalBytes: 0;
+  avgBytes: 0;
+  maxBytes: 0;
   first: null;
   latest: null;
+  spanDays: null;
+  cadenceHours: null;
+  byAdapter: Record<string, never>;
+  byPlatform: Record<string, never>;
+  tagCount: 0;
+  topTags: [];
   storage: null;
+  pagination: StatsPagination;
 }
 
 export function formatStatsMissingJson(): string {
@@ -446,9 +455,33 @@ export function formatStatsMissingJson(): string {
       found: false,
       total: 0,
       totalBytes: 0,
+      avgBytes: 0,
+      maxBytes: 0,
       first: null,
       latest: null,
+      spanDays: null,
+      cadenceHours: null,
+      byAdapter: {},
+      byPlatform: {},
+      tagCount: 0,
+      topTags: [],
       storage: null,
+      pagination: {
+        total: 0,
+        shown: 0,
+        remaining: 0,
+        offset: 0,
+        limit: null,
+        page: 0,
+        pageSize: null,
+        totalPages: 0,
+        emptyReason: 'collection',
+        suggestedOffset: null,
+        hasPrevious: false,
+        previousOffset: null,
+        hasMore: false,
+        nextOffset: null,
+      },
     },
     null,
     2,
