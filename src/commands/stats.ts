@@ -298,7 +298,8 @@ export function getStatsNextOffset(
   hasMore: boolean,
 ): number | null {
   if (!hasMore || limit === null) return null;
-  return Math.min(MAX_STATS_OFFSET, offset + limit);
+  const nextOffset = Math.min(MAX_STATS_OFFSET, offset + limit);
+  return nextOffset > offset ? nextOffset : null;
 }
 
 /** Point back to the nearest available bounded stats page when offset is stale. */
@@ -562,6 +563,7 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
     const hasPrevious = hasStatsPreviousPage(offset, limit);
     const hasMore =
       limit !== null &&
+      offset < MAX_STATS_OFFSET &&
       offset + filtered.length < matching.length &&
       offset + filtered.length <= MAX_STATS_OFFSET;
     const suggestedOffset = suggestStatsOffset(matching.length, filtered.length, limit ?? undefined);

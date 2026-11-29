@@ -107,6 +107,10 @@ describe('savestate stats --limit', () => {
     expect(getStatsNextOffset(600, 1000, true)).toBe(1000);
   });
 
+  it('does not advertise another page at the offset ceiling', () => {
+    expect(getStatsNextOffset(1000, 100, true)).toBeNull();
+  });
+
   it('does not advertise a previous page for an unbounded offset', () => {
     expect(hasStatsPreviousPage(5, null)).toBe(false);
     expect(hasStatsPreviousPage(5, 2)).toBe(true);
