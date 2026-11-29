@@ -282,6 +282,11 @@ export function getStatsPreviousOffset(
   return Math.min(previousOffset, Math.floor((total - 1) / limit) * limit);
 }
 
+/** Report whether stats pagination can navigate to a previous bounded page. */
+export function hasStatsPreviousPage(offset: number, limit: number | null): boolean {
+  return limit !== null && offset > 0;
+}
+
 /** Explain how to recover when a stale stats offset skips past every match. */
 export function formatStatsEmptyState(
   matchingCount: number,
@@ -522,7 +527,8 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
   if (options.json) {
     const offset = parseStatsOffset(options.offset) ?? 0;
     const limit = resolveStatsLimit(options.limit, options.pageSize) ?? null;
-    const hasPrevious = offset > 0;
+    // An offset without a page size is a one-shot slice, not a navigable page.
+    const hasPrevious = hasStatsPreviousPage(offset, limit);
     const hasMore =
       limit !== null &&
       offset + filtered.length < matching.length &&
