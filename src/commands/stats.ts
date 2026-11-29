@@ -302,6 +302,15 @@ export function getStatsNextOffset(
   return nextOffset > offset ? nextOffset : null;
 }
 
+/** Count only pages whose starting offset the CLI can accept. */
+export function getStatsTotalPages(total: number, limit: number): number {
+  if (total <= 0) return 0;
+  return Math.min(
+    Math.ceil(total / limit),
+    Math.floor(MAX_STATS_OFFSET / limit) + 1,
+  );
+}
+
 /** Point back to the nearest available bounded stats page when offset is stale. */
 export function getStatsPreviousOffset(
   total: number,
@@ -569,7 +578,7 @@ export async function statsCommand(options: StatsOptions): Promise<void> {
     const suggestedOffset = suggestStatsOffset(matching.length, filtered.length, limit ?? undefined);
     const totalPages = limit === null
       ? matching.length > 0 ? 1 : 0
-      : Math.ceil(matching.length / limit);
+      : getStatsTotalPages(matching.length, limit);
     console.log(formatStatsJson(filtered, config.storage.type, {
       total: matching.length,
       shown: filtered.length,

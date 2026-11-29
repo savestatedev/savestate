@@ -4,6 +4,7 @@ import {
   formatStatsEmptyState,
   formatStatsPaginationHint,
   getStatsNextOffset,
+  getStatsTotalPages,
   hasStatsPreviousPage,
   parseStatsLimit,
   parseStatsOffset,
@@ -109,6 +110,12 @@ describe('savestate stats --limit', () => {
 
   it('does not advertise another page at the offset ceiling', () => {
     expect(getStatsNextOffset(1000, 100, true)).toBeNull();
+  });
+
+  it('caps total pages at the supported offset ceiling', () => {
+    expect(getStatsTotalPages(2000, 100)).toBe(11);
+    expect(getStatsTotalPages(2000, 128)).toBe(8);
+    expect(getStatsTotalPages(0, 100)).toBe(0);
   });
 
   it('does not advertise a previous page for an unbounded offset', () => {
