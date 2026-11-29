@@ -193,6 +193,13 @@ export function normalizeListJsonLabel(label?: string | null): string | null {
   return normalized.length > 0 ? normalized : null;
 }
 
+/** Reject passing an ordering flag and its alias together. */
+export function validateListOrdering(reverse = false, oldestFirst = false): void {
+  if (reverse && oldestFirst) {
+    throw new Error('Cannot combine --reverse with --oldest-first; choose one ordering option.');
+  }
+}
+
 /** Keep JSON filter metadata aligned with the values used by the filter parser. */
 export function normalizeListJsonFilters(filters: Partial<ListJsonFilters>): ListJsonFilters {
   return {
@@ -866,6 +873,7 @@ export function parseListLabel(value: string | undefined): string | undefined {
 }
 
 export async function listCommand(options: ListOptions): Promise<void> {
+  validateListOrdering(options.reverse === true, options.oldestFirst === true);
   validateListDateRange(options.since, options.until);
   parseListAdapter(options.adapter);
   parseListPlatform(options.platform);

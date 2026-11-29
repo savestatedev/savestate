@@ -210,6 +210,8 @@ unfiltered listings still show those entries with an `Unknown date` display valu
   --tag <tag>                        Only snapshots with this tag
   --label <label>                    Only snapshots with this label
 
+`--reverse` is an alias for `--oldest-first`; pass only one ordering flag.
+
 savestate doctor                     Verify snapshot archives and incremental chains
   --json                             Output per-snapshot diagnoses as JSON
   --adapter <id>                     Only check snapshots from this adapter

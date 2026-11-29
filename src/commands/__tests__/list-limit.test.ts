@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseListLimit, parseListPage, resolveListLimit, resolveListOffset } from '../list.js';
+import {
+  parseListLimit,
+  parseListPage,
+  resolveListLimit,
+  resolveListOffset,
+  validateListOrdering,
+} from '../list.js';
 
 describe('savestate list --limit', () => {
   it('defaults to 50 snapshots', () => {
@@ -52,5 +58,18 @@ describe('savestate list --page', () => {
     expect(() => parseListPage('0')).toThrow('Expected a positive integer.');
     expect(() => resolveListOffset('20', '2', 20)).toThrow('Cannot combine --page with --offset.');
     expect(() => resolveListOffset(undefined, '52', 20)).toThrow('offset ceiling');
+  });
+});
+
+describe('savestate list ordering', () => {
+  it('rejects passing the reverse alias with its canonical flag', () => {
+    expect(() => validateListOrdering(true, true)).toThrow(
+      'Cannot combine --reverse with --oldest-first; choose one ordering option.',
+    );
+  });
+
+  it('accepts either ordering flag independently', () => {
+    expect(() => validateListOrdering(true, false)).not.toThrow();
+    expect(() => validateListOrdering(false, true)).not.toThrow();
   });
 });
