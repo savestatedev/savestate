@@ -5511,6 +5511,13 @@ describe('CLI docs', () => {
     expect(restore).toContain('export function parseRestoreOffset');
   });
 
+  it('keeps restore CLI help aligned with its documented date and pagination bounds', () => {
+    const restoreBlock = cli.slice(cli.indexOf("command('restore [snapshot-id]')"), cli.indexOf("command('list')"));
+    expect(restoreBlock).toContain("ISO 8601 date");
+    expect(restoreBlock).toContain("positive integer up to 1000");
+    expect(restoreBlock).toContain("before applying --limit");
+  });
+
   it('registers --json on savestate restore', () => {
     const restoreBlock = cli.slice(cli.indexOf("command('restore [snapshot-id]')"), cli.indexOf("command('list')"));
     expect(restoreBlock).toContain(".option('--json'");

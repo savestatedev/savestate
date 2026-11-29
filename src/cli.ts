@@ -88,12 +88,12 @@ program
   .option('--include <categories>', 'Only restore specific categories (identity,memory,conversations)')
   .option('--exclude <categories>', 'Skip restore categories (one or more of: identity, memory, conversations)')
   .option('--adapter <id>', 'Restore the newest snapshot from this adapter')
-  .option('--since <date>', 'Restore the newest snapshot taken after this date (ISO 8601)')
-  .option('--until <date>', 'Restore the newest snapshot taken on or before this date')
+  .option('--since <date>', 'Restore the newest snapshot taken after this date (ISO 8601 date)')
+  .option('--until <date>', 'Restore the newest snapshot taken on or before this date (ISO 8601 date)')
   .option('--tag <tag>', 'Restore the newest snapshot with this tag')
   .option('--label <label>', 'Restore the newest snapshot with this label')
-  .option('--limit <n>', 'Only consider the N most recent matching snapshots')
-  .option('--offset <n>', 'Skip the first N snapshots after filters (non-negative integer up to 1000)')
+  .option('--limit <n>', 'Only consider the N most recent matching snapshots (positive integer up to 1000)')
+  .option('--offset <n>', 'Skip the first N snapshots after filters before applying --limit (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(restoreCommand);
 
