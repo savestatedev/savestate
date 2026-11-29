@@ -991,7 +991,7 @@ export async function listCommand(options: ListOptions): Promise<void> {
     options.offset !== undefined,
     filtered.length,
     limit,
-    options.limit !== undefined,
+    options.limit !== undefined || options.pageSize !== undefined,
   )) {
     console.log(chalk.dim(`  ${formatListPageSummary(filtered.length, sorted.length, offset, limit)}`));
   } else if (filtered.length !== index.snapshots.length) {
