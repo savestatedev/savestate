@@ -203,6 +203,9 @@ savestate list                        List all snapshots
   --exclude <ids>                    Exclude snapshots from comma-separated adapters
   --since <date>                     Only snapshots taken after an ISO 8601 date
   --until <date>                     Only snapshots taken before an ISO 8601 date
+
+Date filters exclude legacy snapshot-index entries whose timestamps are malformed;
+unfiltered listings still show those entries with an `Unknown date` display value.
   --snapshot <id>                    Show one snapshot by ID
   --tag <tag>                        Only snapshots with this tag
   --label <label>                    Only snapshots with this label

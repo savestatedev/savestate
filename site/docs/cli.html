@@ -297,7 +297,7 @@
         <tr><td><code>--reverse</code></td><td>Alias for <code>--oldest-first</code>; show snapshots from oldest to newest.</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Maximum number of snapshots to show (default 50). <code>--page-size</code> is a readable alias for <code>--limit</code>. Must be a positive integer up to 1000.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N snapshots after filters. Must be a non-negative integer up to 1000.</td></tr>
-        <tr><td><code>--since &lt;date&gt;</code></td><td>Only snapshots taken after this date (ISO 8601, e.g. <code>2026-04-01</code>)</td></tr>
+        <tr><td><code>--since &lt;date&gt;</code></td><td>Only snapshots taken after this date (ISO 8601, e.g. <code>2026-04-01</code>). Legacy entries with malformed timestamps are excluded when a date filter is active.</td></tr>
         <tr><td><code>--until &lt;date&gt;</code></td><td>Only snapshots taken on or before this date. Date-only values include the full UTC day. Must be an ISO 8601 date.</td></tr>
         <tr><td><code>--adapter &lt;id&gt;</code></td><td>Only snapshots from this adapter. Must be one of: clawdbot, claude-code, claude-web, openai-assistants, chatgpt, gemini, cursor, windsurf.</td></tr>
         <tr><td><code>--exclude &lt;ids&gt;</code></td><td>Skip snapshots from these adapters. Must be one or more of: clawdbot, claude-code, claude-web, openai-assistants, chatgpt, gemini, cursor, windsurf.</td></tr>
