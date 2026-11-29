@@ -12,6 +12,7 @@ interface ListOptions {
   oldestFirst?: boolean;
   reverse?: boolean;
   limit?: string;
+  pageSize?: string;
   page?: string;
   offset?: string;
   since?: string;
@@ -506,23 +507,36 @@ export function formatListMissingJsonSummary(
 }
 
 /** Parse a snapshot-list limit without turning user input errors into empty output. */
-export function parseListLimit(value: string | undefined): number {
+export function parseListLimit(value: string | undefined, optionName = '--limit'): number {
   if (value === undefined) return 50;
 
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
     );
   }
 
   const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIST_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveListLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return pageSizeValue !== undefined
+    ? parseListLimit(pageSizeValue, '--page-size')
+    : parseListLimit(limitValue);
 }
 
 /** Parse list --offset without turning user input errors into an unbounded skip. */
@@ -859,7 +873,7 @@ export async function listCommand(options: ListOptions): Promise<void> {
   parseListSnapshot(options.snapshot);
   parseListTag(options.tag);
   parseListLabel(options.label);
-  const limit = parseListLimit(options.limit);
+  const limit = resolveListLimit(options.limit, options.pageSize);
   const offset = resolveListOffset(options.offset, options.page, limit);
   const oldestFirst = Boolean(options.oldestFirst || options.reverse);
   const filters = {

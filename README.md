@@ -206,9 +206,6 @@ savestate list                        List all snapshots
   --snapshot <id>                    Show one snapshot by ID
   --tag <tag>                        Only snapshots with this tag
   --label <label>                    Only snapshots with this label
-  --reverse                          Alias for --oldest-first
-  --limit <n>, --page-size <n>       Max snapshots to show
-  --offset <n>                       Skip snapshots before applying the page size
 
 savestate doctor                     Verify snapshot archives and incremental chains
   --json                             Output per-snapshot diagnoses as JSON
