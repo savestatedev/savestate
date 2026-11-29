@@ -34,6 +34,12 @@ describe('savestate list --limit', () => {
       'Cannot use --limit and --page-size together; choose one page-size option.',
     );
   });
+
+  it('names page-size in validation errors when the alias is used', () => {
+    expect(() => resolveListLimit(undefined, '0')).toThrow(
+      'Invalid --page-size value "0". Expected a positive integer up to 1000.',
+    );
+  });
 });
 
 describe('savestate list --page', () => {

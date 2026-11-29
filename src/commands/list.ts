@@ -507,20 +507,20 @@ export function formatListMissingJsonSummary(
 }
 
 /** Parse a snapshot-list limit without turning user input errors into empty output. */
-export function parseListLimit(value: string | undefined): number {
+export function parseListLimit(value: string | undefined, optionName = '--limit'): number {
   if (value === undefined) return 50;
 
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
     );
   }
 
   const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIST_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_LIST_LIMIT}.`,
     );
   }
   return limit;
@@ -534,7 +534,9 @@ export function resolveListLimit(
   if (limitValue !== undefined && pageSizeValue !== undefined) {
     throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
   }
-  return parseListLimit(pageSizeValue ?? limitValue);
+  return pageSizeValue !== undefined
+    ? parseListLimit(pageSizeValue, '--page-size')
+    : parseListLimit(limitValue);
 }
 
 /** Parse list --offset without turning user input errors into an unbounded skip. */
