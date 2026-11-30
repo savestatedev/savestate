@@ -323,6 +323,28 @@ describe('receipts command', () => {
     });
   });
 
+  it('summarizes resource types across the filtered collection, not just the page', () => {
+    const output = formatReceiptsText(
+      [{ receipt_id: 'snapshot-2', resource_type: 'snapshot' }] as never[],
+      2,
+      0,
+      1,
+      '--limit',
+      'offset',
+      undefined,
+      false,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      false,
+      '--oldest-first',
+      undefined,
+      { snapshot: 1, memory: 1, checkpoint: 0 },
+    );
+    expect(output).toContain('[resources: snapshot 1, memory 1, checkpoint 0]');
+  });
+
   it('groups normalized filters for JSON consumers', () => {
     const output = JSON.parse(formatReceiptsJson(
       [{ receipt_id: 'r-1' }] as never[], 1, 0, 10, 'memory',
