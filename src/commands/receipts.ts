@@ -378,6 +378,7 @@ export function formatReceiptsText(
   completeTotalBytes: number = sumReceiptBytes(receipts),
   completeBackendCounts: ReceiptsJson['backendCounts'] = countReceiptBackends(receipts),
   completeBackendBytes: ReceiptsJson['backendBytes'] = sumReceiptBytesByBackend(receipts),
+  shownBackendBytes: ReceiptsJson['backendBytes'] = sumReceiptBytesByBackend(receipts),
 ): string {
   const page = Math.floor(offset / limit) + 1;
   const pageArgument = (targetPage: number, targetOffset: number): string =>
@@ -404,10 +405,11 @@ export function formatReceiptsText(
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
   const backendByteSummary = ` [backend bytes: ${formatReceiptBackendBytes(completeBackendBytes, completeTotalBytes) || 'none'}]`;
   const shownBytes = sumReceiptBytes(receipts);
+  const shownBackendByteSummary = ` [shown backend bytes: ${formatReceiptBackendBytes(shownBackendBytes, shownBytes) || 'none'}]`;
   const averageShownBytes = receipts.length === 0 ? 0 : shownBytes / receipts.length;
   const averageTotalBytes = total === 0 ? 0 : completeTotalBytes / total;
   const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}, total average ${formatReceiptBytes(averageTotalBytes)}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {
@@ -483,5 +485,6 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
     sumReceiptBytes(matchingReceipts),
     countReceiptBackends(matchingReceipts),
     sumReceiptBytesByBackend(matchingReceipts),
+    sumReceiptBytesByBackend(receipts),
   )));
 }
