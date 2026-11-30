@@ -190,7 +190,7 @@ export function formatReceiptsJson(
   resourceOrCounts: string | ReceiptsJson['resourceCounts'] = countReceiptResources(receipts),
   completeResourceCounts?: ReceiptsJson['resourceCounts'],
   includeReceipts = true,
-  totalBytes = receipts.reduce((sum, receipt) => sum + receipt.size, 0),
+  totalBytes = sumReceiptBytes(receipts),
   since?: string,
   until?: string,
   oldestFirst = false,

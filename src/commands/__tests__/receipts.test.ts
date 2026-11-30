@@ -350,6 +350,16 @@ describe('receipts command', () => {
     );
   });
 
+  it('uses the safe byte summation when JSON totals are omitted', () => {
+    const receipts = [{ resource_type: 'memory', size: 120 }, { resource_type: 'snapshot', size: Number.NaN }] as never[];
+    expect(JSON.parse(formatReceiptsJson(receipts, 2, 0, 10))).toMatchObject({
+      shownBytes: 120,
+      totalBytes: 120,
+      averageTotalBytes: 60,
+      byteSummary: { total: '120 B', averageTotal: '60 B' },
+    });
+  });
+
   it('explains active filters when the matching collection is empty', () => {
     const output = formatReceiptsText([], 0, 0, 10, '--limit', 'offset', 'memory', false, false, undefined, '2026-01-01', '2026-01-31', false, '--oldest-first', 'r2');
     expect(output).toBe('No save receipts found (type: memory, backend: r2, since: 2026-01-01, until: 2026-01-31).');
