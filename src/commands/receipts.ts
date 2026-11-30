@@ -403,7 +403,11 @@ export function formatReceiptsText(
   const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
   const backendByteSummary = ` [backend bytes: ${formatReceiptBackendBytes(completeBackendBytes, completeTotalBytes) || 'none'}]`;
-  const byteSummary = ` [bytes: shown ${formatReceiptBytes(sumReceiptBytes(receipts))}, total ${formatReceiptBytes(completeTotalBytes)}]`;
+  const shownBytes = sumReceiptBytes(receipts);
+  const averageShownBytes = receipts.length === 0 ? 0 : shownBytes / receipts.length;
+  const averageTotalBytes = total === 0 ? 0 : completeTotalBytes / total;
+  const totalAverage = total === receipts.length ? '' : `, total average ${formatReceiptBytes(averageTotalBytes)}`;
+  const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}${totalAverage}]`;
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 

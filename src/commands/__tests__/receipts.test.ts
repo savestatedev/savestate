@@ -321,7 +321,7 @@ describe('receipts command', () => {
     expect(formatReceiptsText(
       [receipts[0]], 2, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined,
       false, '--oldest-first', undefined, undefined, countReceiptVerification(receipts), sumReceiptBytes(receipts),
-    )).toContain('[bytes: shown 120 B, total 1000 B]');
+    )).toContain('[bytes: shown 120 B, total 1000 B, average 120 B, total average 500 B]');
   });
 
   it('explains active filters when the matching collection is empty', () => {
