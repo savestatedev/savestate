@@ -59,6 +59,11 @@ describe('receipts command', () => {
     expect(formatReceiptBytes(1024 ** 2)).toBe('1 MiB');
   });
 
+  it('exposes the bounded pagination ceiling in JSON output', () => {
+    const output = JSON.parse(formatReceiptsJson([], 0, 0, 10));
+    expect(output.maxOffset).toBe(1000);
+  });
+
   it('trims receipt identifiers and rejects blank filters', () => {
     expect(parseReceiptFilterValue('  memory-1  ', '--resource')).toBe('memory-1');
     expect(parseReceiptFilterValue('  r2  ', '--backend')).toBe('r2');
