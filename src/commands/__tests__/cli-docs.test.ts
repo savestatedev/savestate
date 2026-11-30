@@ -5511,6 +5511,13 @@ describe('CLI docs', () => {
     expect(restore).toContain('export function parseRestoreOffset');
   });
 
+  it('keeps restore CLI help aligned with its documented date and pagination bounds', () => {
+    const restoreBlock = cli.slice(cli.indexOf("command('restore [snapshot-id]')"), cli.indexOf("command('list')"));
+    expect(restoreBlock).toContain("ISO 8601 date");
+    expect(restoreBlock).toContain("positive integer up to 1000");
+    expect(restoreBlock).toContain("before applying --limit");
+  });
+
   it('registers --json on savestate restore', () => {
     const restoreBlock = cli.slice(cli.indexOf("command('restore [snapshot-id]')"), cli.indexOf("command('list')"));
     expect(restoreBlock).toContain(".option('--json'");
@@ -6101,5 +6108,13 @@ describe('CLI docs', () => {
     expect(receiptsSection).toContain('--unverified');
     expect(receiptsSection).toContain('shownBytes');
     expect(receiptsSection).toContain('totalBytes');
+  });
+
+  it('keeps receipt CLI help aligned with its pagination bounds', () => {
+    const receiptsBlock = cli.slice(cli.indexOf("command('receipts')"), cli.indexOf("command('stats')"));
+    expect(receiptsBlock).toContain('positive integer up to 1000');
+    expect(receiptsBlock).toContain('non-negative integer');
+    expect(receiptsBlock).toContain('1-based receipt page');
+    expect(receiptsBlock).toContain('ISO 8601 date');
   });
 });
