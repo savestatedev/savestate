@@ -187,6 +187,19 @@ describe('receipts command', () => {
     )).toContain('[backends: local 1, r2 2]');
   });
 
+  it('summarizes encrypted bytes by backend in human-readable output', () => {
+    const receipts = [
+      { storage_backend: 'r2', size: 150 },
+      { storage_backend: 'local', size: 25 },
+      { storage_backend: 'r2', size: 50 },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
+      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 0,
+      countReceiptBackends(receipts), sumReceiptBytesByBackend(receipts),
+    )).toContain('[backend bytes: local 25, r2 200]');
+  });
+
   it('filters to verified receipts before applying newest-first pagination', () => {
     const receipts = [
       { receipt_id: 'unverified', verified: false },
