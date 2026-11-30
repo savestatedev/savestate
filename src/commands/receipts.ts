@@ -40,6 +40,7 @@ export interface ReceiptsJson {
   shown: number;
   emptyReason: 'collection' | 'page' | null;
   offset: number;
+  maxOffset: number;
   limit: number;
   page: number;
   totalPages: number;
@@ -70,6 +71,14 @@ export interface ReceiptsJson {
   averageShownBytes: number | null;
   totalBytes: number;
   averageTotalBytes: number | null;
+  byteSummary: {
+    shown: string;
+    averageShown: string | null;
+    total: string;
+    averageTotal: string | null;
+  };
+  backendByteSummary: Record<string, string>;
+  shownBackendByteSummary: Record<string, string>;
   since: string | null;
   until: string | null;
   backend: string | null;
@@ -211,6 +220,14 @@ export function formatReceiptsJson(
   const averageTotalBytes = total === 0 ? null : totalBytes / total;
   const backendBytes = sumReceiptBytesByBackend(completeSavedAtReceipts);
   const shownBackendBytes = sumReceiptBytesByBackend(receipts);
+  const byteSummary = {
+    shown: formatReceiptBytes(shownBytes),
+    averageShown: averageShownBytes === null ? null : formatReceiptBytes(averageShownBytes),
+    total: formatReceiptBytes(totalBytes),
+    averageTotal: averageTotalBytes === null ? null : formatReceiptBytes(averageTotalBytes),
+  };
+  const backendByteSummary = Object.fromEntries(Object.entries(backendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
+  const shownBackendByteSummary = Object.fromEntries(Object.entries(shownBackendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
   const guidance = shown === 0 && suggestedOffset !== null
     ? { action: 'retry' as const, offset: suggestedOffset }
     : nextOffset !== null ? { action: 'next' as const, offset: nextOffset }
@@ -218,12 +235,13 @@ export function formatReceiptsJson(
         : { action: 'none' as const, offset: null };
   const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
-    total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, limit,
+    total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit,
     page, totalPages: total === 0 ? 0 : Math.ceil(total / limit), suggestedOffset,
     remaining: Math.max(0, total - offset - shown), hasMore: nextOffset !== null, isLastPage: nextOffset === null,
     nextOffset, nextPage, hasPrevious, previousOffset, previousPage, guidance, verification,
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
     latestSavedAt, oldestSavedAt, shownBytes, averageShownBytes, totalBytes, averageTotalBytes,
+    byteSummary, backendByteSummary, shownBackendByteSummary,
     backendCounts: completeBackendCounts, shownBackendCounts: countReceiptBackends(receipts),
     backendBytes, shownBackendBytes,
     backendBytePercentages: calculateReceiptBytePercentages(backendBytes, sumReceiptBytes(completeSavedAtReceipts)),
@@ -378,6 +396,7 @@ export function formatReceiptsText(
   completeTotalBytes: number = sumReceiptBytes(receipts),
   completeBackendCounts: ReceiptsJson['backendCounts'] = countReceiptBackends(receipts),
   completeBackendBytes: ReceiptsJson['backendBytes'] = sumReceiptBytesByBackend(receipts),
+  shownBackendBytes: ReceiptsJson['backendBytes'] = sumReceiptBytesByBackend(receipts),
 ): string {
   const page = Math.floor(offset / limit) + 1;
   const pageArgument = (targetPage: number, targetOffset: number): string =>
@@ -404,10 +423,11 @@ export function formatReceiptsText(
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
   const backendByteSummary = ` [backend bytes: ${formatReceiptBackendBytes(completeBackendBytes, completeTotalBytes) || 'none'}]`;
   const shownBytes = sumReceiptBytes(receipts);
+  const shownBackendByteSummary = ` [shown backend bytes: ${formatReceiptBackendBytes(shownBackendBytes, shownBytes) || 'none'}]`;
   const averageShownBytes = receipts.length === 0 ? 0 : shownBytes / receipts.length;
   const averageTotalBytes = total === 0 ? 0 : completeTotalBytes / total;
   const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}, total average ${formatReceiptBytes(averageTotalBytes)}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {
@@ -483,5 +503,6 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
     sumReceiptBytes(matchingReceipts),
     countReceiptBackends(matchingReceipts),
     sumReceiptBytesByBackend(matchingReceipts),
+    sumReceiptBytesByBackend(receipts),
   )));
 }

@@ -255,6 +255,11 @@ bound the save timestamps in the matching collection, or are `null` when it is e
 `shownBytes` and `averageShownBytes` describe the current page, while `totalBytes`
 and `averageTotalBytes` describe the complete filtered collection. Use `--verified`
 or `--unverified` to scope both the receipt records and these collection totals.
+`byteSummary` provides the same four values formatted for display, while
+`backendByteSummary` and `shownBackendByteSummary` provide display-ready encrypted
+byte totals grouped by backend. The exact numeric byte fields remain unchanged.
+The pagination envelope also exposes `maxOffset` (1000), the highest supported
+offset for bounded receipt queries.
 The `filters` object repeats the normalized type, resource, backend, date, and verification filters
 so audit consumers can log or replay the exact query without reconstructing individual fields.
 `verifiedPercentage` and `shownVerifiedPercentage` expose the verified-share percentage
