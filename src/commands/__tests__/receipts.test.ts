@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -40,11 +40,23 @@ describe('receipts command', () => {
       .toContain('--since 2026-01-01 --until 2026-01-31');
   });
 
+  it('includes active filters when an out-of-range page is empty', () => {
+    expect(formatReceiptsText([], 2, 2, 2, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, false, '--oldest-first', 'r2'))
+      .toContain('No save receipts found at offset 2 (backend: r2).');
+  });
+
   it('accepts supported resource types and rejects unknown filters', () => {
     expect(parseReceiptType('memory')).toBe('memory');
     expect(parseReceiptType(' MEMORY ')).toBe('memory');
     expect(parseReceiptType(undefined)).toBeUndefined();
     expect(() => parseReceiptType('other')).toThrow(/snapshot, memory, or checkpoint/);
+  });
+
+  it('formats human-readable byte counts without changing raw JSON values', () => {
+    expect(formatReceiptBytes(1023)).toBe('1023 B');
+    expect(formatReceiptBytes(1024)).toBe('1 KiB');
+    expect(formatReceiptBytes(1536)).toBe('1.5 KiB');
+    expect(formatReceiptBytes(1024 ** 2)).toBe('1 MiB');
   });
 
   it('trims receipt identifiers and rejects blank filters', () => {
@@ -180,6 +192,11 @@ describe('receipts command', () => {
     expect(calculateReceiptBytePercentages({ local: 0, r2: 0 }, 0)).toEqual({ local: 0, r2: 0 });
   });
 
+  it('formats backend byte totals with collection shares for human output', () => {
+    expect(formatReceiptBackendBytes({ local: 25, r2: 200 }, 225))
+      .toBe('local 25 B (11.1%), r2 200 B (88.9%)');
+  });
+
   it('summarizes storage backends in human-readable output', () => {
     const receipts = [
       { storage_backend: 'r2' },
@@ -201,9 +218,9 @@ describe('receipts command', () => {
     ] as never[];
     expect(formatReceiptsText(
       [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
-      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 0,
+      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 225,
       countReceiptBackends(receipts), sumReceiptBytesByBackend(receipts),
-    )).toContain('[backend bytes: local 25, r2 200]');
+    )).toContain('[backend bytes: local 25 B (11.1%), r2 200 B (88.9%)]');
   });
 
   it('filters to verified receipts before applying newest-first pagination', () => {
@@ -304,7 +321,14 @@ describe('receipts command', () => {
     expect(formatReceiptsText(
       [receipts[0]], 2, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined,
       false, '--oldest-first', undefined, undefined, countReceiptVerification(receipts), sumReceiptBytes(receipts),
-    )).toContain('[bytes: shown 120, total 1000]');
+    )).toContain('[bytes: shown 120 B, total 1000 B, average 120 B, total average 500 B]');
+  });
+
+  it('includes the collection average when the visible page is complete', () => {
+    const receipts = [{ resource_type: 'memory', size: 120 }] as never[];
+    expect(formatReceiptsText(receipts, 1, 0, 10)).toContain(
+      '[bytes: shown 120 B, total 120 B, average 120 B, total average 120 B]',
+    );
   });
 
   it('explains active filters when the matching collection is empty', () => {
