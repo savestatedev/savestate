@@ -129,6 +129,7 @@ import { receiptsCommand } from './commands/receipts.js';
 program
   .command('receipts')
   .description('Inspect proofs created by successful saves')
+  .option('--format <format>', 'Output format: table, pretty, text, human, json, json-summary, or summary')
   .option('--limit <n>', 'Maximum number of receipts to show (positive integer up to 1000)')
   .option('--page-size <n>', 'Readable alias for --limit')
   .option('--page <n>', 'Show the 1-based receipt page (positive integer)')
