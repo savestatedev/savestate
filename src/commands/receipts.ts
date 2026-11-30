@@ -60,6 +60,8 @@ export interface ReceiptsJson {
   shownResourceCounts: { snapshot: number; memory: number; checkpoint: number };
   backendCounts: Record<string, number>;
   shownBackendCounts: Record<string, number>;
+  backendBytes: Record<string, number>;
+  shownBackendBytes: Record<string, number>;
   latestSavedAt: string | null;
   oldestSavedAt: string | null;
   shownBytes: number;
@@ -103,6 +105,15 @@ export function countReceiptBackends(receipts: SaveReceipt[]): ReceiptsJson['bac
     return result;
   }, {});
   return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
+}
+
+export function sumReceiptBytesByBackend(receipts: SaveReceipt[]): ReceiptsJson['backendBytes'] {
+  const totals = receipts.reduce<Record<string, number>>((result, receipt) => {
+    result[receipt.storage_backend] = (result[receipt.storage_backend] ?? 0) +
+      (Number.isFinite(receipt.size) ? receipt.size : 0);
+    return result;
+  }, {});
+  return Object.fromEntries(Object.entries(totals).sort(([left], [right]) => left.localeCompare(right)));
 }
 
 export function countReceiptVerification(receipts: SaveReceipt[]): { verified: number; unverified: number } {
@@ -176,6 +187,7 @@ export function formatReceiptsJson(
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
     latestSavedAt, oldestSavedAt, shownBytes, averageShownBytes, totalBytes, averageTotalBytes,
     backendCounts: completeBackendCounts, shownBackendCounts: countReceiptBackends(receipts),
+    backendBytes: sumReceiptBytesByBackend(completeSavedAtReceipts), shownBackendBytes: sumReceiptBytesByBackend(receipts),
     ...(includeReceipts ? { receipts } : {}) } satisfies ReceiptsJson;
   return JSON.stringify(output, null, 2);
 }

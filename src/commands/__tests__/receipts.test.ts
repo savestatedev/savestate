@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, validateReceiptOrdering } from '../receipts.js';
+import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -156,6 +156,22 @@ describe('receipts command', () => {
     ));
     expect(output.backendCounts).toEqual({ local: 1, r2: 1 });
     expect(output.shownBackendCounts).toEqual({ r2: 1 });
+  });
+
+  it('reports encrypted bytes by backend for the collection and visible page', () => {
+    const receipts = [
+      { storage_backend: 'r2', size: 150 },
+      { storage_backend: 'local', size: 25 },
+      { storage_backend: 'r2', size: 50 },
+    ] as never[];
+    expect(sumReceiptBytesByBackend(receipts)).toEqual({ local: 25, r2: 200 });
+    const output = JSON.parse(formatReceiptsJson(
+      [receipts[0]], 3, 0, 1, undefined, { verified: 0, unverified: 3 }, false, false, false,
+      undefined, undefined, undefined, true, undefined, undefined, undefined, undefined,
+      countReceiptBackends(receipts), receipts,
+    ));
+    expect(output.backendBytes).toEqual({ local: 25, r2: 200 });
+    expect(output.shownBackendBytes).toEqual({ r2: 150 });
   });
 
   it('summarizes storage backends in human-readable output', () => {
