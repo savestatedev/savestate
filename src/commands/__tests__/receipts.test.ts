@@ -236,6 +236,17 @@ describe('receipts command', () => {
     );
   });
 
+  it('summarizes verification status for the filtered collection', () => {
+    const receipts = [
+      { resource_type: 'memory', verified: true },
+      { resource_type: 'snapshot', verified: false },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 2, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined,
+      false, '--oldest-first', undefined, undefined, countReceiptVerification(receipts),
+    )).toContain('[verification: verified 1, unverified 1]');
+  });
+
   it('explains active filters when the matching collection is empty', () => {
     const output = formatReceiptsText([], 0, 0, 10, '--limit', 'offset', 'memory', false, false, undefined, '2026-01-01', '2026-01-31', false, '--oldest-first', 'r2');
     expect(output).toBe('No save receipts found (type: memory, backend: r2, since: 2026-01-01, until: 2026-01-31).');

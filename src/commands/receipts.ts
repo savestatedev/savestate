@@ -318,6 +318,7 @@ export function formatReceiptsText(
   orderingFlag: '--oldest-first' | '--reverse' = '--oldest-first',
   backend?: string,
   completeResourceCounts: ReceiptsJson['resourceCounts'] = countReceiptResources(receipts),
+  completeVerification: { verified: number; unverified: number } = countReceiptVerification(receipts),
 ): string {
   const page = Math.floor(offset / limit) + 1;
   const pageArgument = (targetPage: number, targetOffset: number): string =>
@@ -340,7 +341,8 @@ export function formatReceiptsText(
   const totalPages = Math.ceil(total / limit);
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}`];
+  const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {
@@ -412,5 +414,6 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
     options.reverse === true ? '--reverse' : '--oldest-first',
     backend,
     countReceiptResources(matchingReceipts),
+    countReceiptVerification(matchingReceipts),
   )));
 }
