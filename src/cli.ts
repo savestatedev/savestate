@@ -103,7 +103,7 @@ program
   .command('list')
   .alias('ls')
   .description('List all snapshots')
-  .option('--format <format>', 'Output format: table, pretty, json, json-summary, or summary')
+  .option('--format <format>', 'Output format: table, pretty, text, human, json, json-summary, or summary')
   .option('--json', 'Output as JSON')
   .option('--json-summary, --summary', 'Output pagination metadata as JSON without snapshot records (implies --json)')
   .option('--reverse', 'Show oldest snapshots first (alias for --oldest-first)')
@@ -373,7 +373,7 @@ import { searchCommand } from './commands/search.js';
 program
   .command('search <query>')
   .description('Search across all snapshots (non-empty query)')
-  .option('--format <format>', 'Output format: table, json, json-summary, or summary')
+  .option('--format <format>', 'Output format: table, pretty, text, human, json, json-summary, or summary')
   .option('--type <type>', 'Filter by type (one or more of: memory, conversation, identity, knowledge)')
   .option('--exclude <types>', 'Skip search types (one or more of: memory, conversation, identity, knowledge)')
   .option('--since <date>', 'Only snapshots taken on or after this date (ISO 8601)')
