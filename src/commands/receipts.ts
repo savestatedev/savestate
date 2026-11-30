@@ -5,11 +5,12 @@
 import chalk from 'chalk';
 import { isInitialized } from '../config.js';
 import { loadReceipts, type SaveReceipt } from '../save-receipt.js';
-import { parseListSince, parseListUntil, validateListDateRange } from './list.js';
+import { parseListSince, parseListUntil, resolveListFormat, validateListDateRange } from './list.js';
 
 export type ReceiptResourceType = SaveReceipt['resource_type'];
 
 export interface ReceiptsOptions {
+  format?: string;
   json?: boolean;
   jsonSummary?: boolean;
   reverse?: boolean;
@@ -373,13 +374,14 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
   );
   const oldestFirst = options.oldestFirst === true || options.reverse === true;
   const receipts = selectReceipts(matchingReceipts, limit, offset, undefined, false, false, undefined, oldestFirst);
-  if (options.json || options.jsonSummary) {
+  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
+  if (outputFormat !== 'table') {
     const verification = matchingReceipts.reduce((counts, receipt) => {
       counts[receipt.verified ? 'verified' : 'unverified'] += 1;
       return counts;
     }, { verified: 0, unverified: 0 });
     const totalBytes = matchingReceipts.reduce((sum, receipt) => sum + receipt.size, 0);
-    console.log(formatReceiptsJson(receipts, matchingReceipts.length, offset, limit, type, verification, false, options.verified === true, options.unverified === true, resource, countReceiptResources(matchingReceipts), !options.jsonSummary, totalBytes, options.since, options.until, oldestFirst, backend, countReceiptBackends(matchingReceipts), matchingReceipts));
+    console.log(formatReceiptsJson(receipts, matchingReceipts.length, offset, limit, type, verification, false, options.verified === true, options.unverified === true, resource, countReceiptResources(matchingReceipts), outputFormat !== 'json-summary', totalBytes, options.since, options.until, oldestFirst, backend, countReceiptBackends(matchingReceipts), matchingReceipts));
     return;
   }
 

@@ -230,6 +230,7 @@ values accept positive integers up to 1000, and `--offset` accepts non-negative
 integers up to 1000.
 
 savestate receipts                    Inspect proofs created by successful saves
+  --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
   --limit <n>                         Show up to 1000 receipts (default: 100)
   --page-size <n>                     Readable alias for --limit
   --page <n>                          Show the 1-based receipt page
