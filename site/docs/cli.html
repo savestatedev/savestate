@@ -597,6 +597,7 @@
       </thead>
       <tbody>
         <tr><td><code>&lt;query&gt;</code></td><td>Search text. Must be a non-empty query.</td></tr>
+        <tr><td><code>--format &lt;format&gt;</code></td><td>Choose <code>table</code> output explicitly; <code>pretty</code> and <code>text</code> are aliases for the human-readable table. Use <code>json</code>, <code>json-summary</code>, or <code>summary</code> for machine-readable output.</td></tr>
         <tr><td><code>--type &lt;type&gt;</code></td><td>Filter by type: <code>memory</code>, <code>conversation</code>, <code>identity</code>, or <code>knowledge</code> (comma-separated). Must be one or more of: memory, conversation, identity, knowledge.</td></tr>
         <tr><td><code>--exclude &lt;types&gt;</code></td><td>Skip search types: <code>memory</code>, <code>conversation</code>, <code>identity</code>, <code>knowledge</code> (comma-separated). Must be one or more of: memory, conversation, identity, knowledge.</td></tr>
         <tr><td><code>--since &lt;date&gt;</code></td><td>Only search snapshots taken on or after this date. Date-only values start at 00:00 UTC. Must be an ISO 8601 date.</td></tr>

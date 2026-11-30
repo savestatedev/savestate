@@ -116,11 +116,11 @@ type SearchFormat = (typeof SEARCH_FORMATS)[number];
 export function parseSearchFormat(value: string | undefined): SearchFormat | undefined {
   if (value === undefined) return undefined;
   const format = value.trim().toLowerCase();
-  if (format === 'pretty') return 'table';
+  if (format === 'pretty' || format === 'text') return 'table';
   if (format === 'summary') return 'json-summary';
   if ((SEARCH_FORMATS as readonly string[]).includes(format)) return format as SearchFormat;
   throw new Error(
-    `Invalid --format value "${value}". Expected one of table, pretty, json, json-summary, or summary.`,
+    `Invalid --format value "${value}". Expected one of table, pretty, text, json, json-summary, or summary.`,
   );
 }
 
