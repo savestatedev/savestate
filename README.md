@@ -271,7 +271,9 @@ JSON receipt output includes `resourceCounts` for the matching collection and
 JSON receipt output includes `backendCounts` for the matching collection and
 `shownBackendCounts` for the visible page.
 `backendBytes` and `shownBackendBytes` provide the encrypted-byte totals by
-storage backend for the matching collection and visible page.
+storage backend for the matching collection and visible page. The corresponding
+`backendBytePercentages` and `shownBackendBytePercentages` fields expose each
+backend's share of those byte totals (or `0` when the relevant total is empty).
 When a filtered receipt collection is empty, the human-readable message echoes the active
 filters so an audit command can be corrected without reconstructing its arguments.
 Use `--since` and `--until` to scope receipts by their saved timestamp; date-only values

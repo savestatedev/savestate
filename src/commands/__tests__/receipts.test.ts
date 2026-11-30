@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -172,6 +172,12 @@ describe('receipts command', () => {
     ));
     expect(output.backendBytes).toEqual({ local: 25, r2: 200 });
     expect(output.shownBackendBytes).toEqual({ r2: 150 });
+    expect(output.backendBytePercentages).toEqual({ local: 11.11111111111111, r2: 88.88888888888889 });
+    expect(output.shownBackendBytePercentages).toEqual({ r2: 100 });
+  });
+
+  it('keeps backend byte percentages deterministic when there are no bytes', () => {
+    expect(calculateReceiptBytePercentages({ local: 0, r2: 0 }, 0)).toEqual({ local: 0, r2: 0 });
   });
 
   it('summarizes storage backends in human-readable output', () => {
