@@ -40,6 +40,11 @@ describe('receipts command', () => {
       .toContain('--since 2026-01-01 --until 2026-01-31');
   });
 
+  it('includes active filters when an out-of-range page is empty', () => {
+    expect(formatReceiptsText([], 2, 2, 2, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, false, '--oldest-first', 'r2'))
+      .toContain('No save receipts found at offset 2 (backend: r2).');
+  });
+
   it('accepts supported resource types and rejects unknown filters', () => {
     expect(parseReceiptType('memory')).toBe('memory');
     expect(parseReceiptType(' MEMORY ')).toBe('memory');
