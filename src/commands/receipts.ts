@@ -81,6 +81,8 @@ export interface ReceiptsJson {
   receipts?: SaveReceipt[];
 }
 
+const MAX_RECEIPTS_OFFSET = 1000;
+
 export function validateReceiptOrdering(reverse = false, oldestFirst = false): void {
   if (reverse && oldestFirst) {
     throw new Error('Cannot use --oldest-first and --reverse together; choose one ordering flag.');
@@ -200,8 +202,8 @@ export function parseReceiptsOffset(value: string | undefined): number {
     throw new Error(`Invalid --offset value "${value}". Expected a non-negative integer.`);
   }
   const offset = Number(normalized);
-  if (!Number.isSafeInteger(offset) || offset < 0) {
-    throw new Error(`Invalid --offset value "${value}". Expected a non-negative integer.`);
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_RECEIPTS_OFFSET) {
+    throw new Error(`Invalid --offset value "${value}". Expected a non-negative integer up to ${MAX_RECEIPTS_OFFSET}.`);
   }
   return offset;
 }
@@ -257,8 +259,8 @@ export function resolveReceiptsOffset(offset: string | undefined, page: string |
     throw new Error(`Invalid --page value "${page}". Expected a positive integer.`);
   }
   const resolvedOffset = (pageNumber - 1) * limit;
-  if (!Number.isSafeInteger(resolvedOffset)) {
-    throw new Error(`Invalid --page value "${page}". Page is too large.`);
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_RECEIPTS_OFFSET) {
+    throw new Error(`Invalid --page value "${page}". The requested page exceeds the maximum supported offset of ${MAX_RECEIPTS_OFFSET}.`);
   }
   return resolvedOffset;
 }
