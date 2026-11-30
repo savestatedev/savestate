@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -187,6 +187,11 @@ describe('receipts command', () => {
     expect(calculateReceiptBytePercentages({ local: 0, r2: 0 }, 0)).toEqual({ local: 0, r2: 0 });
   });
 
+  it('formats backend byte totals with collection shares for human output', () => {
+    expect(formatReceiptBackendBytes({ local: 25, r2: 200 }, 225))
+      .toBe('local 25 B (11.1%), r2 200 B (88.9%)');
+  });
+
   it('summarizes storage backends in human-readable output', () => {
     const receipts = [
       { storage_backend: 'r2' },
@@ -208,9 +213,9 @@ describe('receipts command', () => {
     ] as never[];
     expect(formatReceiptsText(
       [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
-      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 0,
+      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 225,
       countReceiptBackends(receipts), sumReceiptBytesByBackend(receipts),
-    )).toContain('[backend bytes: local 25 B, r2 200 B]');
+    )).toContain('[backend bytes: local 25 B (11.1%), r2 200 B (88.9%)]');
   });
 
   it('filters to verified receipts before applying newest-first pagination', () => {

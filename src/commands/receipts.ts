@@ -152,6 +152,17 @@ export function calculateReceiptBytePercentages(
   return Object.fromEntries(Object.entries(bytesByBackend).map(([backend, bytes]) => [backend, (bytes / totalBytes) * 100]));
 }
 
+/** Format a backend byte total with its share of the filtered collection. */
+export function formatReceiptBackendBytes(
+  bytesByBackend: Record<string, number>,
+  totalBytes: number,
+): string {
+  const percentages = calculateReceiptBytePercentages(bytesByBackend, totalBytes);
+  return Object.entries(bytesByBackend)
+    .map(([backend, bytes]) => `${backend} ${formatReceiptBytes(bytes)} (${Number((percentages[backend] ?? 0).toFixed(1))}%)`)
+    .join(', ');
+}
+
 export function formatReceiptsJson(
   receipts: SaveReceipt[],
   total: number,
@@ -391,7 +402,7 @@ export function formatReceiptsText(
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
   const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
-  const backendByteSummary = ` [backend bytes: ${Object.entries(completeBackendBytes).map(([name, bytes]) => `${name} ${formatReceiptBytes(bytes)}`).join(', ') || 'none'}]`;
+  const backendByteSummary = ` [backend bytes: ${formatReceiptBackendBytes(completeBackendBytes, completeTotalBytes) || 'none'}]`;
   const byteSummary = ` [bytes: shown ${formatReceiptBytes(sumReceiptBytes(receipts))}, total ${formatReceiptBytes(completeTotalBytes)}]`;
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
