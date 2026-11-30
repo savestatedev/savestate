@@ -34,12 +34,12 @@ export function parseListFormat(value: string | undefined): ListFormat | undefin
   if (value === undefined) return undefined;
 
   const format = value.trim().toLowerCase();
-  if (format === 'pretty') return 'table';
+  if (format === 'pretty' || format === 'text') return 'table';
   if (format === 'summary') return 'json-summary';
   if ((LIST_FORMATS as readonly string[]).includes(format)) return format as ListFormat;
 
   throw new Error(
-    `Invalid --format value "${value}". Expected one of table, pretty, json, json-summary, or summary.`,
+    `Invalid --format value "${value}". Expected one of table, pretty, text, json, json-summary, or summary.`,
   );
 }
 
