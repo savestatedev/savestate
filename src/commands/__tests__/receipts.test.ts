@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, validateReceiptOrdering } from '../receipts.js';
+import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -245,6 +245,18 @@ describe('receipts command', () => {
       [receipts[0]], 2, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined,
       false, '--oldest-first', undefined, undefined, countReceiptVerification(receipts),
     )).toContain('[verification: verified 1, unverified 1]');
+  });
+
+  it('summarizes encrypted bytes for the visible page and filtered collection', () => {
+    const receipts = [
+      { resource_type: 'memory', verified: true, size: 120 },
+      { resource_type: 'snapshot', verified: false, size: 880 },
+    ] as never[];
+    expect(sumReceiptBytes(receipts)).toBe(1000);
+    expect(formatReceiptsText(
+      [receipts[0]], 2, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined,
+      false, '--oldest-first', undefined, undefined, countReceiptVerification(receipts), sumReceiptBytes(receipts),
+    )).toContain('[bytes: shown 120, total 1000]');
   });
 
   it('explains active filters when the matching collection is empty', () => {
