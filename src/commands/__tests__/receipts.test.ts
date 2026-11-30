@@ -158,6 +158,19 @@ describe('receipts command', () => {
     expect(output.shownBackendCounts).toEqual({ r2: 1 });
   });
 
+  it('summarizes storage backends in human-readable output', () => {
+    const receipts = [
+      { storage_backend: 'r2' },
+      { storage_backend: 'local' },
+      { storage_backend: 'r2' },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
+      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 0,
+      countReceiptBackends(receipts),
+    )).toContain('[backends: local 1, r2 2]');
+  });
+
   it('filters to verified receipts before applying newest-first pagination', () => {
     const receipts = [
       { receipt_id: 'unverified', verified: false },
