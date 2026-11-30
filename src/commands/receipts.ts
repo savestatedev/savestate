@@ -209,6 +209,18 @@ export function parseReceiptsOffset(value: string | undefined): number {
   return offset;
 }
 
+export function parseReceiptsPage(value: string): number {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  const page = Number(normalized);
+  if (!Number.isSafeInteger(page) || page < 1 || page > MAX_RECEIPTS_OFFSET) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer up to ${MAX_RECEIPTS_OFFSET}.`);
+  }
+  return page;
+}
+
 export function parseReceiptType(value: string | undefined): ReceiptResourceType | undefined {
   if (value === undefined) return undefined;
   const normalized = value.trim().toLowerCase();
@@ -255,10 +267,7 @@ export function resolveReceiptsOffset(offset: string | undefined, page: string |
     throw new Error('Use either --offset or --page, not both.');
   }
   if (page === undefined) return parseReceiptsOffset(offset);
-  const pageNumber = parseReceiptsOffset(page);
-  if (pageNumber < 1) {
-    throw new Error(`Invalid --page value "${page}". Expected a positive integer.`);
-  }
+  const pageNumber = parseReceiptsPage(page);
   const resolvedOffset = (pageNumber - 1) * limit;
   if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_RECEIPTS_OFFSET) {
     throw new Error(`Invalid --page value "${page}". The requested page exceeds the maximum supported offset of ${MAX_RECEIPTS_OFFSET}.`);

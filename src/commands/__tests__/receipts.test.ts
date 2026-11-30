@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, validateReceiptOrdering } from '../receipts.js';
+import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -207,6 +207,11 @@ describe('receipts command', () => {
     expect(() => resolveReceiptsOffset('25', '2', 25)).toThrow(/either --offset or --page/);
     expect(() => resolveReceiptsOffset(undefined, '0', 25)).toThrow(/positive integer/);
     expect(() => resolveReceiptsOffset(undefined, '42', 25)).toThrow(/maximum supported offset of 1000/);
+  });
+
+  it('reports page-specific validation errors', () => {
+    expect(() => parseReceiptsPage('-1')).toThrow('Invalid --page value "-1"');
+    expect(() => parseReceiptsPage('1.5')).toThrow('Invalid --page value "1.5"');
   });
 
   it('shows human-readable page navigation', () => {
