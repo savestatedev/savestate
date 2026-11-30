@@ -129,6 +129,21 @@ export function sumReceiptBytes(receipts: SaveReceipt[]): number {
   return receipts.reduce((total, receipt) => total + (Number.isFinite(receipt.size) ? receipt.size : 0), 0);
 }
 
+/** Format byte counts for people while keeping JSON output lossless. */
+export function formatReceiptBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KiB', 'MiB', 'GiB', 'TiB'];
+  let value = bytes;
+  let unit = 'B';
+  for (const nextUnit of units) {
+    value /= 1024;
+    unit = nextUnit;
+    if (value < 1024 || nextUnit === units[units.length - 1]) break;
+  }
+  return `${Number(value.toFixed(2))} ${unit}`;
+}
+
 export function calculateReceiptBytePercentages(
   bytesByBackend: Record<string, number>,
   totalBytes: number,
@@ -307,7 +322,7 @@ export function resolveReceiptsOffset(offset: string | undefined, page: string |
 
 export function formatReceipt(receipt: SaveReceipt): string {
   const status = receipt.verified ? chalk.green('verified') : chalk.yellow('unverified');
-  return `saved:${receipt.saved_at}  created:${receipt.receipt_created_at}  ${status}  ${receipt.resource_type}:${receipt.resource_id}  ${receipt.size} bytes  ${receipt.receipt_id}  content:${receipt.content_hash}  encrypted:${receipt.encrypted_hash}  stored:${receipt.storage_backend}:${receipt.storage_location}`;
+  return `saved:${receipt.saved_at}  created:${receipt.receipt_created_at}  ${status}  ${receipt.resource_type}:${receipt.resource_id}  ${formatReceiptBytes(receipt.size)}  ${receipt.receipt_id}  content:${receipt.content_hash}  encrypted:${receipt.encrypted_hash}  stored:${receipt.storage_backend}:${receipt.storage_location}`;
 }
 
 function receiptFilterLabel(
@@ -376,8 +391,8 @@ export function formatReceiptsText(
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
   const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
-  const backendByteSummary = ` [backend bytes: ${Object.entries(completeBackendBytes).map(([name, bytes]) => `${name} ${bytes}`).join(', ') || 'none'}]`;
-  const byteSummary = ` [bytes: shown ${sumReceiptBytes(receipts)}, total ${completeTotalBytes}]`;
+  const backendByteSummary = ` [backend bytes: ${Object.entries(completeBackendBytes).map(([name, bytes]) => `${name} ${formatReceiptBytes(bytes)}`).join(', ') || 'none'}]`;
+  const byteSummary = ` [bytes: shown ${formatReceiptBytes(sumReceiptBytes(receipts))}, total ${formatReceiptBytes(completeTotalBytes)}]`;
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
