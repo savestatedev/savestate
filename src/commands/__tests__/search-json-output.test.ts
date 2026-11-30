@@ -14,6 +14,7 @@ describe('savestate search output mode', () => {
     expect(parseSearchFormat(' JSON ')).toBe('json');
     expect(parseSearchFormat(' pretty ')).toBe('table');
     expect(parseSearchFormat(' TEXT ')).toBe('table');
+    expect(parseSearchFormat('human')).toBe('table');
     expect(parseSearchFormat('summary')).toBe('json-summary');
     expect(resolveSearchFormat(undefined)).toBe('table');
     expect(resolveSearchFormat('json-summary')).toBe('json-summary');
@@ -21,7 +22,7 @@ describe('savestate search output mode', () => {
 
   it('rejects invalid and contradictory output formats', () => {
     expect(() => parseSearchFormat('yaml')).toThrow(
-      'Invalid --format value "yaml". Expected one of table, pretty, text, json, json-summary, or summary.',
+      'Invalid --format value "yaml". Expected one of table, pretty, text, human, json, json-summary, or summary.',
     );
     expect(() => resolveSearchFormat('table', true)).toThrow(
       'Cannot combine --format table with legacy JSON output flags.',

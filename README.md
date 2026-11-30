@@ -192,7 +192,7 @@ savestate restore [snapshot-id]       Restore from a snapshot (default: latest)
   --tag <tag>                        Restore the newest snapshot with this tag
   --label <label>                    Restore the newest snapshot with this label
 savestate list                        List all snapshots
-  --format <format>                   Output format: table, pretty, text, json, json-summary, or summary
+  --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
   --json                             Output as JSON
   --json-summary, --summary          Output pagination metadata without snapshot records (implies --json)
   --oldest-first                     Show snapshots from oldest to newest
@@ -492,7 +492,7 @@ savestate memory list --since 2026-10-01 --until 2026-10-31 --json-summary
 ```
 
 savestate search <query>              Search across snapshot contents
-  --format <format>                  Output format: table, pretty, text, json, json-summary, or summary
+  --format <format>                  Output format: table, pretty, text, human, json, json-summary, or summary
   --type <types>                     Limit to memory, conversation, identity, or knowledge
   --exclude <types>                  Skip memory, conversation, identity, or knowledge
   --since <date>                     Only search snapshots taken on or after an ISO 8601 date
