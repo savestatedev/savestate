@@ -262,6 +262,7 @@ for the matching collection and visible page (or `0` when the relevant set is em
 `contentIncluded` is `true` for `--json` and `false` for `--json-summary`, so consumers can
 distinguish an intentionally omitted `receipts` array from an empty result.
 Human-readable receipt lines include both hashes and the storage backend/location for manual verification.
+Receipt listings also summarize encrypted bytes for the visible page and the filtered collection.
 Human-readable receipt lines label both the save completion and receipt creation timestamps
 to make audit timing explicit.
 JSON receipt output includes `resourceCounts` for the matching collection and

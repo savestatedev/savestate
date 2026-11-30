@@ -112,6 +112,10 @@ export function countReceiptVerification(receipts: SaveReceipt[]): { verified: n
   }, { verified: 0, unverified: 0 });
 }
 
+export function sumReceiptBytes(receipts: SaveReceipt[]): number {
+  return receipts.reduce((total, receipt) => total + (Number.isFinite(receipt.size) ? receipt.size : 0), 0);
+}
+
 export function formatReceiptsJson(
   receipts: SaveReceipt[],
   total: number,
@@ -155,7 +159,7 @@ export function formatReceiptsJson(
   const savedAtValues = completeSavedAtReceipts.map((receipt) => Date.parse(receipt.saved_at)).filter(Number.isFinite);
   const latestSavedAt = savedAtValues.length === 0 ? null : new Date(Math.max(...savedAtValues)).toISOString();
   const oldestSavedAt = savedAtValues.length === 0 ? null : new Date(Math.min(...savedAtValues)).toISOString();
-  const shownBytes = receipts.reduce((totalBytes, receipt) => totalBytes + receipt.size, 0);
+  const shownBytes = sumReceiptBytes(receipts);
   const averageShownBytes = shown === 0 ? null : shownBytes / shown;
   const averageTotalBytes = total === 0 ? null : totalBytes / total;
   const guidance = shown === 0 && suggestedOffset !== null
@@ -209,6 +213,18 @@ export function parseReceiptsOffset(value: string | undefined): number {
   return offset;
 }
 
+export function parseReceiptsPage(value: string): number {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  const page = Number(normalized);
+  if (!Number.isSafeInteger(page) || page < 1 || page > MAX_RECEIPTS_OFFSET) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer up to ${MAX_RECEIPTS_OFFSET}.`);
+  }
+  return page;
+}
+
 export function parseReceiptType(value: string | undefined): ReceiptResourceType | undefined {
   if (value === undefined) return undefined;
   const normalized = value.trim().toLowerCase();
@@ -255,10 +271,7 @@ export function resolveReceiptsOffset(offset: string | undefined, page: string |
     throw new Error('Use either --offset or --page, not both.');
   }
   if (page === undefined) return parseReceiptsOffset(offset);
-  const pageNumber = parseReceiptsOffset(page);
-  if (pageNumber < 1) {
-    throw new Error(`Invalid --page value "${page}". Expected a positive integer.`);
-  }
+  const pageNumber = parseReceiptsPage(page);
   const resolvedOffset = (pageNumber - 1) * limit;
   if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_RECEIPTS_OFFSET) {
     throw new Error(`Invalid --page value "${page}". The requested page exceeds the maximum supported offset of ${MAX_RECEIPTS_OFFSET}.`);
@@ -308,6 +321,9 @@ export function formatReceiptsText(
   oldestFirst = false,
   orderingFlag: '--oldest-first' | '--reverse' = '--oldest-first',
   backend?: string,
+  completeResourceCounts: ReceiptsJson['resourceCounts'] = countReceiptResources(receipts),
+  completeVerification: { verified: number; unverified: number } = countReceiptVerification(receipts),
+  completeTotalBytes: number = sumReceiptBytes(receipts),
 ): string {
   const page = Math.floor(offset / limit) + 1;
   const pageArgument = (targetPage: number, targetOffset: number): string =>
@@ -329,9 +345,10 @@ export function formatReceiptsText(
 
   const totalPages = Math.ceil(total / limit);
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
-  const resourceCounts = countReceiptResources(receipts);
-  const resourceSummary = ` [resources: snapshot ${resourceCounts.snapshot}, memory ${resourceCounts.memory}, checkpoint ${resourceCounts.checkpoint}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}`];
+  const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
+  const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
+  const byteSummary = ` [bytes: shown ${sumReceiptBytes(receipts)}, total ${completeTotalBytes}]`;
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {
@@ -380,7 +397,7 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
       counts[receipt.verified ? 'verified' : 'unverified'] += 1;
       return counts;
     }, { verified: 0, unverified: 0 });
-    const totalBytes = matchingReceipts.reduce((sum, receipt) => sum + receipt.size, 0);
+    const totalBytes = sumReceiptBytes(matchingReceipts);
     console.log(formatReceiptsJson(receipts, matchingReceipts.length, offset, limit, type, verification, false, options.verified === true, options.unverified === true, resource, countReceiptResources(matchingReceipts), outputFormat !== 'json-summary', totalBytes, options.since, options.until, oldestFirst, backend, countReceiptBackends(matchingReceipts), matchingReceipts));
     return;
   }
@@ -402,5 +419,8 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
     oldestFirst,
     options.reverse === true ? '--reverse' : '--oldest-first',
     backend,
+    countReceiptResources(matchingReceipts),
+    countReceiptVerification(matchingReceipts),
+    sumReceiptBytes(matchingReceipts),
   )));
 }
