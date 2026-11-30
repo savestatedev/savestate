@@ -60,6 +60,10 @@ export interface ReceiptsJson {
   shownResourceCounts: { snapshot: number; memory: number; checkpoint: number };
   backendCounts: Record<string, number>;
   shownBackendCounts: Record<string, number>;
+  backendBytes: Record<string, number>;
+  shownBackendBytes: Record<string, number>;
+  backendBytePercentages: Record<string, number>;
+  shownBackendBytePercentages: Record<string, number>;
   latestSavedAt: string | null;
   oldestSavedAt: string | null;
   shownBytes: number;
@@ -105,6 +109,15 @@ export function countReceiptBackends(receipts: SaveReceipt[]): ReceiptsJson['bac
   return Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right)));
 }
 
+export function sumReceiptBytesByBackend(receipts: SaveReceipt[]): ReceiptsJson['backendBytes'] {
+  const totals = receipts.reduce<Record<string, number>>((result, receipt) => {
+    result[receipt.storage_backend] = (result[receipt.storage_backend] ?? 0) +
+      (Number.isFinite(receipt.size) ? receipt.size : 0);
+    return result;
+  }, {});
+  return Object.fromEntries(Object.entries(totals).sort(([left], [right]) => left.localeCompare(right)));
+}
+
 export function countReceiptVerification(receipts: SaveReceipt[]): { verified: number; unverified: number } {
   return receipts.reduce((counts, receipt) => {
     counts[receipt.verified ? 'verified' : 'unverified'] += 1;
@@ -114,6 +127,14 @@ export function countReceiptVerification(receipts: SaveReceipt[]): { verified: n
 
 export function sumReceiptBytes(receipts: SaveReceipt[]): number {
   return receipts.reduce((total, receipt) => total + (Number.isFinite(receipt.size) ? receipt.size : 0), 0);
+}
+
+export function calculateReceiptBytePercentages(
+  bytesByBackend: Record<string, number>,
+  totalBytes: number,
+): Record<string, number> {
+  if (totalBytes <= 0) return Object.fromEntries(Object.keys(bytesByBackend).map((backend) => [backend, 0]));
+  return Object.fromEntries(Object.entries(bytesByBackend).map(([backend, bytes]) => [backend, (bytes / totalBytes) * 100]));
 }
 
 export function formatReceiptsJson(
@@ -162,6 +183,8 @@ export function formatReceiptsJson(
   const shownBytes = sumReceiptBytes(receipts);
   const averageShownBytes = shown === 0 ? null : shownBytes / shown;
   const averageTotalBytes = total === 0 ? null : totalBytes / total;
+  const backendBytes = sumReceiptBytesByBackend(completeSavedAtReceipts);
+  const shownBackendBytes = sumReceiptBytesByBackend(receipts);
   const guidance = shown === 0 && suggestedOffset !== null
     ? { action: 'retry' as const, offset: suggestedOffset }
     : nextOffset !== null ? { action: 'next' as const, offset: nextOffset }
@@ -176,6 +199,9 @@ export function formatReceiptsJson(
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
     latestSavedAt, oldestSavedAt, shownBytes, averageShownBytes, totalBytes, averageTotalBytes,
     backendCounts: completeBackendCounts, shownBackendCounts: countReceiptBackends(receipts),
+    backendBytes, shownBackendBytes,
+    backendBytePercentages: calculateReceiptBytePercentages(backendBytes, sumReceiptBytes(completeSavedAtReceipts)),
+    shownBackendBytePercentages: calculateReceiptBytePercentages(shownBackendBytes, shownBytes),
     ...(includeReceipts ? { receipts } : {}) } satisfies ReceiptsJson;
   return JSON.stringify(output, null, 2);
 }
@@ -324,6 +350,8 @@ export function formatReceiptsText(
   completeResourceCounts: ReceiptsJson['resourceCounts'] = countReceiptResources(receipts),
   completeVerification: { verified: number; unverified: number } = countReceiptVerification(receipts),
   completeTotalBytes: number = sumReceiptBytes(receipts),
+  completeBackendCounts: ReceiptsJson['backendCounts'] = countReceiptBackends(receipts),
+  completeBackendBytes: ReceiptsJson['backendBytes'] = sumReceiptBytesByBackend(receipts),
 ): string {
   const page = Math.floor(offset / limit) + 1;
   const pageArgument = (targetPage: number, targetOffset: number): string =>
@@ -347,8 +375,10 @@ export function formatReceiptsText(
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
   const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
+  const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
+  const backendByteSummary = ` [backend bytes: ${Object.entries(completeBackendBytes).map(([name, bytes]) => `${name} ${bytes}`).join(', ') || 'none'}]`;
   const byteSummary = ` [bytes: shown ${sumReceiptBytes(receipts)}, total ${completeTotalBytes}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${byteSummary}`];
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {
@@ -422,5 +452,7 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
     countReceiptResources(matchingReceipts),
     countReceiptVerification(matchingReceipts),
     sumReceiptBytes(matchingReceipts),
+    countReceiptBackends(matchingReceipts),
+    sumReceiptBytesByBackend(matchingReceipts),
   )));
 }

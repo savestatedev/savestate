@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -156,6 +156,54 @@ describe('receipts command', () => {
     ));
     expect(output.backendCounts).toEqual({ local: 1, r2: 1 });
     expect(output.shownBackendCounts).toEqual({ r2: 1 });
+  });
+
+  it('reports encrypted bytes by backend for the collection and visible page', () => {
+    const receipts = [
+      { storage_backend: 'r2', size: 150 },
+      { storage_backend: 'local', size: 25 },
+      { storage_backend: 'r2', size: 50 },
+    ] as never[];
+    expect(sumReceiptBytesByBackend(receipts)).toEqual({ local: 25, r2: 200 });
+    const output = JSON.parse(formatReceiptsJson(
+      [receipts[0]], 3, 0, 1, undefined, { verified: 0, unverified: 3 }, false, false, false,
+      undefined, undefined, undefined, true, undefined, undefined, undefined, undefined,
+      countReceiptBackends(receipts), receipts,
+    ));
+    expect(output.backendBytes).toEqual({ local: 25, r2: 200 });
+    expect(output.shownBackendBytes).toEqual({ r2: 150 });
+    expect(output.backendBytePercentages).toEqual({ local: 11.11111111111111, r2: 88.88888888888889 });
+    expect(output.shownBackendBytePercentages).toEqual({ r2: 100 });
+  });
+
+  it('keeps backend byte percentages deterministic when there are no bytes', () => {
+    expect(calculateReceiptBytePercentages({ local: 0, r2: 0 }, 0)).toEqual({ local: 0, r2: 0 });
+  });
+
+  it('summarizes storage backends in human-readable output', () => {
+    const receipts = [
+      { storage_backend: 'r2' },
+      { storage_backend: 'local' },
+      { storage_backend: 'r2' },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
+      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 0,
+      countReceiptBackends(receipts),
+    )).toContain('[backends: local 1, r2 2]');
+  });
+
+  it('summarizes encrypted bytes by backend in human-readable output', () => {
+    const receipts = [
+      { storage_backend: 'r2', size: 150 },
+      { storage_backend: 'local', size: 25 },
+      { storage_backend: 'r2', size: 50 },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
+      undefined, undefined, false, '--oldest-first', undefined, undefined, undefined, 0,
+      countReceiptBackends(receipts), sumReceiptBytesByBackend(receipts),
+    )).toContain('[backend bytes: local 25, r2 200]');
   });
 
   it('filters to verified receipts before applying newest-first pagination', () => {
