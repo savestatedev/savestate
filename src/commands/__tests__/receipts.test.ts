@@ -324,6 +324,13 @@ describe('receipts command', () => {
     )).toContain('[bytes: shown 120 B, total 1000 B, average 120 B, total average 500 B]');
   });
 
+  it('includes the collection average when the visible page is complete', () => {
+    const receipts = [{ resource_type: 'memory', size: 120 }] as never[];
+    expect(formatReceiptsText(receipts, 1, 0, 10)).toContain(
+      '[bytes: shown 120 B, total 120 B, average 120 B, total average 120 B]',
+    );
+  });
+
   it('explains active filters when the matching collection is empty', () => {
     const output = formatReceiptsText([], 0, 0, 10, '--limit', 'offset', 'memory', false, false, undefined, '2026-01-01', '2026-01-31', false, '--oldest-first', 'r2');
     expect(output).toBe('No save receipts found (type: memory, backend: r2, since: 2026-01-01, until: 2026-01-31).');

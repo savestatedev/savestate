@@ -406,8 +406,7 @@ export function formatReceiptsText(
   const shownBytes = sumReceiptBytes(receipts);
   const averageShownBytes = receipts.length === 0 ? 0 : shownBytes / receipts.length;
   const averageTotalBytes = total === 0 ? 0 : completeTotalBytes / total;
-  const totalAverage = total === receipts.length ? '' : `, total average ${formatReceiptBytes(averageTotalBytes)}`;
-  const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}${totalAverage}]`;
+  const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}, total average ${formatReceiptBytes(averageTotalBytes)}]`;
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${byteSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
