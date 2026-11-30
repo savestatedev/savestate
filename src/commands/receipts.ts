@@ -70,6 +70,14 @@ export interface ReceiptsJson {
   averageShownBytes: number | null;
   totalBytes: number;
   averageTotalBytes: number | null;
+  byteSummary: {
+    shown: string;
+    averageShown: string | null;
+    total: string;
+    averageTotal: string | null;
+  };
+  backendByteSummary: Record<string, string>;
+  shownBackendByteSummary: Record<string, string>;
   since: string | null;
   until: string | null;
   backend: string | null;
@@ -211,6 +219,14 @@ export function formatReceiptsJson(
   const averageTotalBytes = total === 0 ? null : totalBytes / total;
   const backendBytes = sumReceiptBytesByBackend(completeSavedAtReceipts);
   const shownBackendBytes = sumReceiptBytesByBackend(receipts);
+  const byteSummary = {
+    shown: formatReceiptBytes(shownBytes),
+    averageShown: averageShownBytes === null ? null : formatReceiptBytes(averageShownBytes),
+    total: formatReceiptBytes(totalBytes),
+    averageTotal: averageTotalBytes === null ? null : formatReceiptBytes(averageTotalBytes),
+  };
+  const backendByteSummary = Object.fromEntries(Object.entries(backendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
+  const shownBackendByteSummary = Object.fromEntries(Object.entries(shownBackendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
   const guidance = shown === 0 && suggestedOffset !== null
     ? { action: 'retry' as const, offset: suggestedOffset }
     : nextOffset !== null ? { action: 'next' as const, offset: nextOffset }
@@ -224,6 +240,7 @@ export function formatReceiptsJson(
     nextOffset, nextPage, hasPrevious, previousOffset, previousPage, guidance, verification,
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
     latestSavedAt, oldestSavedAt, shownBytes, averageShownBytes, totalBytes, averageTotalBytes,
+    byteSummary, backendByteSummary, shownBackendByteSummary,
     backendCounts: completeBackendCounts, shownBackendCounts: countReceiptBackends(receipts),
     backendBytes, shownBackendBytes,
     backendBytePercentages: calculateReceiptBytePercentages(backendBytes, sumReceiptBytes(completeSavedAtReceipts)),

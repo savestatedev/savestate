@@ -511,7 +511,22 @@ describe('receipts command', () => {
     ] as never[];
     expect(JSON.parse(formatReceiptsJson(receipts, 2, 0, 10))).toMatchObject({
       shownBytes: 400, averageShownBytes: 200, totalBytes: 400, averageTotalBytes: 200,
+      byteSummary: { shown: '400 B', averageShown: '200 B', total: '400 B', averageTotal: '200 B' },
     });
+  });
+
+  it('includes display-ready byte summaries without replacing exact JSON totals', () => {
+    const receipts = [
+      { storage_backend: 'local', size: 1024 },
+      { storage_backend: 'r2', size: 1024 ** 2 },
+    ] as never[];
+    const output = JSON.parse(formatReceiptsJson(receipts, 2, 0, 10));
+    expect(output.totalBytes).toBe(1024 + 1024 ** 2);
+    expect(output.byteSummary).toEqual({
+      shown: '1 MiB', averageShown: '512.5 KiB', total: '1 MiB', averageTotal: '512.5 KiB',
+    });
+    expect(output.backendByteSummary).toEqual({ local: '1 KiB', r2: '1 MiB' });
+    expect(output.shownBackendByteSummary).toEqual({ local: '1 KiB', r2: '1 MiB' });
   });
 
   it('reports verification percentages for the collection and current page', () => {
