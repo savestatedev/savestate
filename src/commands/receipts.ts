@@ -53,7 +53,12 @@ export interface ReceiptsJson {
   hasPrevious: boolean;
   previousOffset: number | null;
   previousPage: number | null;
-  guidance: { action: 'none' | 'next' | 'previous' | 'retry'; offset: number | null };
+  guidance: {
+    action: 'none' | 'next' | 'previous' | 'retry';
+    offset: number | null;
+    /** One-based page equivalent for clients using --page navigation. */
+    page: number | null;
+  };
   verification: { verified: number; unverified: number };
   verifiedPercentage: number;
   shownVerifiedPercentage: number;
@@ -228,11 +233,20 @@ export function formatReceiptsJson(
   };
   const backendByteSummary = Object.fromEntries(Object.entries(backendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
   const shownBackendByteSummary = Object.fromEntries(Object.entries(shownBackendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
-  const guidance = shown === 0 && suggestedOffset !== null
-    ? { action: 'retry' as const, offset: suggestedOffset }
-    : nextOffset !== null ? { action: 'next' as const, offset: nextOffset }
-      : previousOffset !== null ? { action: 'previous' as const, offset: previousOffset }
-        : { action: 'none' as const, offset: null };
+  const guidanceOffset = shown === 0 && suggestedOffset !== null
+    ? suggestedOffset
+    : nextOffset !== null ? nextOffset
+      : previousOffset !== null ? previousOffset
+        : null;
+  const guidance = {
+    action: shown === 0 && suggestedOffset !== null
+      ? 'retry' as const
+      : nextOffset !== null ? 'next' as const
+        : previousOffset !== null ? 'previous' as const
+          : 'none' as const,
+    offset: guidanceOffset,
+    page: guidanceOffset === null ? null : Math.floor(guidanceOffset / limit) + 1,
+  };
   const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit,
