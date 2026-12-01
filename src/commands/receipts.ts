@@ -436,7 +436,8 @@ export function formatReceiptsText(
     const lastOffset = Math.floor(Math.max(0, total - 1) / limit) * limit;
     const lastPage = Math.floor(lastOffset / limit) + 1;
     const location = navigation === 'page' ? `page ${page}` : `offset ${offset}`;
-    return `No save receipts found at ${location}${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}. Try "savestate receipts ${limitFlag} ${limit} ${pageArgument(lastPage, lastOffset)}".`;
+    const orderingSummary = oldestFirst ? ' [oldest first]' : ' [newest first]';
+    return `No save receipts found at ${location}${orderingSummary}${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}. Try "savestate receipts ${limitFlag} ${limit} ${pageArgument(lastPage, lastOffset)}".`;
   }
 
   const totalPages = Math.ceil(total / limit);

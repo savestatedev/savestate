@@ -51,7 +51,12 @@ describe('receipts command', () => {
 
   it('includes active filters when an out-of-range page is empty', () => {
     expect(formatReceiptsText([], 2, 2, 2, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, false, '--oldest-first', 'r2'))
-      .toContain('No save receipts found at offset 2 (backend: r2).');
+      .toContain('No save receipts found at offset 2 [newest first] (backend: r2).');
+  });
+
+  it('keeps the selected ordering visible for an out-of-range page', () => {
+    expect(formatReceiptsText([], 2, 2, 2, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, true))
+      .toContain('No save receipts found at offset 2 [oldest first].');
   });
 
   it('accepts supported resource types and rejects unknown filters', () => {
@@ -470,7 +475,7 @@ describe('receipts command', () => {
 
   it('guides empty human pages to the last available page', () => {
     expect(formatReceiptsText([], 3, 9, 2)).toBe(
-      'No save receipts found at offset 9. Try "savestate receipts --limit 2 --offset 2".',
+      'No save receipts found at offset 9 [newest first]. Try "savestate receipts --limit 2 --offset 2".',
     );
   });
 
@@ -651,7 +656,7 @@ describe('receipts command', () => {
       'Next page: savestate receipts --page-size 1 --page 3',
     );
     expect(formatReceiptsText([], 3, 9, 2, '--limit', 'page')).toBe(
-      'No save receipts found at page 5. Try "savestate receipts --limit 2 --page 2".',
+      'No save receipts found at page 5 [newest first]. Try "savestate receipts --limit 2 --page 2".',
     );
   });
 
