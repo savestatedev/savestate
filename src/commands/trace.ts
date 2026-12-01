@@ -965,8 +965,8 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   const format = parseTraceExportFormat(options.format);
   const run = parseTraceRun(options.run) ?? 'all';
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceExportLimit);
-  const offset = resolveTraceOffset(options.page, options.offset, limit);
   validateTraceExportOptions(options.run, options.offset, options.page);
+  const offset = resolveTraceOffset(options.page, options.offset, limit);
 
   const wantsJsonSummary = options.json === true || options.jsonSummary === true;
 

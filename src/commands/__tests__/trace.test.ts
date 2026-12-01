@@ -236,6 +236,12 @@ describe.sequential('trace commands', () => {
     expect(JSON.parse(runLines[0]) as { run_id: string }).toMatchObject({ run_id: 'run-2' });
   });
 
+  it('trace export reports the run pagination conflict before page-size validation', async () => {
+    await expect(traceExportCommand({ run: 'run-1', page: '2' })).rejects.toThrow(
+      'Cannot use --page with --run. Pagination applies to the full trace run list.',
+    );
+  });
+
   it('trace export exits when an explicitly requested run is missing', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const exitSpy = vi
