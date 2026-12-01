@@ -258,6 +258,9 @@ export function formatTracePaginationHint(
       ? `try page ${Math.floor(suggestedOffset / limit) + 1}`
       : `try offset ${suggestedOffset}`);
   }
+  if (limit === undefined && offset > 0) {
+    hints.push(shown === 0 && total > 0 ? 'try offset 0' : 'previous offset 0');
+  }
 
   return `${hints.join('; ')}.`;
 }

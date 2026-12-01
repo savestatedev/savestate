@@ -23,4 +23,13 @@ describe('trace pagination hints', () => {
   it('stays quiet when the complete collection is shown', () => {
     expect(formatTracePaginationHint('trace runs', 2, 2)).toBe('');
   });
+
+  it('offers recovery for offset-only pages', () => {
+    expect(formatTracePaginationHint('trace runs', 0, 5, 9)).toBe(
+      'Showing 0 of 5 trace runs (offset 9); try offset 0.',
+    );
+    expect(formatTracePaginationHint('trace runs', 2, 5, 2)).toBe(
+      'Showing 2 of 5 trace runs (offset 2); previous offset 0.',
+    );
+  });
 });
