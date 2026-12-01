@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseTraceSubcommand, validateTraceCommandArgs } from '../trace.js';
+import {
+  parseTraceSubcommand,
+  validateTraceCommandArgs,
+  validateTraceCommandOptions,
+} from '../trace.js';
 
 describe('savestate trace subcommand', () => {
   it('accepts a single trace subcommand', () => {
@@ -40,5 +44,20 @@ describe('savestate trace subcommand', () => {
     expect(() => validateTraceCommandArgs('show', ['run-123'])).not.toThrow();
     expect(() => validateTraceCommandArgs('list', [])).not.toThrow();
     expect(() => validateTraceCommandArgs('export', [])).not.toThrow();
+  });
+
+  it('rejects export-only options on list and show instead of ignoring them', () => {
+    expect(() => validateTraceCommandOptions('list', { format: 'jsonl' })).toThrow(
+      'Invalid option --format for trace list. Use --format with trace export.',
+    );
+    expect(() => validateTraceCommandOptions('show', { run: 'run-123' })).toThrow(
+      'Invalid option --run for trace show. Use --run with trace export.',
+    );
+    expect(() => validateTraceCommandOptions('export', { format: 'jsonl', run: 'run-123' })).not.toThrow();
+  });
+
+  it('keeps an omitted export format distinct from an explicit list/show option', () => {
+    expect(() => validateTraceCommandOptions('list', { format: undefined })).not.toThrow();
+    expect(() => validateTraceCommandOptions('show', { format: undefined })).not.toThrow();
   });
 });
