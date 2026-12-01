@@ -514,7 +514,7 @@ function getTracePagination(
     page,
     totalPages,
     nextPage: hasMore && page !== null ? page + 1 : null,
-    previousPage: previousOffset !== null && page !== null ? page - 1 : null,
+    previousPage: previousOffset !== null && page !== null && page > 1 ? page - 1 : null,
     total,
     shown,
     emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
