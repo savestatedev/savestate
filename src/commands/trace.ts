@@ -450,6 +450,10 @@ export interface TracePaginationJson {
   maxOffset: number;
   offset: number;
   limit: number | null;
+  page: number | null;
+  totalPages: number;
+  nextPage: number | null;
+  previousPage: number | null;
   total: number;
   shown: number;
   emptyReason: 'collection' | 'page' | null;
@@ -467,6 +471,8 @@ function getTracePagination(
   limit: number | undefined,
 ): TracePaginationJson {
   const pageLimit = limit ?? null;
+  const page = pageLimit === null ? null : Math.floor(offset / pageLimit) + 1;
+  const totalPages = pageLimit === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageLimit);
   // Never advertise a follow-up page beyond the bounded offset accepted by the CLI.
   const hasMore = pageLimit !== null
     && shown > 0
@@ -479,6 +485,10 @@ function getTracePagination(
     maxOffset: MAX_TRACE_OFFSET,
     offset,
     limit: pageLimit,
+    page,
+    totalPages,
+    nextPage: hasMore && page !== null ? page + 1 : null,
+    previousPage: previousOffset !== null && page !== null ? page - 1 : null,
     total,
     shown,
     emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
@@ -647,6 +657,10 @@ export interface TraceExportPaginationJson {
   maxOffset: number;
   offset: number;
   limit: number | null;
+  page: number | null;
+  totalPages: number;
+  nextPage: number | null;
+  previousPage: number | null;
   total: number;
   shown: number;
   emptyReason: 'collection' | 'page' | null;
@@ -706,25 +720,8 @@ export function formatTraceExportJson(input: {
     };
   });
   const offset = input.offset ?? 0;
-  const limit = input.limit ?? null;
   const total = input.total ?? runs.length;
-  const emptyReason = runs.length > 0
-    ? null
-    : total === 0
-      ? 'collection'
-      : 'page';
-  // Keep export pagination aligned with list/show: never advertise an offset
-  // beyond the bounded value accepted by the CLI.
-  const hasMore = limit !== null
-    && runs.length > 0
-    && offset < MAX_TRACE_OFFSET
-    && offset + runs.length < total;
-  const previousOffset = limit !== null && offset > 0
-    ? Math.max(0, offset - limit)
-    : null;
-  const suggestedOffset = limit !== null && runs.length === 0 && total > 0
-    ? Math.min(Math.floor((total - 1) / limit) * limit, MAX_TRACE_OFFSET)
-    : null;
+  const pagination = getTracePagination(total, runs.length, offset, input.limit);
   return JSON.stringify(
     {
       found: true,
@@ -732,19 +729,7 @@ export function formatTraceExportJson(input: {
       run: input.run ?? 'all',
       runCount: runs.length,
       eventCount: runs.reduce((sum, run) => sum + run.eventCount, 0),
-      pagination: {
-        maxOffset: MAX_TRACE_OFFSET,
-        offset,
-        limit,
-        total,
-        shown: runs.length,
-        emptyReason,
-        hasMore,
-        nextOffset: hasMore ? Math.min(offset + runs.length, MAX_TRACE_OFFSET) : null,
-        hasPrevious: previousOffset !== null,
-        previousOffset,
-        suggestedOffset,
-      },
+      pagination,
       runs,
     },
     null,
