@@ -433,7 +433,8 @@ export function formatReceiptsText(
   const totalPages = Math.ceil(total / limit);
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
-  const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
+  const verifiedPercentage = total === 0 ? 0 : (completeVerification.verified / total) * 100;
+  const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}] [verified share: ${Number(verifiedPercentage.toFixed(1))}%]`;
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
   const backendByteSummary = ` [backend bytes: ${formatReceiptBackendBytes(completeBackendBytes, completeTotalBytes) || 'none'}]`;
   const shownBytes = sumReceiptBytes(receipts);

@@ -215,6 +215,19 @@ describe('receipts command', () => {
     )).toContain('[backends: local 1, r2 2]');
   });
 
+  it('includes the verified share in human-readable summaries', () => {
+    const receipts = [
+      { verified: true },
+      { verified: false },
+      { verified: true },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
+      undefined, undefined, false, '--oldest-first', undefined, undefined,
+      { verified: 2, unverified: 1 },
+    )).toContain('[verified share: 66.7%]');
+  });
+
   it('summarizes encrypted bytes by backend in human-readable output', () => {
     const receipts = [
       { storage_backend: 'r2', size: 150 },
