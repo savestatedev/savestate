@@ -119,6 +119,7 @@ describe('savestate trace --json', () => {
       hasPrevious: true,
       previousOffset: 1,
       suggestedOffset: null,
+      guidance: { action: 'next', offset: 3 },
     });
 
     const show = JSON.parse(formatTraceShowSummaryJson({
@@ -195,6 +196,17 @@ describe('savestate trace --json', () => {
 
     expect(summary.pagination.hasMore).toBe(false);
     expect(summary.pagination.nextOffset).toBeNull();
+  });
+
+  it('gives JSON consumers one actionable recovery offset', () => {
+    const summary = JSON.parse(formatTraceListSummaryJson({
+      runs: [],
+      offset: 9,
+      limit: 2,
+      total: 5,
+    })) as { pagination: { guidance: { action: string; offset: number } } };
+
+    expect(summary.pagination.guidance).toEqual({ action: 'retry', offset: 4 });
   });
 
   it('does not advertise page zero for an offset within the first page', () => {
