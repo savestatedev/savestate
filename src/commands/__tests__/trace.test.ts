@@ -181,6 +181,24 @@ describe.sequential('trace commands', () => {
     expect(parsed.pagination).toMatchObject({ emptyReason: 'page', suggestedOffset: 2 });
   });
 
+  it('trace show explains an empty interactive page and suggests recovery', async () => {
+    const store = new TraceStore({ cwd, redactSecrets: false });
+    await store.appendEvent('run-empty-page', {
+      timestamp: '2026-02-21T10:00:00.000Z',
+      run_id: 'run-empty-page',
+      adapter: 'clawdbot',
+      event_type: 'message',
+      payload: {},
+    });
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await traceShowCommand('run-empty-page', { offset: '2', limit: '1' });
+
+    const output = logSpy.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(output).toContain('No trace events found at this page.');
+    expect(output).toContain('try offset 0');
+  });
+
   it('trace show exits when the run is missing', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const exitSpy = vi
@@ -227,6 +245,12 @@ describe.sequential('trace commands', () => {
     const runLines = runOutput.trim().split('\n');
     expect(runLines).toHaveLength(1);
     expect(JSON.parse(runLines[0]) as { run_id: string }).toMatchObject({ run_id: 'run-2' });
+  });
+
+  it('trace export reports the run pagination conflict before page-size validation', async () => {
+    await expect(traceExportCommand({ run: 'run-1', page: '2' })).rejects.toThrow(
+      'Cannot use --page with --run. Pagination applies to the full trace run list.',
+    );
   });
 
   it('trace export exits when an explicitly requested run is missing', async () => {

@@ -927,6 +927,10 @@ export async function traceShowCommand(runId: string, options: TraceShowOptions)
   console.log(chalk.dim(`   ${shown.length} event${shown.length === 1 ? '' : 's'}`));
   console.log();
 
+  if (shown.length === 0) {
+    console.log(chalk.dim('  No trace events found at this page.'));
+  }
+
   for (const event of shown) {
     const tags = event.tags?.length ? chalk.dim(` [${event.tags.join(', ')}]`) : '';
     console.log(
@@ -958,8 +962,8 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   const format = parseTraceExportFormat(options.format);
   const run = parseTraceRun(options.run) ?? 'all';
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceExportLimit);
-  const offset = resolveTraceOffset(options.page, options.offset, limit);
   validateTraceExportOptions(options.run, options.offset, options.page);
+  const offset = resolveTraceOffset(options.page, options.offset, limit);
 
   const wantsJsonSummary = options.json === true || options.jsonSummary === true;
 
