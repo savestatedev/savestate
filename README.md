@@ -247,7 +247,7 @@ savestate receipts                    Inspect proofs created by successful saves
   --json                              Output receipt records and pagination metadata as JSON
   --json-summary, --summary             Output pagination metadata without receipt records (implies --json)
 
-JSON receipt output also includes `total`, `page`, `totalPages`, `remaining`, `nextPage`, and `previousPage`,
+JSON receipt output also includes `limit` and its page-oriented alias `pageSize`, plus `total`, `page`, `totalPages`, `remaining`, `nextPage`, and `previousPage`,
 `hasMore`, `nextOffset`, `hasPrevious`, and `previousOffset` so scripts can page
 through the newest proofs without guessing. `latestSavedAt` and `oldestSavedAt`
 bound the save timestamps in the matching collection, or are `null` when it is empty.

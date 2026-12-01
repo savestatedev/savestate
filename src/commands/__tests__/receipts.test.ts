@@ -62,6 +62,7 @@ describe('receipts command', () => {
   it('exposes the bounded pagination ceiling in JSON output', () => {
     const output = JSON.parse(formatReceiptsJson([], 0, 0, 10));
     expect(output.maxOffset).toBe(1000);
+    expect(output.pageSize).toBe(10);
   });
 
   it('trims receipt identifiers and rejects blank filters', () => {
