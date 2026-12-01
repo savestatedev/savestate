@@ -81,6 +81,12 @@ describe('receipts command', () => {
     expect(output).toMatchObject({ totalPages: 3, lastPage: 3, lastPageOffset: 20 });
   });
 
+  it('labels receipt ordering for machine-readable clients', () => {
+    expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10)).order).toBe('newest-first');
+    expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, undefined, undefined, undefined, true)).order)
+      .toBe('oldest-first');
+  });
+
   it('trims receipt identifiers and rejects blank filters', () => {
     expect(parseReceiptFilterValue('  memory-1  ', '--resource')).toBe('memory-1');
     expect(parseReceiptFilterValue('  r2  ', '--backend')).toBe('r2');

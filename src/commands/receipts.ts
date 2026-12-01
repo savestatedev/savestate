@@ -92,6 +92,8 @@ export interface ReceiptsJson {
   until: string | null;
   backend: string | null;
   oldestFirst: boolean;
+  /** Human-readable ordering label for clients that do not want to invert a boolean. */
+  order: 'newest-first' | 'oldest-first';
   filters: {
     type: ReceiptResourceType | null;
     resource: string | null;
@@ -251,7 +253,7 @@ export function formatReceiptsJson(
     offset: guidanceOffset,
     page: guidanceOffset === null ? null : Math.floor(guidanceOffset / limit) + 1,
   };
-  const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, verified, unverified: selectedUnverified,
+  const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
     page, totalPages: total === 0 ? 0 : Math.ceil(total / limit),
