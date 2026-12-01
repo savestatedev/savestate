@@ -42,8 +42,12 @@ export interface ReceiptsJson {
   offset: number;
   maxOffset: number;
   limit: number;
+  /** Alias for limit that makes page-oriented clients self-describing. */
+  pageSize: number;
   page: number;
   totalPages: number;
+  lastPage: number | null;
+  lastPageOffset: number | null;
   suggestedOffset: number | null;
   remaining: number;
   hasMore: boolean;
@@ -190,7 +194,7 @@ export function formatReceiptsJson(
   resourceOrCounts: string | ReceiptsJson['resourceCounts'] = countReceiptResources(receipts),
   completeResourceCounts?: ReceiptsJson['resourceCounts'],
   includeReceipts = true,
-  totalBytes = receipts.reduce((sum, receipt) => sum + receipt.size, 0),
+  totalBytes = sumReceiptBytes(receipts),
   since?: string,
   until?: string,
   oldestFirst = false,
@@ -249,8 +253,11 @@ export function formatReceiptsJson(
   };
   const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
-    total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit,
-    page, totalPages: total === 0 ? 0 : Math.ceil(total / limit), suggestedOffset,
+    total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
+    page, totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    lastPage: total === 0 ? null : Math.ceil(total / limit),
+    lastPageOffset: total === 0 ? null : Math.floor((total - 1) / limit) * limit,
+    suggestedOffset,
     remaining: Math.max(0, total - offset - shown), hasMore: nextOffset !== null, isLastPage: nextOffset === null,
     nextOffset, nextPage, hasPrevious, previousOffset, previousPage, guidance, verification,
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
@@ -433,7 +440,8 @@ export function formatReceiptsText(
   const totalPages = Math.ceil(total / limit);
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
-  const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}]`;
+  const verifiedPercentage = total === 0 ? 0 : (completeVerification.verified / total) * 100;
+  const verificationSummary = ` [verification: verified ${completeVerification.verified}, unverified ${completeVerification.unverified}] [verified share: ${Number(verifiedPercentage.toFixed(1))}%]`;
   const backendSummary = ` [backends: ${Object.entries(completeBackendCounts).map(([name, count]) => `${name} ${count}`).join(', ') || 'none'}]`;
   const backendByteSummary = ` [backend bytes: ${formatReceiptBackendBytes(completeBackendBytes, completeTotalBytes) || 'none'}]`;
   const shownBytes = sumReceiptBytes(receipts);
@@ -441,7 +449,9 @@ export function formatReceiptsText(
   const averageShownBytes = receipts.length === 0 ? 0 : shownBytes / receipts.length;
   const averageTotalBytes = total === 0 ? 0 : completeTotalBytes / total;
   const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}, total average ${formatReceiptBytes(averageTotalBytes)}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}`];
+  const remaining = Math.max(0, total - offset - receipts.length);
+  const remainingSummary = ` [remaining: ${remaining}]`;
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {

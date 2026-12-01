@@ -62,6 +62,14 @@ describe('receipts command', () => {
   it('exposes the bounded pagination ceiling in JSON output', () => {
     const output = JSON.parse(formatReceiptsJson([], 0, 0, 10));
     expect(output.maxOffset).toBe(1000);
+    expect(output.pageSize).toBe(10);
+    expect(output.lastPage).toBeNull();
+    expect(output.lastPageOffset).toBeNull();
+  });
+
+  it('exposes the exact final page for receipt collection navigation', () => {
+    const output = JSON.parse(formatReceiptsJson([{}] as never[], 21, 0, 10));
+    expect(output).toMatchObject({ totalPages: 3, lastPage: 3, lastPageOffset: 20 });
   });
 
   it('trims receipt identifiers and rejects blank filters', () => {
@@ -215,6 +223,19 @@ describe('receipts command', () => {
     )).toContain('[backends: local 1, r2 2]');
   });
 
+  it('includes the verified share in human-readable summaries', () => {
+    const receipts = [
+      { verified: true },
+      { verified: false },
+      { verified: true },
+    ] as never[];
+    expect(formatReceiptsText(
+      [receipts[0]], 3, 0, 1, '--limit', 'offset', undefined, false, false, undefined,
+      undefined, undefined, false, '--oldest-first', undefined, undefined,
+      { verified: 2, unverified: 1 },
+    )).toContain('[verified share: 66.7%]');
+  });
+
   it('summarizes encrypted bytes by backend in human-readable output', () => {
     const receipts = [
       { storage_backend: 'r2', size: 150 },
@@ -348,6 +369,16 @@ describe('receipts command', () => {
     expect(formatReceiptsText(receipts, 1, 0, 10)).toContain(
       '[bytes: shown 120 B, total 120 B, average 120 B, total average 120 B]',
     );
+  });
+
+  it('uses the safe byte summation when JSON totals are omitted', () => {
+    const receipts = [{ resource_type: 'memory', size: 120 }, { resource_type: 'snapshot', size: Number.NaN }] as never[];
+    expect(JSON.parse(formatReceiptsJson(receipts, 2, 0, 10))).toMatchObject({
+      shownBytes: 120,
+      totalBytes: 120,
+      averageTotalBytes: 60,
+      byteSummary: { total: '120 B', averageTotal: '60 B' },
+    });
   });
 
   it('explains active filters when the matching collection is empty', () => {
@@ -518,6 +549,12 @@ describe('receipts command', () => {
       shownBytes: 400, averageShownBytes: 200, totalBytes: 400, averageTotalBytes: 200,
       byteSummary: { shown: '400 B', averageShown: '200 B', total: '400 B', averageTotal: '200 B' },
     });
+  });
+
+  it('shows the remaining receipt count in human-readable page summaries', () => {
+    const receipts = [{ receipt_id: 'r-2' }] as never[];
+    expect(formatReceiptsText(receipts, 3, 1, 1)).toContain('[remaining: 1]');
+    expect(formatReceiptsText(receipts, 3, 2, 1)).toContain('[remaining: 0]');
   });
 
   it('includes display-ready byte summaries without replacing exact JSON totals', () => {
