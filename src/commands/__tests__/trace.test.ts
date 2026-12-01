@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initializeProject } from '../../config.js';
 import { TraceStore } from '../../trace/index.js';
-import { formatTracePaginationHint, traceExportCommand, traceListCommand, traceShowCommand } from '../trace.js';
+import { formatTracePaginationHint, traceCommand, traceExportCommand, traceListCommand, traceShowCommand, validateTraceOutputFlags } from '../trace.js';
 
 describe.sequential('trace commands', () => {
   let cwd: string;
@@ -21,6 +21,21 @@ describe.sequential('trace commands', () => {
     process.chdir(originalCwd);
     await rm(cwd, { recursive: true, force: true });
     vi.restoreAllMocks();
+  });
+
+  it('rejects conflicting JSON output flags before doing trace work', async () => {
+    expect(() => validateTraceOutputFlags(true, true)).toThrow(
+      'Cannot combine --json with --json-summary; choose one output mode.',
+    );
+    await expect(traceCommand('list', [], { json: true, jsonSummary: true })).rejects.toThrow(
+      'Cannot combine --json with --json-summary; choose one output mode.',
+    );
+    await expect(traceCommand('show', ['run-1'], { json: true, jsonSummary: true })).rejects.toThrow(
+      'Cannot combine --json with --json-summary; choose one output mode.',
+    );
+    await expect(traceCommand('export', [], { json: true, jsonSummary: true })).rejects.toThrow(
+      'Cannot combine --json with --json-summary; choose one output mode.',
+    );
   });
 
   it('keeps page navigation in human pagination hints', () => {
