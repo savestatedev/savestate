@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptType, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -64,6 +64,11 @@ describe('receipts command', () => {
     expect(parseReceiptType(' MEMORY ')).toBe('memory');
     expect(parseReceiptType(undefined)).toBeUndefined();
     expect(() => parseReceiptType('other')).toThrow(/snapshot, memory, or checkpoint/);
+  });
+
+  it('resolves the resource-type alias and rejects ambiguous filters', () => {
+    expect(resolveReceiptType(undefined, 'checkpoint')).toBe('checkpoint');
+    expect(() => resolveReceiptType('memory', 'checkpoint')).toThrow(/--type and --resource-type/);
   });
 
   it('formats human-readable byte counts without changing raw JSON values', () => {
