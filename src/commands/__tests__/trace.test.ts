@@ -170,6 +170,24 @@ describe.sequential('trace commands', () => {
     expect(parsed.pagination).toMatchObject({ emptyReason: 'page', suggestedOffset: 2 });
   });
 
+  it('trace show explains an empty interactive page and suggests recovery', async () => {
+    const store = new TraceStore({ cwd, redactSecrets: false });
+    await store.appendEvent('run-empty-page', {
+      timestamp: '2026-02-21T10:00:00.000Z',
+      run_id: 'run-empty-page',
+      adapter: 'clawdbot',
+      event_type: 'message',
+      payload: {},
+    });
+
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await traceShowCommand('run-empty-page', { offset: '2', limit: '1' });
+
+    const output = logSpy.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(output).toContain('No trace events found at this page.');
+    expect(output).toContain('try offset 0');
+  });
+
   it('trace show exits when the run is missing', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const exitSpy = vi
