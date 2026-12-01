@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initializeProject } from '../../config.js';
 import { TraceStore } from '../../trace/index.js';
-import { formatTracePaginationHint, traceCommand, traceExportCommand, traceListCommand, traceShowCommand, validateTraceOutputFlags } from '../trace.js';
+import { formatTraceListSummaryJson, formatTracePaginationHint, formatTraceShowSummaryJson, traceCommand, traceExportCommand, traceListCommand, traceShowCommand, validateTraceOutputFlags } from '../trace.js';
 
 describe.sequential('trace commands', () => {
   let cwd: string;
@@ -196,6 +196,30 @@ describe.sequential('trace commands', () => {
     expect(parsed.pagination).toMatchObject({ emptyReason: 'page', suggestedOffset: 2 });
   });
 
+  it('trace summaries guide JSON consumers back from offset-only pages', () => {
+    const emptyPage = JSON.parse(formatTraceShowSummaryJson({
+      runId: 'run-offset-only',
+      events: [],
+      offset: 4,
+      total: 3,
+    })) as { pagination: { guidance: { action: string; offset: number } } };
+    expect(emptyPage.pagination.guidance).toEqual({ action: 'retry', offset: 0 });
+
+    const populatedPage = JSON.parse(formatTraceListSummaryJson({
+      runs: Array.from({ length: 2 }, () => ({
+        run_id: 'run-offset-only',
+        adapter: 'clawdbot',
+        event_count: 1,
+        started_at: '2026-02-21T10:00:00.000Z',
+        updated_at: '2026-02-21T10:00:00.000Z',
+        file: 'run-offset-only.jsonl',
+      })),
+      offset: 1,
+      total: 3,
+    })) as { pagination: { guidance: { action: string; offset: number } } };
+    expect(populatedPage.pagination.guidance).toEqual({ action: 'previous', offset: 0 });
+  });
+
   it('trace show explains an empty interactive page and suggests recovery', async () => {
     const store = new TraceStore({ cwd, redactSecrets: false });
     await store.appendEvent('run-empty-page', {
@@ -385,6 +409,7 @@ describe.sequential('trace commands', () => {
       total: 0,
       shown: 0,
       emptyReason: 'collection',
+      guidance: { action: 'none', offset: 0 },
       hasMore: false,
       nextOffset: null,
       hasPrevious: false,

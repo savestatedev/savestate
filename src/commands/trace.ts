@@ -516,8 +516,13 @@ function getTracePagination(
   const suggestedOffset = pageLimit !== null && shown === 0 && total > 0
     ? Math.min(Math.floor((total - 1) / pageLimit) * pageLimit, MAX_TRACE_OFFSET)
     : null;
+  const offsetOnlyRecovery = pageLimit === null && offset > 0
+    ? { action: shown === 0 && total > 0 ? 'retry' as const : 'previous' as const, offset: 0 }
+    : null;
   const guidance: TracePaginationGuidanceJson = suggestedOffset !== null
     ? { action: 'retry', offset: suggestedOffset }
+    : offsetOnlyRecovery !== null
+      ? offsetOnlyRecovery
     : hasMore && pageLimit !== null
       ? { action: 'next', offset: Math.min(offset + shown, MAX_TRACE_OFFSET) }
       : previousOffset !== null
