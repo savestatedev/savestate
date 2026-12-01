@@ -92,6 +92,8 @@ export interface ReceiptsJson {
   until: string | null;
   backend: string | null;
   oldestFirst: boolean;
+  /** Human-readable ordering label for clients that do not want to invert a boolean. */
+  order: 'newest-first' | 'oldest-first';
   filters: {
     type: ReceiptResourceType | null;
     resource: string | null;
@@ -251,7 +253,7 @@ export function formatReceiptsJson(
     offset: guidanceOffset,
     page: guidanceOffset === null ? null : Math.floor(guidanceOffset / limit) + 1,
   };
-  const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, verified, unverified: selectedUnverified,
+  const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
     page, totalPages: total === 0 ? 0 : Math.ceil(total / limit),
@@ -434,7 +436,8 @@ export function formatReceiptsText(
     const lastOffset = Math.floor(Math.max(0, total - 1) / limit) * limit;
     const lastPage = Math.floor(lastOffset / limit) + 1;
     const location = navigation === 'page' ? `page ${page}` : `offset ${offset}`;
-    return `No save receipts found at ${location}${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}. Try "savestate receipts ${limitFlag} ${limit} ${pageArgument(lastPage, lastOffset)}".`;
+    const orderingSummary = oldestFirst ? ' [oldest first]' : ' [newest first]';
+    return `No save receipts found at ${location}${orderingSummary}${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}. Try "savestate receipts ${limitFlag} ${limit} ${pageArgument(lastPage, lastOffset)}".`;
   }
 
   const totalPages = Math.ceil(total / limit);
@@ -451,7 +454,8 @@ export function formatReceiptsText(
   const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}, total average ${formatReceiptBytes(averageTotalBytes)}]`;
   const remaining = Math.max(0, total - offset - receipts.length);
   const remainingSummary = ` [remaining: ${remaining}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
+  const orderingSummary = oldestFirst ? ' [oldest first]' : ' [newest first]';
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${filterLabel}${orderingSummary}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {

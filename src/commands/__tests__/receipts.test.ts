@@ -40,9 +40,23 @@ describe('receipts command', () => {
       .toContain('--since 2026-01-01 --until 2026-01-31');
   });
 
+  it('labels the default newest-first ordering in human output', () => {
+    expect(formatReceiptsText([{}] as never[], 1, 0, 10)).toContain('[newest first]');
+  });
+
+  it('labels oldest-first ordering in human output', () => {
+    expect(formatReceiptsText([{}] as never[], 1, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, true))
+      .toContain('[oldest first]');
+  });
+
   it('includes active filters when an out-of-range page is empty', () => {
     expect(formatReceiptsText([], 2, 2, 2, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, false, '--oldest-first', 'r2'))
-      .toContain('No save receipts found at offset 2 (backend: r2).');
+      .toContain('No save receipts found at offset 2 [newest first] (backend: r2).');
+  });
+
+  it('keeps the selected ordering visible for an out-of-range page', () => {
+    expect(formatReceiptsText([], 2, 2, 2, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, true))
+      .toContain('No save receipts found at offset 2 [oldest first].');
   });
 
   it('accepts supported resource types and rejects unknown filters', () => {
@@ -70,6 +84,12 @@ describe('receipts command', () => {
   it('exposes the exact final page for receipt collection navigation', () => {
     const output = JSON.parse(formatReceiptsJson([{}] as never[], 21, 0, 10));
     expect(output).toMatchObject({ totalPages: 3, lastPage: 3, lastPageOffset: 20 });
+  });
+
+  it('labels receipt ordering for machine-readable clients', () => {
+    expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10)).order).toBe('newest-first');
+    expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, undefined, undefined, undefined, true)).order)
+      .toBe('oldest-first');
   });
 
   it('trims receipt identifiers and rejects blank filters', () => {
@@ -455,7 +475,7 @@ describe('receipts command', () => {
 
   it('guides empty human pages to the last available page', () => {
     expect(formatReceiptsText([], 3, 9, 2)).toBe(
-      'No save receipts found at offset 9. Try "savestate receipts --limit 2 --offset 2".',
+      'No save receipts found at offset 9 [newest first]. Try "savestate receipts --limit 2 --offset 2".',
     );
   });
 
@@ -636,7 +656,7 @@ describe('receipts command', () => {
       'Next page: savestate receipts --page-size 1 --page 3',
     );
     expect(formatReceiptsText([], 3, 9, 2, '--limit', 'page')).toBe(
-      'No save receipts found at page 5. Try "savestate receipts --limit 2 --page 2".',
+      'No save receipts found at page 5 [newest first]. Try "savestate receipts --limit 2 --page 2".',
     );
   });
 

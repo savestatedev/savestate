@@ -274,6 +274,8 @@ Human-readable receipt lines label both the save completion and receipt creation
 to make audit timing explicit.
 JSON receipt output includes `resourceCounts` for the matching collection and
 `shownResourceCounts` for the visible page.
+The `order` field labels the result as `newest-first` or `oldest-first` alongside
+the legacy-compatible `oldestFirst` boolean.
 JSON receipt output includes `backendCounts` for the matching collection and
 `shownBackendCounts` for the visible page.
 `backendBytes` and `shownBackendBytes` provide the encrypted-byte totals by
