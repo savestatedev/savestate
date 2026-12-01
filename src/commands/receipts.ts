@@ -451,7 +451,8 @@ export function formatReceiptsText(
   const byteSummary = ` [bytes: shown ${formatReceiptBytes(shownBytes)}, total ${formatReceiptBytes(completeTotalBytes)}, average ${formatReceiptBytes(averageShownBytes)}, total average ${formatReceiptBytes(averageTotalBytes)}]`;
   const remaining = Math.max(0, total - offset - receipts.length);
   const remainingSummary = ` [remaining: ${remaining}]`;
-  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${oldestFirst ? ' [oldest first]' : ''}${filterLabel}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
+  const orderingSummary = oldestFirst ? ' [oldest first]' : ' [newest first]';
+  const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${filterLabel}${orderingSummary}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
   if (offset + receipts.length < total) {
