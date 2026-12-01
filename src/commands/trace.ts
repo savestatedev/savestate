@@ -429,6 +429,19 @@ export function validateTraceCommandArgs(
   }
 }
 
+/** Reject options that Commander accepts globally but the selected action ignores. */
+export function validateTraceCommandOptions(
+  subcommand: TraceSubcommand,
+  options: Pick<TraceCommandOptions, 'format' | 'run'>,
+): void {
+  if (subcommand !== 'export' && options.format !== undefined) {
+    throw new Error(`Invalid option --format for trace ${subcommand}. Use --format with trace export.`);
+  }
+  if (subcommand !== 'export' && options.run !== undefined) {
+    throw new Error(`Invalid option --run for trace ${subcommand}. Use --run with trace export.`);
+  }
+}
+
 export interface TraceRunJson {
   runId: string;
   adapter: string;
@@ -755,6 +768,7 @@ export async function traceCommand(
 ): Promise<void> {
   const subcommand = parseTraceSubcommand(rawSubcommand);
   validateTraceCommandArgs(subcommand, args);
+  validateTraceCommandOptions(subcommand, options);
   switch (subcommand) {
     case 'list':
       return traceListCommand(options);
