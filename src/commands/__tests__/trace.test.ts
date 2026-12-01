@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initializeProject } from '../../config.js';
 import { TraceStore } from '../../trace/index.js';
-import { traceExportCommand, traceListCommand, traceShowCommand } from '../trace.js';
+import { formatTracePaginationHint, traceExportCommand, traceListCommand, traceShowCommand } from '../trace.js';
 
 describe.sequential('trace commands', () => {
   let cwd: string;
@@ -21,6 +21,13 @@ describe.sequential('trace commands', () => {
     process.chdir(originalCwd);
     await rm(cwd, { recursive: true, force: true });
     vi.restoreAllMocks();
+  });
+
+  it('keeps page navigation in human pagination hints', () => {
+    expect(formatTracePaginationHint('trace runs', 1, 3, 0, 1, 'page'))
+      .toContain('next page 2');
+    expect(formatTracePaginationHint('trace runs', 1, 3, 1, 1, 'page'))
+      .toContain('previous page 1');
   });
 
   it('trace list --json returns indexed runs', async () => {
