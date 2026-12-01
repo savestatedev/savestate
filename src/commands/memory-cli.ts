@@ -94,12 +94,13 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
   if (value === undefined) return undefined;
 
   const sort = value.trim().toLowerCase();
+  if (sort === 'recent') return 'newest';
   if ((MEMORY_LIST_SORTS as readonly string[]).includes(sort)) {
     return sort as MemoryListSort;
   }
 
   throw new Error(
-    `Invalid --sort value "${value}". Expected one of newest, oldest, or important.`,
+    `Invalid --sort value "${value}". Expected one of newest (recent), oldest, or important.`,
   );
 }
 
@@ -750,7 +751,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
     .option('--oldest-first', 'Show oldest memories first (default: newest first)')
     .option('--reverse', 'Alias for --oldest-first')
-    .option('--sort <order>', 'Sort by newest, oldest, or important (use instead of ordering flags)')
+    .option('--sort <order>', 'Sort by newest (recent), oldest, or important (use instead of ordering flags)')
     .option('-l, --limit <n>', 'Entries per page (positive integer up to 1000; default: 20)')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--page <n>', '1-based page number (use instead of --offset)')

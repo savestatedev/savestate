@@ -16,6 +16,7 @@ describe('savestate memory list ordering', () => {
 
   it('supports an explicit sort selector for scripting', () => {
     expect(parseMemoryListSort(' important ')).toBe('important');
+    expect(parseMemoryListSort(' recent ')).toBe('newest');
     expect(resolveMemoryListOrdering('oldest', undefined, undefined, undefined)).toEqual({
       oldestFirst: true,
       importantFirst: false,
@@ -27,8 +28,8 @@ describe('savestate memory list ordering', () => {
   });
 
   it('rejects invalid or ambiguous sort selectors', () => {
-    expect(() => parseMemoryListSort('recent')).toThrow(
-      'Expected one of newest, oldest, or important.',
+    expect(() => parseMemoryListSort('latest')).toThrow(
+      'Expected one of newest (recent), oldest, or important.',
     );
     expect(() => resolveMemoryListOrdering('newest', false, false, true)).toThrow(
       'Cannot use --sort with ordering flags',
