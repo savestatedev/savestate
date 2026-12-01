@@ -39,7 +39,9 @@ const MAX_MEMORY_VERSION = 1000;
 const MEMORY_TIERS = ['L1', 'L2', 'L3'] as const;
 const MEMORY_FRESHNESS_STATES = ['active', 'stale', 'needs_confirmation'] as const;
 const MEMORY_LIST_FORMATS = ['table', 'json', 'json-summary'] as const;
+const MEMORY_LIST_SORTS = ['newest', 'oldest', 'important'] as const;
 type MemoryListFormat = (typeof MEMORY_LIST_FORMATS)[number];
+export type MemoryListSort = (typeof MEMORY_LIST_SORTS)[number];
 
 /** Parse the explicit memory list output format before loading encrypted storage. */
 export function parseMemoryListFormat(value: string | undefined): MemoryListFormat | undefined {
@@ -84,6 +86,21 @@ export function parseMemoryFreshness(value: string | undefined): MemoryFreshness
 
   throw new Error(
     `Invalid --freshness value "${value}". Expected one of active, stale, or needs_confirmation (needs-confirmation is also accepted).`,
+  );
+}
+
+/** Parse the concise memory list sort selector for scripts and interactive users. */
+export function parseMemoryListSort(value: string | undefined): MemoryListSort | undefined {
+  if (value === undefined) return undefined;
+
+  const sort = value.trim().toLowerCase();
+  if (sort === 'recent') return 'newest';
+  if ((MEMORY_LIST_SORTS as readonly string[]).includes(sort)) {
+    return sort as MemoryListSort;
+  }
+
+  throw new Error(
+    `Invalid --sort value "${value}". Expected one of newest (recent), oldest, or important.`,
   );
 }
 
@@ -651,6 +668,25 @@ export function validateMemoryListOrdering(
   }
 }
 
+/** Resolve the explicit sort selector without silently overriding legacy flags. */
+export function resolveMemoryListOrdering(
+  sort: MemoryListSort | undefined,
+  oldestFirst: boolean | undefined,
+  reverse: boolean | undefined,
+  importantFirst: boolean | undefined,
+): { oldestFirst: boolean; importantFirst: boolean } {
+  validateMemoryListOrdering(oldestFirst, reverse);
+  if (sort !== undefined && (oldestFirst || reverse || importantFirst)) {
+    throw new Error('Cannot use --sort with ordering flags; choose one ordering option.');
+  }
+  if (sort === 'oldest') return { oldestFirst: true, importantFirst: false };
+  if (sort === 'important') return { oldestFirst: false, importantFirst: true };
+  return {
+    oldestFirst: Boolean(oldestFirst || reverse),
+    importantFirst: Boolean(importantFirst),
+  };
+}
+
 /**
  * Register memory-related commands on the CLI program.
  */
@@ -669,6 +705,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --freshness active\n' +
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
         '  $ savestate memory list --since 2026-01-01 --until 2026-01-31\n' +
+        '  $ savestate memory list --sort recent --limit 20\n' +
         '  $ savestate memory list --min-importance 0.8 --max-importance 1 --json\n' +
         '  $ savestate memory list --summary\n' +
         '  $ savestate memory list --important-first --oldest-first --json-summary\n' +
@@ -694,6 +731,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --namespace org:app:agent --json-summary\n' +
         '  $ savestate memory list --unassigned --summary\n' +
         '  $ savestate memory list --content "preferred editor" --json-summary\n' +
+        '  $ savestate memory list --sort recent --limit 20\n' +
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
         '  $ savestate memory list --page 2 --page-size 20\n' +
         '  $ savestate memory list --limit 20 --offset 20\n',
@@ -715,6 +753,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
     .option('--oldest-first', 'Show oldest memories first (default: newest first)')
     .option('--reverse', 'Alias for --oldest-first')
+    .option('--sort <order>', 'Sort by newest (recent), oldest, or important (use instead of ordering flags)')
     .option('-l, --limit <n>', 'Entries per page (positive integer up to 1000; default: 20)')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--page <n>', '1-based page number (use instead of --offset)')
@@ -732,7 +771,12 @@ export function registerMemoryCommands(program: Command): void {
         const minImportance = parseMemoryMinImportance(options.minImportance);
         const maxImportance = parseMemoryMaxImportance(options.maxImportance);
         validateMemoryImportanceRange(minImportance, maxImportance);
-        validateMemoryListOrdering(options.oldestFirst, options.reverse);
+        const ordering = resolveMemoryListOrdering(
+          parseMemoryListSort(options.sort),
+          options.oldestFirst,
+          options.reverse,
+          options.importantFirst,
+        );
         // Validate pagination before touching encrypted storage or prompting for a passphrase.
         const limit = resolveMemoryListLimit(options.limit, options.pageSize);
         const offset = resolveMemoryListOffset(options.offset, options.page, limit);
@@ -762,8 +806,8 @@ export function registerMemoryCommands(program: Command): void {
           freshness: parseMemoryFreshness(options.freshness),
           minImportance,
           maxImportance,
-          importantFirst: options.importantFirst,
-          oldestFirst: options.oldestFirst || options.reverse,
+          importantFirst: ordering.importantFirst,
+          oldestFirst: ordering.oldestFirst,
           limit,
           offset,
           snapshotId: parseMemorySnapshot(options.snapshot),

@@ -137,6 +137,7 @@ program
   .option('--reverse', 'Show receipts from oldest to newest (alias for --oldest-first)')
   .option('--oldest-first', 'Show receipts from oldest to newest')
   .option('--type <type>', 'Only receipts for snapshot, memory, or checkpoint resources')
+  .option('--resource-type <type>', 'Readable alias for --type')
   .option('--resource <id>', 'Only show receipts for one resource ID')
   .option('--backend <id>', 'Only show receipts for one storage backend')
   .option('--since <date>', 'Only receipts saved on or after an ISO 8601 date')

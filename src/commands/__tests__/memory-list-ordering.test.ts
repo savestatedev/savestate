@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateMemoryListOrdering } from '../memory-cli.js';
+import { parseMemoryListSort, resolveMemoryListOrdering, validateMemoryListOrdering } from '../memory-cli.js';
 
 describe('savestate memory list ordering', () => {
   it('allows either ordering flag independently', () => {
@@ -11,6 +11,28 @@ describe('savestate memory list ordering', () => {
   it('rejects contradictory ordering flags', () => {
     expect(() => validateMemoryListOrdering(true, true)).toThrow(
       'Cannot use --oldest-first and --reverse together; choose one ordering flag.',
+    );
+  });
+
+  it('supports an explicit sort selector for scripting', () => {
+    expect(parseMemoryListSort(' important ')).toBe('important');
+    expect(parseMemoryListSort(' recent ')).toBe('newest');
+    expect(resolveMemoryListOrdering('oldest', undefined, undefined, undefined)).toEqual({
+      oldestFirst: true,
+      importantFirst: false,
+    });
+    expect(resolveMemoryListOrdering(undefined, false, false, true)).toEqual({
+      oldestFirst: false,
+      importantFirst: true,
+    });
+  });
+
+  it('rejects invalid or ambiguous sort selectors', () => {
+    expect(() => parseMemoryListSort('latest')).toThrow(
+      'Expected one of newest (recent), oldest, or important.',
+    );
+    expect(() => resolveMemoryListOrdering('newest', false, false, true)).toThrow(
+      'Cannot use --sort with ordering flags',
     );
   });
 });

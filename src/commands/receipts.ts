@@ -22,6 +22,7 @@ export interface ReceiptsOptions {
   page?: string;
   offset?: string;
   type?: string;
+  resourceType?: string;
   resource?: string;
   backend?: string;
   since?: string;
@@ -112,6 +113,13 @@ export function validateReceiptOrdering(reverse = false, oldestFirst = false): v
   if (reverse && oldestFirst) {
     throw new Error('Cannot use --oldest-first and --reverse together; choose one ordering flag.');
   }
+}
+
+export function resolveReceiptType(type?: string, resourceType?: string): ReceiptResourceType | undefined {
+  if (type !== undefined && resourceType !== undefined) {
+    throw new Error('Cannot use --type and --resource-type together; choose one receipt type filter.');
+  }
+  return parseReceiptType(type ?? resourceType);
 }
 
 export function countReceiptResources(receipts: SaveReceipt[]): ReceiptsJson['resourceCounts'] {
@@ -476,7 +484,7 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
 
   const limit = resolveReceiptsLimit(options.limit, options.pageSize);
   const offset = resolveReceiptsOffset(options.offset, options.page, limit);
-  const type = parseReceiptType(options.type);
+  const type = resolveReceiptType(options.type, options.resourceType);
   const resource = parseReceiptFilterValue(options.resource, '--resource');
   const backend = parseReceiptFilterValue(options.backend, '--backend');
   validateListDateRange(options.since, options.until);
