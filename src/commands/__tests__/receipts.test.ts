@@ -530,6 +530,12 @@ describe('receipts command', () => {
     });
   });
 
+  it('shows the remaining receipt count in human-readable page summaries', () => {
+    const receipts = [{ receipt_id: 'r-2' }] as never[];
+    expect(formatReceiptsText(receipts, 3, 1, 1)).toContain('[remaining: 1]');
+    expect(formatReceiptsText(receipts, 3, 2, 1)).toContain('[remaining: 0]');
+  });
+
   it('includes display-ready byte summaries without replacing exact JSON totals', () => {
     const receipts = [
       { storage_backend: 'local', size: 1024 },
