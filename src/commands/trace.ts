@@ -218,24 +218,35 @@ export function formatTracePaginationHint(
   total: number,
   offset = 0,
   limit?: number,
+  navigation: 'offset' | 'page' = 'offset',
 ): string {
   if (offset === 0 && limit === undefined && shown === total) return '';
 
-  const page = limit === undefined ? `offset ${offset}` : `offset ${offset}, limit ${limit}`;
+  const pageNumber = limit === undefined ? undefined : Math.floor(offset / limit) + 1;
+  const page = limit === undefined
+    ? `offset ${offset}`
+    : navigation === 'page'
+      ? `page ${pageNumber}, page-size ${limit}`
+      : `offset ${offset}, limit ${limit}`;
   const hints = [`Showing ${shown} of ${total} ${noun} (${page})`];
 
   if (limit !== undefined && shown > 0 && offset + shown < total) {
     const nextOffset = Math.min(offset + shown, MAX_TRACE_OFFSET);
-    hints.push(`next offset ${nextOffset}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`);
+    hints.push(navigation === 'page'
+      ? `next page ${Math.floor(nextOffset / limit) + 1}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`
+      : `next offset ${nextOffset}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`);
   }
   if (limit !== undefined && offset > 0) {
-    hints.push(`previous offset ${Math.max(0, offset - limit)}`);
+    const previousOffset = Math.max(0, offset - limit);
+    hints.push(navigation === 'page'
+      ? `previous page ${Math.floor(previousOffset / limit) + 1}`
+      : `previous offset ${previousOffset}`);
   }
   if (limit !== undefined && shown === 0 && total > 0) {
-    hints.push(`try offset ${Math.min(
-      Math.floor((total - 1) / limit) * limit,
-      MAX_TRACE_OFFSET,
-    )}`);
+    const suggestedOffset = Math.min(Math.floor((total - 1) / limit) * limit, MAX_TRACE_OFFSET);
+    hints.push(navigation === 'page'
+      ? `try page ${Math.floor(suggestedOffset / limit) + 1}`
+      : `try offset ${suggestedOffset}`);
   }
 
   return `${hints.join('; ')}.`;
@@ -439,6 +450,10 @@ export interface TracePaginationJson {
   maxOffset: number;
   offset: number;
   limit: number | null;
+  page: number | null;
+  totalPages: number;
+  nextPage: number | null;
+  previousPage: number | null;
   total: number;
   shown: number;
   emptyReason: 'collection' | 'page' | null;
@@ -456,6 +471,8 @@ function getTracePagination(
   limit: number | undefined,
 ): TracePaginationJson {
   const pageLimit = limit ?? null;
+  const page = pageLimit === null ? null : Math.floor(offset / pageLimit) + 1;
+  const totalPages = pageLimit === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageLimit);
   // Never advertise a follow-up page beyond the bounded offset accepted by the CLI.
   const hasMore = pageLimit !== null
     && shown > 0
@@ -468,6 +485,10 @@ function getTracePagination(
     maxOffset: MAX_TRACE_OFFSET,
     offset,
     limit: pageLimit,
+    page,
+    totalPages,
+    nextPage: hasMore && page !== null ? page + 1 : null,
+    previousPage: previousOffset !== null && page !== null ? page - 1 : null,
     total,
     shown,
     emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
@@ -636,6 +657,10 @@ export interface TraceExportPaginationJson {
   maxOffset: number;
   offset: number;
   limit: number | null;
+  page: number | null;
+  totalPages: number;
+  nextPage: number | null;
+  previousPage: number | null;
   total: number;
   shown: number;
   emptyReason: 'collection' | 'page' | null;
@@ -695,25 +720,8 @@ export function formatTraceExportJson(input: {
     };
   });
   const offset = input.offset ?? 0;
-  const limit = input.limit ?? null;
   const total = input.total ?? runs.length;
-  const emptyReason = runs.length > 0
-    ? null
-    : total === 0
-      ? 'collection'
-      : 'page';
-  // Keep export pagination aligned with list/show: never advertise an offset
-  // beyond the bounded value accepted by the CLI.
-  const hasMore = limit !== null
-    && runs.length > 0
-    && offset < MAX_TRACE_OFFSET
-    && offset + runs.length < total;
-  const previousOffset = limit !== null && offset > 0
-    ? Math.max(0, offset - limit)
-    : null;
-  const suggestedOffset = limit !== null && runs.length === 0 && total > 0
-    ? Math.min(Math.floor((total - 1) / limit) * limit, MAX_TRACE_OFFSET)
-    : null;
+  const pagination = getTracePagination(total, runs.length, offset, input.limit);
   return JSON.stringify(
     {
       found: true,
@@ -721,19 +729,7 @@ export function formatTraceExportJson(input: {
       run: input.run ?? 'all',
       runCount: runs.length,
       eventCount: runs.reduce((sum, run) => sum + run.eventCount, 0),
-      pagination: {
-        maxOffset: MAX_TRACE_OFFSET,
-        offset,
-        limit,
-        total,
-        shown: runs.length,
-        emptyReason,
-        hasMore,
-        nextOffset: hasMore ? Math.min(offset + runs.length, MAX_TRACE_OFFSET) : null,
-        hasPrevious: previousOffset !== null,
-        previousOffset,
-        suggestedOffset,
-      },
+      pagination,
       runs,
     },
     null,
@@ -837,7 +833,7 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
         ? '  No trace runs found in .savestate/traces.'
         : '  No trace runs found at this page.',
     ));
-    const hint = formatTracePaginationHint('trace runs', runs.length, allRuns.length, offset, limit);
+    const hint = formatTracePaginationHint('trace runs', runs.length, allRuns.length, offset, limit, options.page === undefined ? 'offset' : 'page');
     if (hint) console.log(chalk.dim(`  ${hint}`));
     console.log();
     return;
@@ -868,7 +864,7 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
     console.log(`  ${row}`);
   }
 
-  const hint = formatTracePaginationHint('trace runs', runs.length, allRuns.length, offset, limit);
+  const hint = formatTracePaginationHint('trace runs', runs.length, allRuns.length, offset, limit, options.page === undefined ? 'offset' : 'page');
   if (hint) console.log(chalk.dim(`  ${hint}`));
 
   console.log();
@@ -951,6 +947,7 @@ export async function traceShowCommand(runId: string, options: TraceShowOptions)
     events.length,
     offset ?? 0,
     limit,
+    options.page === undefined ? 'offset' : 'page',
   );
   if (hint) console.log(chalk.dim(`  ${hint}`));
 
@@ -1049,6 +1046,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
     candidateRuns.length,
     offset ?? 0,
     limit,
+    options.page === undefined ? 'offset' : 'page',
   );
   if (hint) console.error(chalk.dim(`  ${hint}`));
 }
