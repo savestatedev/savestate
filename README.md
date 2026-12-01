@@ -249,7 +249,8 @@ savestate receipts                    Inspect proofs created by successful saves
 
 JSON receipt output also includes `limit` and its page-oriented alias `pageSize`, plus `total`, `page`, `totalPages`, `remaining`, `nextPage`, and `previousPage`,
 `hasMore`, `nextOffset`, `hasPrevious`, and `previousOffset` so scripts can page
-through the newest proofs without guessing. `latestSavedAt` and `oldestSavedAt`
+through the newest proofs without guessing. `lastPage` and `lastPageOffset` identify
+the final available page directly. `latestSavedAt` and `oldestSavedAt`
 bound the save timestamps in the matching collection, or are `null` when it is empty.
 `--reverse` is an alias for `--oldest-first`; pass only one of the ordering flags.
 `shownBytes` and `averageShownBytes` describe the current page, while `totalBytes`

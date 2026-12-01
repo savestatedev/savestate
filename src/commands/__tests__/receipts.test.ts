@@ -63,6 +63,13 @@ describe('receipts command', () => {
     const output = JSON.parse(formatReceiptsJson([], 0, 0, 10));
     expect(output.maxOffset).toBe(1000);
     expect(output.pageSize).toBe(10);
+    expect(output.lastPage).toBeNull();
+    expect(output.lastPageOffset).toBeNull();
+  });
+
+  it('exposes the exact final page for receipt collection navigation', () => {
+    const output = JSON.parse(formatReceiptsJson([{}] as never[], 21, 0, 10));
+    expect(output).toMatchObject({ totalPages: 3, lastPage: 3, lastPageOffset: 20 });
   });
 
   it('trims receipt identifiers and rejects blank filters', () => {

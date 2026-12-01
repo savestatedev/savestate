@@ -46,6 +46,8 @@ export interface ReceiptsJson {
   pageSize: number;
   page: number;
   totalPages: number;
+  lastPage: number | null;
+  lastPageOffset: number | null;
   suggestedOffset: number | null;
   remaining: number;
   hasMore: boolean;
@@ -252,7 +254,10 @@ export function formatReceiptsJson(
   const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
-    page, totalPages: total === 0 ? 0 : Math.ceil(total / limit), suggestedOffset,
+    page, totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    lastPage: total === 0 ? null : Math.ceil(total / limit),
+    lastPageOffset: total === 0 ? null : Math.floor((total - 1) / limit) * limit,
+    suggestedOffset,
     remaining: Math.max(0, total - offset - shown), hasMore: nextOffset !== null, isLastPage: nextOffset === null,
     nextOffset, nextPage, hasPrevious, previousOffset, previousPage, guidance, verification,
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
