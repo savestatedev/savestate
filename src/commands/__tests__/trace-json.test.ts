@@ -107,6 +107,10 @@ describe('savestate trace --json', () => {
       maxOffset: 1000,
       offset: 2,
       limit: 1,
+      page: 3,
+      totalPages: 4,
+      nextPage: 4,
+      previousPage: 2,
       total: 4,
       shown: 1,
       emptyReason: null,
@@ -115,6 +119,7 @@ describe('savestate trace --json', () => {
       hasPrevious: true,
       previousOffset: 1,
       suggestedOffset: null,
+      guidance: { action: 'next', offset: 3 },
     });
 
     const show = JSON.parse(formatTraceShowSummaryJson({
@@ -191,6 +196,30 @@ describe('savestate trace --json', () => {
 
     expect(summary.pagination.hasMore).toBe(false);
     expect(summary.pagination.nextOffset).toBeNull();
+  });
+
+  it('gives JSON consumers one actionable recovery offset', () => {
+    const summary = JSON.parse(formatTraceListSummaryJson({
+      runs: [],
+      offset: 9,
+      limit: 2,
+      total: 5,
+    })) as { pagination: { guidance: { action: string; offset: number } } };
+
+    expect(summary.pagination.guidance).toEqual({ action: 'retry', offset: 4 });
+  });
+
+  it('does not advertise page zero for an offset within the first page', () => {
+    const summary = JSON.parse(formatTraceListSummaryJson({
+      runs: Array.from({ length: 20 }, () => run),
+      offset: 1,
+      limit: 20,
+      total: 40,
+    })) as { pagination: Record<string, unknown> };
+
+    expect(summary.pagination.page).toBe(1);
+    expect(summary.pagination.previousPage).toBeNull();
+    expect(summary.pagination.previousOffset).toBe(0);
   });
 
   it('bounds human pagination hints at the CLI maximum', () => {

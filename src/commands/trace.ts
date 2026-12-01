@@ -258,6 +258,9 @@ export function formatTracePaginationHint(
       ? `try page ${Math.floor(suggestedOffset / limit) + 1}`
       : `try offset ${suggestedOffset}`);
   }
+  if (limit === undefined && offset > 0) {
+    hints.push(shown === 0 && total > 0 ? 'try offset 0' : 'previous offset 0');
+  }
 
   return `${hints.join('; ')}.`;
 }
@@ -485,6 +488,12 @@ export interface TracePaginationJson {
   hasPrevious: boolean;
   previousOffset: number | null;
   suggestedOffset: number | null;
+  guidance: TracePaginationGuidanceJson;
+}
+
+export interface TracePaginationGuidanceJson {
+  action: 'next' | 'previous' | 'retry' | 'none';
+  offset: number;
 }
 
 function getTracePagination(
@@ -504,6 +513,21 @@ function getTracePagination(
   const previousOffset = pageLimit !== null && offset > 0
     ? Math.max(0, offset - pageLimit)
     : null;
+  const suggestedOffset = pageLimit !== null && shown === 0 && total > 0
+    ? Math.min(Math.floor((total - 1) / pageLimit) * pageLimit, MAX_TRACE_OFFSET)
+    : null;
+  const offsetOnlyRecovery = pageLimit === null && offset > 0
+    ? { action: shown === 0 && total > 0 ? 'retry' as const : 'previous' as const, offset: 0 }
+    : null;
+  const guidance: TracePaginationGuidanceJson = suggestedOffset !== null
+    ? { action: 'retry', offset: suggestedOffset }
+    : offsetOnlyRecovery !== null
+      ? offsetOnlyRecovery
+    : hasMore && pageLimit !== null
+      ? { action: 'next', offset: Math.min(offset + shown, MAX_TRACE_OFFSET) }
+      : previousOffset !== null
+        ? { action: 'previous', offset: previousOffset }
+        : { action: 'none', offset };
   return {
     maxOffset: MAX_TRACE_OFFSET,
     offset,
@@ -511,7 +535,7 @@ function getTracePagination(
     page,
     totalPages,
     nextPage: hasMore && page !== null ? page + 1 : null,
-    previousPage: previousOffset !== null && page !== null ? page - 1 : null,
+    previousPage: previousOffset !== null && page !== null && page > 1 ? page - 1 : null,
     total,
     shown,
     emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
@@ -519,9 +543,8 @@ function getTracePagination(
     nextOffset: hasMore ? Math.min(offset + shown, MAX_TRACE_OFFSET) : null,
     hasPrevious: previousOffset !== null,
     previousOffset,
-    suggestedOffset: pageLimit !== null && shown === 0 && total > 0
-      ? Math.min(Math.floor((total - 1) / pageLimit) * pageLimit, MAX_TRACE_OFFSET)
-      : null,
+    suggestedOffset,
+    guidance,
   };
 }
 
@@ -692,6 +715,7 @@ export interface TraceExportPaginationJson {
   hasPrevious: boolean;
   previousOffset: number | null;
   suggestedOffset: number | null;
+  guidance: TracePaginationGuidanceJson;
 }
 
 export interface TraceExportMissingJson {
