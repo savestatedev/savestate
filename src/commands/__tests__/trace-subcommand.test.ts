@@ -55,4 +55,9 @@ describe('savestate trace subcommand', () => {
     );
     expect(() => validateTraceCommandOptions('export', { format: 'jsonl', run: 'run-123' })).not.toThrow();
   });
+
+  it('keeps an omitted export format distinct from an explicit list/show option', () => {
+    expect(() => validateTraceCommandOptions('list', { format: undefined })).not.toThrow();
+    expect(() => validateTraceCommandOptions('show', { format: undefined })).not.toThrow();
+  });
 });

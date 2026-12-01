@@ -785,7 +785,9 @@ export function registerTraceCommands(program: Command): void {
     .description('Inspect Askable Echoes trace runs (list, show, export; single non-empty subcommand: list, show, or export; show requires a single non-empty run id)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output paginated JSON summaries for list, show, or export (implies --json)')
-    .option('--format <format>', 'Export format', 'jsonl')
+    // Keep the default in parseTraceExportFormat so validation can distinguish
+    // an omitted export-only option from one used on list or show.
+    .option('--format <format>', 'Export format')
     .option('--run <id>', 'Export only a specific run ID (single non-empty id)')
     .option('--limit <n>', 'Maximum number of trace runs (list) or events (show) to show, or runs to export')
     .option('--page-size <n>', 'Readable alias for --limit')
