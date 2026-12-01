@@ -41,6 +41,16 @@ interface TraceExportOptions {
   offset?: string;
 }
 
+/** Reject ambiguous trace output flags instead of silently preferring the summary envelope. */
+export function validateTraceOutputFlags(
+  json: boolean | undefined,
+  jsonSummary: boolean | undefined,
+): void {
+  if (json === true && jsonSummary === true) {
+    throw new Error('Cannot combine --json with --json-summary; choose one output mode.');
+  }
+}
+
 const TRACE_EXPORT_FORMATS: readonly TraceExportFormat[] = ['jsonl'];
 const TRACE_EXPORT_FORMAT_LIST = TRACE_EXPORT_FORMATS.join(', ');
 
@@ -781,6 +791,7 @@ export function registerTraceCommands(program: Command): void {
 }
 
 export async function traceListCommand(options: TraceListOptions): Promise<void> {
+  validateTraceOutputFlags(options.json, options.jsonSummary);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceListLimit);
   const offset = resolveTraceOffset(options.page, options.offset, limit);
   // Use the resolved offset so one-based --page navigation affects the data,
@@ -871,6 +882,7 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
 }
 
 export async function traceShowCommand(runId: string, options: TraceShowOptions): Promise<void> {
+  validateTraceOutputFlags(options.json, options.jsonSummary);
   runId = parseTraceShowRunId(runId);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceShowLimit);
   const offset = resolveTraceOffset(options.page, options.offset, limit);
@@ -959,6 +971,7 @@ export async function traceShowCommand(runId: string, options: TraceShowOptions)
 }
 
 export async function traceExportCommand(options: TraceExportOptions): Promise<void> {
+  validateTraceOutputFlags(options.json, options.jsonSummary);
   const format = parseTraceExportFormat(options.format);
   const run = parseTraceRun(options.run) ?? 'all';
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceExportLimit);
