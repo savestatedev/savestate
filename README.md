@@ -488,6 +488,9 @@ older memories should win ties:
 savestate memory list --important-first --limit 5
 ```
 
+For scripts, `--sort newest|oldest|important` is a single explicit ordering selector. It cannot
+be combined with the ordering flags above.
+
 `--oldest-first` and its `--reverse` alias are mutually exclusive; use either ordering flag, not both.
 
 Use `--min-importance` and `--max-importance` to keep only memories within an importance-score
