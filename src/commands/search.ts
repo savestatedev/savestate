@@ -59,6 +59,10 @@ export interface SearchSummaryPagination {
   pageSize: number;
   page: number;
   totalPages: number | null;
+  /** Last page number that can be opened within the supported offset ceiling. */
+  lastPage: number | null;
+  /** Offset for the last reachable page, or null when no total is known/available. */
+  lastPageOffset: number | null;
   shown: number;
   emptyReason: 'collection' | 'page' | null;
   suggestedOffset: number | null;
@@ -222,6 +226,10 @@ export function formatSearchResultsSummaryJson(input: {
     : total === 0
       ? 0
       : Math.min(Math.ceil(total / limit), lastReachablePage);
+  const lastPage = totalPages;
+  const lastPageOffset = lastPage === null || lastPage === 0
+    ? null
+    : (lastPage - 1) * limit;
   const hasMore = (input.hasMore ?? (
     total !== null
       ? offset < MAX_SEARCH_OFFSET && offset + shown < total
@@ -257,6 +265,8 @@ export function formatSearchResultsSummaryJson(input: {
         pageSize,
         page,
         totalPages,
+        lastPage,
+        lastPageOffset,
         shown,
         emptyReason: shown === 0 ? (offset > 0 ? 'page' : 'collection') : null,
         suggestedOffset,
@@ -369,6 +379,8 @@ export function formatSearchMissingSummaryJson(
         pageSize: limit,
         page: Math.floor(offset / limit) + 1,
         totalPages: 0,
+        lastPage: 0,
+        lastPageOffset: null,
         shown: 0,
         emptyReason: offset > 0 ? 'page' : 'collection',
         suggestedOffset: offset > 0 ? Math.max(0, offset - limit) : null,
