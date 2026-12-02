@@ -98,7 +98,7 @@ describe.sequential('trace commands', () => {
     }
 
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    await traceListCommand({ jsonSummary: true, offset: '1', limit: '1' });
+    await traceListCommand({ jsonSummary: true, offset: '1', pageSize: '1' });
 
     const raw = logSpy.mock.calls
       .map((call) => call[0])
@@ -112,6 +112,7 @@ describe.sequential('trace commands', () => {
     expect(parsed.pagination).toMatchObject({
       total: 3,
       shown: 1,
+      pageSize: 1,
       page: 2,
       totalPages: 3,
       nextPage: 3,
@@ -218,6 +219,29 @@ describe.sequential('trace commands', () => {
       total: 3,
     })) as { pagination: { guidance: { action: string; offset: number } } };
     expect(populatedPage.pagination.guidance).toEqual({ action: 'previous', offset: 0 });
+  });
+
+  it('caps reported pages at the supported trace offset ceiling', () => {
+    const summary = JSON.parse(formatTraceListSummaryJson({
+      runs: [{
+        run_id: 'run-page-cap',
+        adapter: 'clawdbot',
+        event_count: 1,
+        started_at: '2026-02-21T10:00:00.000Z',
+        updated_at: '2026-02-21T10:00:00.000Z',
+        file: 'run-page-cap.jsonl',
+      }],
+      offset: 1000,
+      limit: 1,
+      total: 2000,
+    })) as { pagination: { page: number; totalPages: number; hasMore: boolean; nextPage: number | null } };
+
+    expect(summary.pagination).toMatchObject({
+      page: 1001,
+      totalPages: 1001,
+      hasMore: false,
+      nextPage: null,
+    });
   });
 
   it('trace show explains an empty interactive page and suggests recovery', async () => {
@@ -402,6 +426,7 @@ describe.sequential('trace commands', () => {
       maxOffset: 1000,
       offset: 0,
       limit: null,
+      pageSize: null,
       page: null,
       totalPages: 0,
       nextPage: null,
