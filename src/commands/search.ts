@@ -288,7 +288,7 @@ export function formatSearchResultsSummaryJson(input: {
       found: shown > 0,
       // Match the CLI parser so direct formatter callers get the same stable
       // query metadata as `savestate search`.
-      query: input.query.trim(),
+      query: input.query.trim().replace(/\s+/g, ' '),
       filters: normalizeSearchSummaryFilters(input.filters),
       results: input.results,
       pagination: {

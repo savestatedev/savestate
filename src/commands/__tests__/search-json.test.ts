@@ -316,7 +316,7 @@ describe('savestate search --json', () => {
   it('canonicalizes query whitespace for stable script metadata', () => {
     const parsed = JSON.parse(
       formatSearchResultsSummaryJson({
-        query: '  cocktail recommendations  ',
+        query: '  cocktail\n\t recommendations  ',
         results: [match],
       }),
     ) as { query: string };
