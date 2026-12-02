@@ -33,12 +33,12 @@ describe('savestate search --json', () => {
 
   it('canonicalizes missing metadata for compact JSON output', () => {
     const parsed = JSON.parse(
-      formatSearchMissingJson('  missing  ', '  ss-missing  '),
+      formatSearchMissingJson('  missing\n\t query  ', '  ss-missing  '),
     ) as { query: string; snapshot: string };
 
     expect(parsed).toEqual({
       found: false,
-      query: 'missing',
+      query: 'missing query',
       snapshot: 'ss-missing',
       count: 0,
     });
@@ -627,10 +627,10 @@ describe('savestate search --json', () => {
 
   it('canonicalizes query whitespace for missing summaries', () => {
     const parsed = JSON.parse(
-      formatSearchMissingSummaryJson('  missing  ', 'ss-missing'),
+      formatSearchMissingSummaryJson('  missing\n\t query  ', 'ss-missing'),
     ) as { query: string };
 
-    expect(parsed.query).toBe('missing');
+    expect(parsed.query).toBe('missing query');
   });
 
   it('uses null for an unscoped missing snapshot', () => {
