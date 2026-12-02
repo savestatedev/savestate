@@ -188,6 +188,7 @@ export function resolveTraceOffset(
   pageValue: string | undefined,
   offsetValue: string | undefined,
   limit: number | undefined,
+  pageSizeFlag: '--limit' | '--page-size' = '--limit',
 ): number | undefined {
   const page = parseTracePage(pageValue);
   if (page === undefined) return parseTraceListOffset(offsetValue);
@@ -199,7 +200,7 @@ export function resolveTraceOffset(
   }
   const offset = (page - 1) * limit;
   if (!Number.isSafeInteger(offset) || offset > MAX_TRACE_OFFSET) {
-    throw new Error(`Invalid --page value "${pageValue}". Page ${page} exceeds the supported offset ceiling of ${MAX_TRACE_OFFSET} for --limit ${limit}.`);
+    throw new Error(`Invalid --page value "${pageValue}". Page ${page} exceeds the supported offset ceiling of ${MAX_TRACE_OFFSET} for ${pageSizeFlag} ${limit}.`);
   }
   return offset;
 }
@@ -240,23 +241,24 @@ export function formatTracePaginationHint(
       : `offset ${offset}, limit ${limit}`;
   const hints = [`Showing ${shown} of ${total} ${noun} (${page})`];
 
+  const pageHint = (pageOffset: number, label: string, markMaximum = false): string => {
+    const nextPage = Math.floor(pageOffset / (limit as number)) + 1;
+    return navigation === 'page'
+      ? `${label} ${nextPage} (use --page ${nextPage} --page-size ${limit})${markMaximum && pageOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`
+      : `${label} ${pageOffset}${markMaximum && pageOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`;
+  };
+
   if (limit !== undefined && shown > 0 && offset + shown < total) {
     const nextOffset = Math.min(offset + shown, MAX_TRACE_OFFSET);
-    hints.push(navigation === 'page'
-      ? `next page ${Math.floor(nextOffset / limit) + 1}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`
-      : `next offset ${nextOffset}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`);
+    hints.push(pageHint(nextOffset, navigation === 'page' ? 'next page' : 'next offset', true));
   }
   if (limit !== undefined && offset > 0) {
     const previousOffset = Math.max(0, offset - limit);
-    hints.push(navigation === 'page'
-      ? `previous page ${Math.floor(previousOffset / limit) + 1}`
-      : `previous offset ${previousOffset}`);
+    hints.push(pageHint(previousOffset, navigation === 'page' ? 'previous page' : 'previous offset'));
   }
   if (limit !== undefined && shown === 0 && total > 0) {
     const suggestedOffset = Math.min(Math.floor((total - 1) / limit) * limit, MAX_TRACE_OFFSET);
-    hints.push(navigation === 'page'
-      ? `try page ${Math.floor(suggestedOffset / limit) + 1}`
-      : `try offset ${suggestedOffset}`);
+    hints.push(pageHint(suggestedOffset, navigation === 'page' ? 'try page' : 'try offset'));
   }
   if (limit === undefined && offset > 0) {
     hints.push(shown === 0 && total > 0 ? 'try offset 0' : 'previous offset 0');
@@ -833,7 +835,12 @@ export function registerTraceCommands(program: Command): void {
 export async function traceListCommand(options: TraceListOptions): Promise<void> {
   validateTraceOutputFlags(options.json, options.jsonSummary);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceListLimit);
-  const offset = resolveTraceOffset(options.page, options.offset, limit);
+  const offset = resolveTraceOffset(
+    options.page,
+    options.offset,
+    limit,
+    options.pageSize === undefined ? '--limit' : '--page-size',
+  );
   // Use the resolved offset so one-based --page navigation affects the data,
   // not only the pagination hint emitted alongside it.
   const filterOptions = {
@@ -925,7 +932,12 @@ export async function traceShowCommand(runId: string, options: TraceShowOptions)
   validateTraceOutputFlags(options.json, options.jsonSummary);
   runId = parseTraceShowRunId(runId);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceShowLimit);
-  const offset = resolveTraceOffset(options.page, options.offset, limit);
+  const offset = resolveTraceOffset(
+    options.page,
+    options.offset,
+    limit,
+    options.pageSize === undefined ? '--limit' : '--page-size',
+  );
 
   if (!options.json && !options.jsonSummary) {
     console.log();
@@ -1016,7 +1028,12 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   const run = parseTraceRun(options.run) ?? 'all';
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceExportLimit);
   validateTraceExportOptions(options.run, options.offset, options.page);
-  const offset = resolveTraceOffset(options.page, options.offset, limit);
+  const offset = resolveTraceOffset(
+    options.page,
+    options.offset,
+    limit,
+    options.pageSize === undefined ? '--limit' : '--page-size',
+  );
 
   const wantsJsonSummary = options.json === true || options.jsonSummary === true;
 

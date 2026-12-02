@@ -40,9 +40,9 @@ describe.sequential('trace commands', () => {
 
   it('keeps page navigation in human pagination hints', () => {
     expect(formatTracePaginationHint('trace runs', 1, 3, 0, 1, 'page'))
-      .toContain('next page 2');
+      .toContain('next page 2 (use --page 2 --page-size 1)');
     expect(formatTracePaginationHint('trace runs', 1, 3, 1, 1, 'page'))
-      .toContain('previous page 1');
+      .toContain('previous page 1 (use --page 1 --page-size 1)');
   });
 
   it('trace list --json returns indexed runs', async () => {

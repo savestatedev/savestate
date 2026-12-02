@@ -89,4 +89,10 @@ describe('savestate trace list --limit', () => {
       'Page 102 exceeds the supported offset ceiling of 1000 for --limit 10.',
     );
   });
+
+  it('keeps the page-size alias in page overflow errors', () => {
+    expect(() => resolveTraceOffset('102', undefined, 10, '--page-size')).toThrow(
+      'Page 102 exceeds the supported offset ceiling of 1000 for --page-size 10.',
+    );
+  });
 });
