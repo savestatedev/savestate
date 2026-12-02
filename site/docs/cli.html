@@ -588,7 +588,7 @@
 
     <!-- search -->
     <h2 id="search"><code>savestate search</code></h2>
-    <p>Search across all snapshots without restoring them. Find that conversation from months ago. Searches memory entries, conversations, identity files, and knowledge documents. Returns results ranked by relevance with context snippets. Interactive output suggests the next offset whenever more matches are available, identifies a terminal partial page, offers the previous page for later partial pages, and provides a nearby recovery offset when a requested page is empty. Use <code>--json-summary</code> for a machine-readable result envelope with page navigation metadata. Requires a non-empty query, <code>savestate init</code>, and a passphrase.</p>
+    <p>Search across all snapshots without restoring them. Find that conversation from months ago. Searches memory entries, conversations, identity files, and knowledge documents. Returns results ranked by relevance with context snippets. Interactive output suggests the next offset whenever more matches are available, identifies a terminal partial page, offers the previous page for later partial pages, and provides a nearby recovery offset when a requested page is empty. Use <code>--page</code> with <code>--page-size</code> for one-based navigation, or <code>--json-summary</code> for a machine-readable result envelope with page navigation metadata. Requires a non-empty query, <code>savestate init</code>, and a passphrase.</p>
     <pre><code><span class="code-prompt">$</span> savestate search &lt;query&gt; [options]</code></pre>
 
     <table>
@@ -605,6 +605,7 @@
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of results (default 20). Must be a positive integer up to 1000.</td></tr>
         <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>. Use one page-size option at a time.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N ranked results after filters before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
+        <tr><td><code>--page &lt;n&gt;</code></td><td>Show a one-based result page using <code>--limit</code> or <code>--page-size</code>. Cannot be combined with <code>--offset</code>; page offsets must stay within the supported 1000-result ceiling.</td></tr>
         <tr><td><code>--snapshot &lt;id&gt;</code></td><td>Search within a specific snapshot instead of every archive</td></tr>
         <tr><td><code>--adapter &lt;id&gt;</code></td><td>Only search snapshots from this adapter (matching is case-insensitive). Must be one of: clawdbot, claude-code, claude-web, openai-assistants, chatgpt, gemini, cursor, windsurf.</td></tr>
         <tr><td><code>--tag &lt;tag&gt;</code></td><td>Only search snapshots with this tag (matching is case-insensitive and trims legacy surrounding whitespace; filter output is normalized to lowercase). Must be a single non-empty snapshot tag (no commas).</td></tr>
@@ -625,6 +626,9 @@
 
 <span class="code-comment"># Use a readable page-size alias</span>
 <span class="code-prompt">$</span> savestate search <span class="code-string">"cocktail recommendations"</span> --offset 10 --page-size 5
+
+<span class="code-comment"># Navigate by one-based page number</span>
+<span class="code-prompt">$</span> savestate search <span class="code-string">"cocktail recommendations"</span> --page 3 --page-size 5
 
 <span class="code-comment"># Skip conversations</span>
 <span class="code-prompt">$</span> savestate search <span class="code-string">"cocktail recommendations"</span> --exclude conversation

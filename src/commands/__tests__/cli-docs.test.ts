@@ -5765,6 +5765,16 @@ describe('CLI docs', () => {
     expect(search).toContain('export function parseSearchLimit');
   });
 
+  it('documents search --page as one-based page navigation', () => {
+    const searchSection = docs.slice(docs.indexOf('id="search"'), docs.indexOf('id="config"'));
+    const searchBlock = cli.slice(cli.indexOf("command('search <query>')"), cli.indexOf("command('login')"));
+    expect(searchSection).toContain('<code>--page &lt;n&gt;</code>');
+    expect(searchSection).toContain('one-based result page');
+    expect(searchSection).toContain('savestate search <span class="code-string">"cocktail recommendations"</span> --page 3 --page-size 5');
+    expect(searchBlock).toContain(".option('--page <n>'");
+    expect(search).toContain('export function parseSearchPage');
+  });
+
   it('documents search --offset as a bounded non-negative integer', () => {
     const searchSection = docs.slice(docs.indexOf('id="search"'), docs.indexOf('id="config"'));
     const searchBlock = cli.slice(cli.indexOf("command('search <query>')"), cli.indexOf("command('login')"));
