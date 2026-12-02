@@ -90,8 +90,10 @@ describe('savestate search --json', () => {
       hasMore: true,
       isLastPage: false,
       nextOffset: 11,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 5,
+      previousPage: 2,
       guidance: { action: 'next', offset: 11 },
     });
   });
@@ -454,8 +456,30 @@ describe('savestate search --json', () => {
       remaining: null,
       hasMore: true,
       nextOffset: 12,
+      nextPage: 7,
       hasPrevious: true,
       previousOffset: 8,
+      previousPage: 5,
+    });
+  });
+
+  it('exposes page-number navigation for scripts using --page', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail',
+        results: [match],
+        offset: 10,
+        limit: 5,
+        total: 11,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      page: 3,
+      nextOffset: null,
+      nextPage: null,
+      previousOffset: 5,
+      previousPage: 2,
     });
   });
 
@@ -538,8 +562,10 @@ describe('savestate search --json', () => {
       hasMore: false,
       isLastPage: true,
       nextOffset: null,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 3,
+      previousPage: 2,
     });
   });
 

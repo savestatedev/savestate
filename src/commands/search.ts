@@ -70,8 +70,12 @@ export interface SearchSummaryPagination {
   /** True when the current page has no supported continuation. */
   isLastPage: boolean;
   nextOffset: number | null;
+  /** One-based page number for the next reachable page, when available. */
+  nextPage: number | null;
   hasPrevious: boolean;
   previousOffset: number | null;
+  /** One-based page number for the previous reachable page, when available. */
+  previousPage: number | null;
   guidance: {
     action: 'none' | 'next' | 'previous' | 'retry';
     offset: number | null;
@@ -243,6 +247,8 @@ export function formatSearchResultsSummaryJson(input: {
     : null;
   const nextOffset = hasMore ? Math.min(MAX_SEARCH_OFFSET, offset + shown) : null;
   const previousOffset = offset > 0 ? Math.max(0, offset - limit) : null;
+  const nextPage = nextOffset === null ? null : Math.floor(nextOffset / limit) + 1;
+  const previousPage = previousOffset === null ? null : Math.floor(previousOffset / limit) + 1;
   const guidance = shown === 0 && suggestedOffset !== null
     ? { action: 'retry' as const, offset: suggestedOffset }
     : hasMore && nextOffset !== null
@@ -275,8 +281,10 @@ export function formatSearchResultsSummaryJson(input: {
         hasMore,
         isLastPage: !hasMore,
         nextOffset,
+        nextPage,
         hasPrevious: offset > 0,
         previousOffset,
+        previousPage,
         guidance,
       },
     } satisfies SearchSummaryJson,
@@ -393,8 +401,10 @@ export function formatSearchMissingSummaryJson(
         hasMore: false,
         isLastPage: true,
         nextOffset: null,
+        nextPage: null,
         hasPrevious: offset > 0,
         previousOffset: offset > 0 ? Math.max(0, offset - limit) : null,
+        previousPage: offset > 0 ? Math.floor(Math.max(0, offset - limit) / limit) + 1 : null,
         guidance: offset > 0
           ? { action: 'retry', offset: Math.max(0, offset - limit) }
           : { action: 'none', offset: null },

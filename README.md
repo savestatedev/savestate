@@ -553,9 +553,11 @@ empty first page as `collection` and an empty later page as `page`, with
 `isLastPage` indicating that no supported continuation exists and a
 `suggestedOffset` for retrying the nearest earlier page (including when a
 snapshot is missing or SaveState is not initialized).
-The `guidance` object gives scripts one next step: `action` is `next`,
-`previous`, `retry`, or `none`, and `offset` is the recommended offset (or
-`null` when navigation is complete).
+The summary also exposes `previousPage` and `nextPage` alongside the offset
+navigation fields, so scripts using `--page` can follow the same navigation
+without recalculating page numbers. The `guidance` object gives scripts one
+next step: `action` is `next`, `previous`, `retry`, or `none`, and `offset` is
+the recommended offset (or `null` when navigation is complete).
 
 For a concise scriptable summary, use the short alias:
 
