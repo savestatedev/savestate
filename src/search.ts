@@ -122,6 +122,12 @@ export async function searchSnapshotsPage(
   if (types?.length === 0) {
     return { results: [], total: 0, offset, limit, hasMore: false };
   }
+  // An explicit empty snapshot selection is already an exact empty result.
+  // Keep API callers consistent with the CLI by avoiding passphrase prompts
+  // and storage access when there is nothing to search.
+  if (options?.snapshots?.length === 0) {
+    return { results: [], total: 0, offset, limit, hasMore: false };
+  }
   const passphrase = options?.passphrase ?? process.env.SAVESTATE_PASSPHRASE;
   if (!passphrase) {
     throw new Error(
