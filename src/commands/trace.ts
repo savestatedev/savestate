@@ -478,6 +478,7 @@ export interface TracePaginationJson {
   maxOffset: number;
   offset: number;
   limit: number | null;
+  pageSize: number | null;
   page: number | null;
   totalPages: number;
   nextPage: number | null;
@@ -541,6 +542,7 @@ function getTracePagination(
     maxOffset: MAX_TRACE_OFFSET,
     offset,
     limit: pageLimit,
+    pageSize: pageLimit,
     page,
     totalPages,
     nextPage: hasMore && page !== null ? page + 1 : null,
@@ -712,6 +714,7 @@ export interface TraceExportPaginationJson {
   maxOffset: number;
   offset: number;
   limit: number | null;
+  pageSize: number | null;
   page: number | null;
   totalPages: number;
   nextPage: number | null;

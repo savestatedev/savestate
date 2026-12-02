@@ -98,7 +98,7 @@ describe.sequential('trace commands', () => {
     }
 
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    await traceListCommand({ jsonSummary: true, offset: '1', limit: '1' });
+    await traceListCommand({ jsonSummary: true, offset: '1', pageSize: '1' });
 
     const raw = logSpy.mock.calls
       .map((call) => call[0])
@@ -112,6 +112,7 @@ describe.sequential('trace commands', () => {
     expect(parsed.pagination).toMatchObject({
       total: 3,
       shown: 1,
+      pageSize: 1,
       page: 2,
       totalPages: 3,
       nextPage: 3,
@@ -425,6 +426,7 @@ describe.sequential('trace commands', () => {
       maxOffset: 1000,
       offset: 0,
       limit: null,
+      pageSize: null,
       page: null,
       totalPages: 0,
       nextPage: null,
