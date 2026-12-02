@@ -90,7 +90,7 @@ describe('savestate search --json', () => {
       hasMore: true,
       isLastPage: false,
       nextOffset: 11,
-      nextPage: 3,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 5,
       previousPage: 2,
@@ -480,6 +480,45 @@ describe('savestate search --json', () => {
       nextPage: null,
       previousOffset: 5,
       previousPage: 2,
+    });
+  });
+
+  it('omits page navigation when a short continuation is only offset-addressable', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail',
+        results: [match],
+        offset: 10,
+        limit: 5,
+        total: 12,
+        hasMore: true,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      offset: 10,
+      nextOffset: 11,
+      nextPage: null,
+      previousOffset: 5,
+      previousPage: 2,
+    });
+  });
+
+  it('omits previous page navigation for an unaligned offset', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail',
+        results: [match],
+        offset: 11,
+        limit: 5,
+        total: 12,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      offset: 11,
+      previousOffset: 6,
+      previousPage: null,
     });
   });
 

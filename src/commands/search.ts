@@ -112,6 +112,11 @@ function suggestedSearchOffset(offset: number, limit: number, total: number | nu
   return Math.min(previousOffset, lastPageOffset);
 }
 
+/** Return a page number only when `--page` can address the exact offset. */
+function pageNumberForOffset(offset: number, limit: number): number | null {
+  return offset % limit === 0 ? Math.floor(offset / limit) + 1 : null;
+}
+
 /** Keep both JSON modes free of interactive banners and progress output. */
 export function isSearchJsonOutput(
   options: Pick<SearchOptions, 'format' | 'json' | 'jsonSummary'>,
@@ -247,8 +252,8 @@ export function formatSearchResultsSummaryJson(input: {
     : null;
   const nextOffset = hasMore ? Math.min(MAX_SEARCH_OFFSET, offset + shown) : null;
   const previousOffset = offset > 0 ? Math.max(0, offset - limit) : null;
-  const nextPage = nextOffset === null ? null : Math.floor(nextOffset / limit) + 1;
-  const previousPage = previousOffset === null ? null : Math.floor(previousOffset / limit) + 1;
+  const nextPage = nextOffset === null ? null : pageNumberForOffset(nextOffset, limit);
+  const previousPage = previousOffset === null ? null : pageNumberForOffset(previousOffset, limit);
   const guidance = shown === 0 && suggestedOffset !== null
     ? { action: 'retry' as const, offset: suggestedOffset }
     : hasMore && nextOffset !== null
