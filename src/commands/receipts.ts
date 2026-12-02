@@ -225,11 +225,13 @@ export function formatReceiptsJson(
     ? 0
     : (receipts.filter((receipt) => receipt.verified).length / shown) * 100;
   const suggestedOffset = shown === 0 && total > 0 ? Math.floor(Math.max(0, total - 1) / limit) * limit : null;
+  const boundedSuggestedOffset = suggestedOffset === null
+    ? null
+    : Math.min(suggestedOffset, MAX_RECEIPTS_OFFSET);
   const nextOffset = offset + shown < total ? offset + shown : null;
   const hasPrevious = offset > 0 && total > 0;
-  const previousOffset = hasPrevious ? shown === 0 && suggestedOffset !== null ? suggestedOffset : Math.max(0, offset - limit) : null;
+  const previousOffset = hasPrevious ? shown === 0 && boundedSuggestedOffset !== null ? boundedSuggestedOffset : Math.max(0, offset - limit) : null;
   const page = Math.floor(offset / limit) + 1;
-  const nextPage = nextOffset === null ? null : Math.floor(nextOffset / limit) + 1;
   const previousPage = previousOffset === null ? null : Math.floor(previousOffset / limit) + 1;
   const savedAtValues = completeSavedAtReceipts.map((receipt) => Date.parse(receipt.saved_at)).filter(Number.isFinite);
   const latestSavedAt = savedAtValues.length === 0 ? null : new Date(Math.max(...savedAtValues)).toISOString();
@@ -247,15 +249,28 @@ export function formatReceiptsJson(
   };
   const backendByteSummary = Object.fromEntries(Object.entries(backendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
   const shownBackendByteSummary = Object.fromEntries(Object.entries(shownBackendBytes).map(([backend, bytes]) => [backend, formatReceiptBytes(bytes)]));
-  const guidanceOffset = shown === 0 && suggestedOffset !== null
-    ? suggestedOffset
-    : nextOffset !== null ? nextOffset
+  const lastReachablePage = Math.floor(MAX_RECEIPTS_OFFSET / limit) + 1;
+  const totalPages = total === 0 ? 0 : Math.min(Math.ceil(total / limit), lastReachablePage);
+  const lastPage = total === 0 ? null : totalPages;
+  const lastPageOffset = total === 0 ? null : Math.min(
+    Math.floor((total - 1) / limit) * limit,
+    MAX_RECEIPTS_OFFSET,
+  );
+  const boundedNextOffset = nextOffset === null || offset >= MAX_RECEIPTS_OFFSET
+    ? null
+    : Math.min(nextOffset, MAX_RECEIPTS_OFFSET);
+  const boundedNextPage = boundedNextOffset === null
+    ? null
+    : Math.floor(boundedNextOffset / limit) + 1;
+  const guidanceOffset = shown === 0 && boundedSuggestedOffset !== null
+    ? boundedSuggestedOffset
+    : boundedNextOffset !== null ? boundedNextOffset
       : previousOffset !== null ? previousOffset
         : null;
   const guidance = {
     action: shown === 0 && suggestedOffset !== null
       ? 'retry' as const
-      : nextOffset !== null ? 'next' as const
+      : boundedNextOffset !== null ? 'next' as const
         : previousOffset !== null ? 'previous' as const
           : 'none' as const,
     offset: guidanceOffset,
@@ -264,12 +279,11 @@ export function formatReceiptsJson(
   const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
-    page, totalPages: total === 0 ? 0 : Math.ceil(total / limit),
-    lastPage: total === 0 ? null : Math.ceil(total / limit),
-    lastPageOffset: total === 0 ? null : Math.floor((total - 1) / limit) * limit,
-    suggestedOffset,
-    remaining: Math.max(0, total - offset - shown), hasMore: nextOffset !== null, isLastPage: nextOffset === null,
-    nextOffset, nextPage, hasPrevious, previousOffset, previousPage, guidance, verification,
+    page, totalPages,
+    lastPage, lastPageOffset,
+    suggestedOffset: boundedSuggestedOffset,
+    remaining: Math.max(0, total - offset - shown), hasMore: boundedNextOffset !== null, isLastPage: boundedNextOffset === null,
+    nextOffset: boundedNextOffset, nextPage: boundedNextPage, hasPrevious, previousOffset, previousPage, guidance, verification,
     verifiedPercentage, shownVerifiedPercentage, resourceCounts, shownResourceCounts: countReceiptResources(receipts),
     latestSavedAt, oldestSavedAt, shownBytes, averageShownBytes, totalBytes, averageTotalBytes,
     byteSummary, backendByteSummary, shownBackendByteSummary,
