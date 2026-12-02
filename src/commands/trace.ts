@@ -241,23 +241,24 @@ export function formatTracePaginationHint(
       : `offset ${offset}, limit ${limit}`;
   const hints = [`Showing ${shown} of ${total} ${noun} (${page})`];
 
+  const pageHint = (pageOffset: number, label: string, markMaximum = false): string => {
+    const nextPage = Math.floor(pageOffset / (limit as number)) + 1;
+    return navigation === 'page'
+      ? `${label} ${nextPage} (use --page ${nextPage} --page-size ${limit})${markMaximum && pageOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`
+      : `${label} ${pageOffset}${markMaximum && pageOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`;
+  };
+
   if (limit !== undefined && shown > 0 && offset + shown < total) {
     const nextOffset = Math.min(offset + shown, MAX_TRACE_OFFSET);
-    hints.push(navigation === 'page'
-      ? `next page ${Math.floor(nextOffset / limit) + 1}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`
-      : `next offset ${nextOffset}${nextOffset === MAX_TRACE_OFFSET ? ' (maximum)' : ''}`);
+    hints.push(pageHint(nextOffset, navigation === 'page' ? 'next page' : 'next offset', true));
   }
   if (limit !== undefined && offset > 0) {
     const previousOffset = Math.max(0, offset - limit);
-    hints.push(navigation === 'page'
-      ? `previous page ${Math.floor(previousOffset / limit) + 1}`
-      : `previous offset ${previousOffset}`);
+    hints.push(pageHint(previousOffset, navigation === 'page' ? 'previous page' : 'previous offset'));
   }
   if (limit !== undefined && shown === 0 && total > 0) {
     const suggestedOffset = Math.min(Math.floor((total - 1) / limit) * limit, MAX_TRACE_OFFSET);
-    hints.push(navigation === 'page'
-      ? `try page ${Math.floor(suggestedOffset / limit) + 1}`
-      : `try offset ${suggestedOffset}`);
+    hints.push(pageHint(suggestedOffset, navigation === 'page' ? 'try page' : 'try offset'));
   }
   if (limit === undefined && offset > 0) {
     hints.push(shown === 0 && total > 0 ? 'try offset 0' : 'previous offset 0');
