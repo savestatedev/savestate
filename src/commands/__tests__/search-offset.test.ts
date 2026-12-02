@@ -103,7 +103,7 @@ describe('savestate search --offset', () => {
 
   it('does not suggest an invalid page past the maximum offset', () => {
     expect(formatSearchPageHint(20, 1000, 20)).toBe(
-      'Reached maximum searchable offset 1000; no later page is available.',
+      'Reached maximum searchable offset 1000; no later page is available. Try --offset 980 --limit 20 for the previous page.',
     );
   });
 

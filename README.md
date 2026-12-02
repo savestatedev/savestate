@@ -546,9 +546,11 @@ mutually exclusive. Both values are bounded to
 run against different snapshot subsets. Initialized searches also report the
 exact matching `pagination.total` and `pagination.remaining` counts. The summary
 also includes `pagination.page`, `pagination.pageSize`, and `pagination.totalPages`
-(or `null` when the matching total is unavailable), plus `pagination.maxOffset`
+(or `null` when the matching total is unavailable), plus `pagination.lastPage` and
+`pagination.lastPageOffset` for the final reachable page, and `pagination.maxOffset`
 (`1000`, the highest supported offset). Its pagination metadata also marks an
-empty first page as `collection` and an empty later page as `page`, with a
+empty first page as `collection` and an empty later page as `page`, with
+`isLastPage` indicating that no supported continuation exists and a
 `suggestedOffset` for retrying the nearest earlier page (including when a
 snapshot is missing or SaveState is not initialized).
 The `guidance` object gives scripts one next step: `action` is `next`,

@@ -82,10 +82,13 @@ describe('savestate search --json', () => {
       pageSize: 5,
       page: 3,
       totalPages: 3,
+      lastPage: 3,
+      lastPageOffset: 10,
       shown: 1,
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
+      isLastPage: false,
       nextOffset: 11,
       hasPrevious: true,
       previousOffset: 5,
@@ -113,6 +116,7 @@ describe('savestate search --json', () => {
       remaining: 0,
       shown: 2,
       hasMore: false,
+      isLastPage: true,
       nextOffset: null,
     });
   });
@@ -155,6 +159,45 @@ describe('savestate search --json', () => {
       shown: 1,
       hasMore: false,
       nextOffset: null,
+    });
+  });
+
+  it('caps total pages at the bounded search offset', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail recommendations',
+        results: [match],
+        offset: 0,
+        limit: 20,
+        total: 5000,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      total: 5000,
+      page: 1,
+      totalPages: 51,
+      lastPage: 51,
+      lastPageOffset: 1000,
+      maxOffset: 1000,
+    });
+  });
+
+  it('exposes the last reachable page offset for non-divisible page sizes', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail recommendations',
+        results: [match],
+        offset: 0,
+        limit: 128,
+        total: 5000,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      totalPages: 8,
+      lastPage: 8,
+      lastPageOffset: 896,
     });
   });
 
@@ -493,6 +536,7 @@ describe('savestate search --json', () => {
       emptyReason: 'page',
       suggestedOffset: 3,
       hasMore: false,
+      isLastPage: true,
       nextOffset: null,
       hasPrevious: true,
       previousOffset: 3,
