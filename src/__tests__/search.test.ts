@@ -162,6 +162,22 @@ describe('searchSnapshots', () => {
     });
   });
 
+  it('returns an empty page for an explicit empty type selection without a passphrase', async () => {
+    const page = await searchSnapshotsPage('anything', config, {
+      types: [],
+      offset: 1,
+      limit: 4,
+    });
+
+    expect(page).toEqual({
+      results: [],
+      total: 0,
+      offset: 1,
+      limit: 4,
+      hasMore: false,
+    });
+  });
+
   it('does not score blank queries as matches', () => {
     expect(scoreMatch('', '')).toBe(0);
     expect(scoreMatch('   ', 'saved memory')).toBe(0);
