@@ -74,6 +74,10 @@ describe('savestate trace export --json', () => {
         maxOffset: 1000,
         offset: 0,
         limit: null,
+        page: null,
+        totalPages: 1,
+        nextPage: null,
+        previousPage: null,
         total: 1,
         shown: 1,
         emptyReason: null,
@@ -82,6 +86,7 @@ describe('savestate trace export --json', () => {
         hasPrevious: false,
         previousOffset: null,
         suggestedOffset: null,
+        guidance: { action: 'none', offset: 0 },
       },
       runs: [
         {
@@ -114,6 +119,10 @@ describe('savestate trace export --json', () => {
       maxOffset: 1000,
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: 0,
+      nextPage: null,
+      previousPage: null,
       total: 0,
       shown: 0,
       emptyReason: 'collection',
@@ -122,6 +131,7 @@ describe('savestate trace export --json', () => {
       hasPrevious: false,
       previousOffset: null,
       suggestedOffset: null,
+      guidance: { action: 'none', offset: 0 },
     });
     expect(parsed.runs).toEqual([]);
     expect(Object.keys(parsed).sort()).toEqual([
@@ -149,6 +159,10 @@ describe('savestate trace export --json', () => {
       maxOffset: 1000,
       offset: 2,
       limit: 1,
+      page: 3,
+      totalPages: 4,
+      nextPage: 4,
+      previousPage: 2,
       total: 4,
       shown: 1,
       emptyReason: null,
@@ -157,6 +171,7 @@ describe('savestate trace export --json', () => {
       hasPrevious: true,
       previousOffset: 1,
       suggestedOffset: null,
+      guidance: { action: 'next', offset: 3 },
     });
   });
 
