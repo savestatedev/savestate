@@ -67,6 +67,8 @@ export interface SearchSummaryPagination {
   emptyReason: 'collection' | 'page' | null;
   suggestedOffset: number | null;
   hasMore: boolean;
+  /** True when the current page has no supported continuation. */
+  isLastPage: boolean;
   nextOffset: number | null;
   hasPrevious: boolean;
   previousOffset: number | null;
@@ -271,6 +273,7 @@ export function formatSearchResultsSummaryJson(input: {
         emptyReason: shown === 0 ? (offset > 0 ? 'page' : 'collection') : null,
         suggestedOffset,
         hasMore,
+        isLastPage: !hasMore,
         nextOffset,
         hasPrevious: offset > 0,
         previousOffset,
@@ -385,6 +388,7 @@ export function formatSearchMissingSummaryJson(
         emptyReason: offset > 0 ? 'page' : 'collection',
         suggestedOffset: offset > 0 ? Math.max(0, offset - limit) : null,
         hasMore: false,
+        isLastPage: true,
         nextOffset: null,
         hasPrevious: offset > 0,
         previousOffset: offset > 0 ? Math.max(0, offset - limit) : null,

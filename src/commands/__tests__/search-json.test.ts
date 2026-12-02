@@ -88,6 +88,7 @@ describe('savestate search --json', () => {
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
+      isLastPage: false,
       nextOffset: 11,
       hasPrevious: true,
       previousOffset: 5,
@@ -115,6 +116,7 @@ describe('savestate search --json', () => {
       remaining: 0,
       shown: 2,
       hasMore: false,
+      isLastPage: true,
       nextOffset: null,
     });
   });
@@ -534,6 +536,7 @@ describe('savestate search --json', () => {
       emptyReason: 'page',
       suggestedOffset: 3,
       hasMore: false,
+      isLastPage: true,
       nextOffset: null,
       hasPrevious: true,
       previousOffset: 3,
