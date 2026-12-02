@@ -91,6 +91,24 @@ describe('receipts command', () => {
     expect(output).toMatchObject({ totalPages: 3, lastPage: 3, lastPageOffset: 20 });
   });
 
+  it('caps JSON navigation at the supported offset ceiling', () => {
+    const output = JSON.parse(formatReceiptsJson([{}] as never[], 5000, 1000, 100));
+    expect(output).toMatchObject({
+      totalPages: 11,
+      lastPage: 11,
+      lastPageOffset: 1000,
+      hasMore: false,
+      isLastPage: true,
+      nextOffset: null,
+      nextPage: null,
+    });
+  });
+
+  it('caps stale-page recovery at the supported offset ceiling', () => {
+    const output = JSON.parse(formatReceiptsJson([], 5000, 0, 100));
+    expect(output).toMatchObject({ suggestedOffset: 1000, guidance: { action: 'retry', offset: 1000, page: 11 } });
+  });
+
   it('labels receipt ordering for machine-readable clients', () => {
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10)).order).toBe('newest-first');
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, undefined, undefined, undefined, true)).order)
