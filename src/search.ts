@@ -369,19 +369,24 @@ function buildMemoryIdFilter(query: string, snapshot: Snapshot): Set<string> | n
 }
 
 function extractContext(query: string, content: string): string | undefined {
-  const normalizedQuery = query.trim();
-  const lower = content.toLowerCase();
-  let idx = lower.indexOf(normalizedQuery.toLowerCase());
-  let matchLength = normalizedQuery.length;
+  const normalizedQuery = query.trim().replace(/\s+/g, ' ');
+  const words = normalizedQuery.split(' ').filter(Boolean);
+  const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const phrase = words.map(escapeRegExp).join('\\s+');
+  const match = phrase ? new RegExp(phrase, 'i').exec(content) : null;
+  let idx = match?.index ?? -1;
+  let matchLength = match?.[0].length ?? normalizedQuery.length;
   if (idx === -1) {
     // scoreMatch also supports partial word matches; anchor context to the
     // first matching query word so those results remain useful to callers.
-    const word = normalizedQuery.split(/\s+/).find((candidate) =>
-      lower.includes(candidate.toLowerCase()),
+    const word = words.find((candidate) =>
+      new RegExp(escapeRegExp(candidate), 'i').test(content),
     );
     if (!word) return undefined;
-    idx = lower.indexOf(word.toLowerCase());
-    matchLength = word.length;
+    const wordMatch = new RegExp(escapeRegExp(word), 'i').exec(content);
+    if (!wordMatch || wordMatch.index === undefined) return undefined;
+    idx = wordMatch.index;
+    matchLength = wordMatch[0].length;
   }
   if (idx === -1) return undefined;
   const start = Math.max(0, idx - CONTEXT_RADIUS);
