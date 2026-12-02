@@ -220,6 +220,29 @@ describe.sequential('trace commands', () => {
     expect(populatedPage.pagination.guidance).toEqual({ action: 'previous', offset: 0 });
   });
 
+  it('caps reported pages at the supported trace offset ceiling', () => {
+    const summary = JSON.parse(formatTraceListSummaryJson({
+      runs: [{
+        run_id: 'run-page-cap',
+        adapter: 'clawdbot',
+        event_count: 1,
+        started_at: '2026-02-21T10:00:00.000Z',
+        updated_at: '2026-02-21T10:00:00.000Z',
+        file: 'run-page-cap.jsonl',
+      }],
+      offset: 1000,
+      limit: 1,
+      total: 2000,
+    })) as { pagination: { page: number; totalPages: number; hasMore: boolean; nextPage: number | null } };
+
+    expect(summary.pagination).toMatchObject({
+      page: 1001,
+      totalPages: 1001,
+      hasMore: false,
+      nextPage: null,
+    });
+  });
+
   it('trace show explains an empty interactive page and suggests recovery', async () => {
     const store = new TraceStore({ cwd, redactSecrets: false });
     await store.appendEvent('run-empty-page', {

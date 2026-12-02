@@ -506,7 +506,14 @@ function getTracePagination(
 ): TracePaginationJson {
   const pageLimit = limit ?? null;
   const page = pageLimit === null ? null : Math.floor(offset / pageLimit) + 1;
-  const totalPages = pageLimit === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageLimit);
+  // Keep reported pages reachable through the bounded offset accepted by the CLI.
+  // Without this cap, consumers can follow totalPages into pages the command rejects.
+  const totalPages = pageLimit === null
+    ? (total > 0 ? 1 : 0)
+    : Math.min(
+      Math.ceil(total / pageLimit),
+      Math.floor(MAX_TRACE_OFFSET / pageLimit) + 1,
+    );
   // Never advertise a follow-up page beyond the bounded offset accepted by the CLI.
   const hasMore = pageLimit !== null
     && shown > 0
