@@ -721,7 +721,9 @@ savestate trace export --json --offset 5 --limit 5
 ```
 
 `trace export --json` emits a summary envelope with the selected run metadata and
-pagination recovery fields; use the default export mode when you need JSONL event
+pagination recovery fields (`maxOffset`, `offset`, `limit`, `page`, `totalPages`,
+`nextPage`, `previousPage`, `total`, `shown`, `emptyReason`, `hasMore`, `nextOffset`,
+`hasPrevious`, `previousOffset`, `suggestedOffset`, and `guidance`); use the default export mode when you need JSONL event
 payloads on stdout. For `trace list` and `trace show`, `--json` keeps the existing
 array shape for scripts; add `--json-summary` (or `--summary`) when you need the
 selected page plus pagination metadata such as `nextOffset` and `suggestedOffset`.
