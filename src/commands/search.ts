@@ -841,6 +841,29 @@ export function parseSearchQuery(value: string | undefined): string {
   return query;
 }
 
+function printInteractiveSearchHeader(
+  query: string,
+  types: SearchType[] | undefined,
+  excludedTypes: SearchType[] | undefined,
+  options: Pick<SearchOptions, 'since' | 'until' | 'snapshot' | 'adapter' | 'tag' | 'label'>,
+  offset: number | undefined,
+  limit: number,
+): void {
+  console.log(chalk.bold(`🔍 Searching: "${chalk.cyan(query)}"`));
+  for (const hint of formatSearchFilterHints(types, excludedTypes)) {
+    console.log(chalk.dim(`   ${hint}`));
+  }
+  if (options.since !== undefined) console.log(chalk.dim(`   Since: ${options.since}`));
+  if (options.until !== undefined) console.log(chalk.dim(`   Until: ${options.until}`));
+  if (options.snapshot) console.log(chalk.dim(`   Snapshot: ${options.snapshot}`));
+  if (options.adapter) console.log(chalk.dim(`   Adapter: ${options.adapter}`));
+  if (options.tag) console.log(chalk.dim(`   Tag: ${options.tag}`));
+  if (options.label) console.log(chalk.dim(`   Label: ${options.label}`));
+  console.log(chalk.dim(`   ${formatSearchPageLabel(offset ?? 0, limit)}`));
+  if (offset !== undefined) console.log(chalk.dim(`   Offset: ${offset}`));
+  console.log();
+}
+
 export async function searchCommand(rawQuery: string, options: SearchOptions): Promise<void> {
   const query = parseSearchQuery(rawQuery);
   const outputFormat = resolveSearchFormat(options.format, options.json, options.jsonSummary);
@@ -974,22 +997,45 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
     : undefined;
 
   if (!jsonOutput) {
-    console.log(chalk.bold(`🔍 Searching: "${chalk.cyan(query)}"`));
-    for (const hint of formatSearchFilterHints(types, excludedTypes)) {
-      console.log(chalk.dim(`   ${hint}`));
+    printInteractiveSearchHeader(query, types, excludedTypes, {
+      since: options.since,
+      until: options.until,
+      snapshot: snapshotId,
+      adapter,
+      tag,
+      label,
+    }, offset, limit);
+  }
+
+  // A catalog filter can resolve to no snapshots before any archive work is
+  // needed. Return the same empty contract without prompting for a passphrase.
+  if (snapshots?.length === 0) {
+    if (jsonOutput) {
+      console.log(jsonSummary
+        ? formatSearchResultsSummaryJson({
+          query,
+          results: [],
+          offset: offset ?? 0,
+          limit,
+          total: 0,
+          hasMore: false,
+          filters: {
+            type: types ?? null,
+            exclude: excludedTypes ?? null,
+            since: options.since,
+            until: options.until,
+            snapshot: snapshotId,
+            adapter,
+            tag,
+            label,
+          },
+        })
+        : formatSearchResultsJson([]));
+      return;
     }
-    if (since !== undefined) console.log(chalk.dim(`   Since: ${options.since}`));
-    if (until !== undefined) console.log(chalk.dim(`   Until: ${options.until}`));
-    if (snapshotId) console.log(chalk.dim(`   Snapshot: ${snapshotId}`));
-    if (adapter) console.log(chalk.dim(`   Adapter: ${adapter}`));
-    if (tag) console.log(chalk.dim(`   Tag: ${tag}`));
-    if (label) console.log(chalk.dim(`   Label: ${label}`));
-    // Keep the interactive header explicit about the active page even for the
-    // default first page, so users can tell which page size the result count
-    // belongs to before following the next-page hint.
-    console.log(chalk.dim(`   ${formatSearchPageLabel(offset ?? 0, limit)}`));
-    if (offset !== undefined) console.log(chalk.dim(`   Offset: ${offset}`));
+    console.log(chalk.dim('  No matches found.'));
     console.log();
+    return;
   }
 
   const passphrase = await getPassphrase();
