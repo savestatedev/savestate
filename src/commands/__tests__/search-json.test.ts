@@ -158,6 +158,25 @@ describe('savestate search --json', () => {
     });
   });
 
+  it('caps total pages at the bounded search offset', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail recommendations',
+        results: [match],
+        offset: 0,
+        limit: 20,
+        total: 5000,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      total: 5000,
+      page: 1,
+      totalPages: 51,
+      maxOffset: 1000,
+    });
+  });
+
   it('suggests the last reachable page when a known total is far behind the offset', () => {
     const parsed = JSON.parse(
       formatSearchResultsSummaryJson({

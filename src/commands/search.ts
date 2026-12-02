@@ -214,7 +214,14 @@ export function formatSearchResultsSummaryJson(input: {
   const remaining = total === null ? null : Math.max(0, total - offset - shown);
   const pageSize = limit;
   const page = Math.floor(offset / limit) + 1;
-  const totalPages = total === null ? null : Math.ceil(total / limit);
+  // Search offsets are intentionally bounded, so do not advertise pages that
+  // callers cannot reach through the CLI or search API.
+  const lastReachablePage = Math.floor(MAX_SEARCH_OFFSET / limit) + 1;
+  const totalPages = total === null
+    ? null
+    : total === 0
+      ? 0
+      : Math.min(Math.ceil(total / limit), lastReachablePage);
   const hasMore = (input.hasMore ?? (
     total !== null
       ? offset < MAX_SEARCH_OFFSET && offset + shown < total
