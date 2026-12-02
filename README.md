@@ -556,8 +556,9 @@ snapshot is missing or SaveState is not initialized).
 The summary also exposes `previousPage` and `nextPage` alongside the offset
 navigation fields, so scripts using `--page` can follow the same navigation
 without recalculating page numbers. The `guidance` object gives scripts one
-next step: `action` is `next`, `previous`, `retry`, or `none`, and `offset` is
-the recommended offset (or `null` when navigation is complete).
+next step: `action` is `next`, `previous`, `retry`, or `none`, `offset` is the
+recommended offset, and `page` is its one-based `--page` equivalent when the
+offset is exactly page-addressable (all are `null` when navigation is complete).
 
 For a concise scriptable summary, use the short alias:
 

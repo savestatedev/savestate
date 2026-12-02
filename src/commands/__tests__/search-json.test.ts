@@ -94,7 +94,24 @@ describe('savestate search --json', () => {
       hasPrevious: true,
       previousOffset: 5,
       previousPage: 2,
-      guidance: { action: 'next', offset: 11 },
+      guidance: { action: 'next', offset: 11, page: null },
+    });
+  });
+
+  it('includes a page equivalent when guidance is page-addressable', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail recommendations',
+        results: [match, { ...match, path: 'memory/core.json#second' }],
+        offset: 10,
+        limit: 2,
+      }),
+    ) as { pagination: { guidance: { action: string; offset: number; page: number | null } } };
+
+    expect(parsed.pagination.guidance).toEqual({
+      action: 'next',
+      offset: 12,
+      page: 7,
     });
   });
 

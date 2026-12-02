@@ -79,6 +79,8 @@ export interface SearchSummaryPagination {
   guidance: {
     action: 'none' | 'next' | 'previous' | 'retry';
     offset: number | null;
+    /** One-based page equivalent when the recommended offset is page-addressable. */
+    page: number | null;
   };
 }
 
@@ -255,12 +257,24 @@ export function formatSearchResultsSummaryJson(input: {
   const nextPage = nextOffset === null ? null : pageNumberForOffset(nextOffset, limit);
   const previousPage = previousOffset === null ? null : pageNumberForOffset(previousOffset, limit);
   const guidance = shown === 0 && suggestedOffset !== null
-    ? { action: 'retry' as const, offset: suggestedOffset }
+    ? {
+      action: 'retry' as const,
+      offset: suggestedOffset,
+      page: pageNumberForOffset(suggestedOffset, limit),
+    }
     : hasMore && nextOffset !== null
-      ? { action: 'next' as const, offset: nextOffset }
+      ? {
+        action: 'next' as const,
+        offset: nextOffset,
+        page: pageNumberForOffset(nextOffset, limit),
+      }
       : previousOffset !== null
-        ? { action: 'previous' as const, offset: previousOffset }
-        : { action: 'none' as const, offset: null };
+        ? {
+          action: 'previous' as const,
+          offset: previousOffset,
+          page: pageNumberForOffset(previousOffset, limit),
+        }
+        : { action: 'none' as const, offset: null, page: null };
   return JSON.stringify(
     {
       found: shown > 0,
@@ -411,8 +425,12 @@ export function formatSearchMissingSummaryJson(
         previousOffset: offset > 0 ? Math.max(0, offset - limit) : null,
         previousPage: offset > 0 ? Math.floor(Math.max(0, offset - limit) / limit) + 1 : null,
         guidance: offset > 0
-          ? { action: 'retry', offset: Math.max(0, offset - limit) }
-          : { action: 'none', offset: null },
+          ? {
+            action: 'retry',
+            offset: Math.max(0, offset - limit),
+            page: pageNumberForOffset(Math.max(0, offset - limit), limit),
+          }
+          : { action: 'none', offset: null, page: null },
       },
     } satisfies SearchMissingSummaryJson,
     null,
