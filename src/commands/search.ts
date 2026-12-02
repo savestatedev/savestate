@@ -135,6 +135,11 @@ export function isSearchJsonOutput(
     || options.json === true || options.jsonSummary === true;
 }
 
+/** Keep query metadata stable across every JSON response envelope. */
+function normalizeSearchQuery(query: string): string {
+  return query.trim().replace(/\s+/g, ' ');
+}
+
 const SEARCH_FORMATS = ['table', 'json', 'json-summary'] as const;
 type SearchFormat = (typeof SEARCH_FORMATS)[number];
 
@@ -288,7 +293,7 @@ export function formatSearchResultsSummaryJson(input: {
       found: shown > 0,
       // Match the CLI parser so direct formatter callers get the same stable
       // query metadata as `savestate search`.
-      query: input.query.trim(),
+      query: normalizeSearchQuery(input.query),
       filters: normalizeSearchSummaryFilters(input.filters),
       results: input.results,
       pagination: {
@@ -380,7 +385,7 @@ export function formatSearchMissingJson(query: string, snapshot: string): string
   return JSON.stringify(
     {
       found: false,
-      query: query.trim(),
+      query: normalizeSearchQuery(query),
       snapshot: snapshot.trim(),
       count: 0,
     },
@@ -402,7 +407,7 @@ export function formatSearchMissingSummaryJson(
       found: false,
       // Keep missing summaries aligned with result summaries for direct
       // formatter callers, not only with the already-trimmed CLI query.
-      query: query.trim(),
+      query: normalizeSearchQuery(query),
       // Match the normalized filter shape when no snapshot was requested.
       snapshot: normalizedSnapshot || null,
       filters: normalizeSearchSummaryFilters({

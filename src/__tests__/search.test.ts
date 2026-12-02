@@ -103,6 +103,18 @@ describe('searchSnapshots', () => {
     expect(results[0].context).toContain('cocktails');
   });
 
+  it('includes context when a phrase crosses a whitespace boundary', async () => {
+    const snap = buildSnapshot([{ id: 'm1', content: 'User loves cocktail\nrecommendations for summer' }]);
+    await createSnapshot(new FakeAdapter(snap), storage, PASSPHRASE);
+
+    const results = await searchSnapshots('cocktail recommendations', config, {
+      passphrase: PASSPHRASE,
+    });
+
+    expect(results).toHaveLength(1);
+    expect(results[0].context).toContain('cocktail\nrecommendations');
+  });
+
   it('searches identity personality content', async () => {
     const snap = buildSnapshot([], 'I am a senior engineer who values clarity above all.');
     const adapter = new FakeAdapter(snap);
