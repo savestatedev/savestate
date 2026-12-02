@@ -60,13 +60,13 @@ describe('savestate search --offset', () => {
 
   it('suggests the next page when the result page is full', () => {
     expect(formatSearchPageHint(5, 10, 5)).toBe(
-      'More matches may be available; try --offset 15 --limit 5.',
+      'More matches may be available; try --offset 15 --limit 5 (or --page 4 --page-size 5).',
     );
   });
 
   it('does not suggest a next page when a full page is terminal', () => {
     expect(formatSearchPageHint(5, 10, 5, false)).toBe(
-      'Showing 5 matches at offset 10; no later page is available. Try --offset 5 --limit 5 for the previous page.',
+      'Showing 5 matches at offset 10; no later page is available. Try --offset 5 --limit 5 (or --page 2 --page-size 5) for the previous page.',
     );
     expect(formatSearchPageHint(5, 0, 5, false)).toBeUndefined();
   });
@@ -79,31 +79,31 @@ describe('savestate search --offset', () => {
 
   it('suggests the previous page when an offset has no results', () => {
     expect(formatSearchPageHint(0, 10, 5)).toBe(
-      'No matches found at offset 10. Try --offset 5 --limit 5.',
+      'No matches found at offset 10. Try --offset 5 --limit 5 (or --page 2 --page-size 5).',
     );
   });
 
   it('jumps to the last reachable page when the total is known', () => {
     expect(formatSearchPageHint(0, 100, 5, false, 6)).toBe(
-      'No matches found at offset 100. Try --offset 5 --limit 5.',
+      'No matches found at offset 100. Try --offset 5 --limit 5 (or --page 2 --page-size 5).',
     );
   });
 
   it('caps the next-page hint at the maximum offset', () => {
     expect(formatSearchPageHint(20, 995, 20)).toBe(
-      'More matches may be available; try --offset 1000 --limit 20 (maximum).',
+      'More matches may be available; try --offset 1000 --limit 20 (or --page 51 --page-size 20) (maximum).',
     );
   });
 
   it('marks an exact maximum next page as capped', () => {
     expect(formatSearchPageHint(20, 980, 20)).toBe(
-      'More matches may be available; try --offset 1000 --limit 20 (maximum).',
+      'More matches may be available; try --offset 1000 --limit 20 (or --page 51 --page-size 20) (maximum).',
     );
   });
 
   it('does not suggest an invalid page past the maximum offset', () => {
     expect(formatSearchPageHint(20, 1000, 20)).toBe(
-      'Reached maximum searchable offset 1000; no later page is available. Try --offset 980 --limit 20 for the previous page.',
+      'Reached maximum searchable offset 1000; no later page is available. Try --offset 980 --limit 20 (or --page 50 --page-size 20) for the previous page.',
     );
   });
 
@@ -113,7 +113,7 @@ describe('savestate search --offset', () => {
 
   it('offers a previous page for a partial later page', () => {
     expect(formatSearchPageHint(3, 10, 5)).toBe(
-      'Showing 3 matches at offset 10; no later page is available. Try --offset 5 --limit 5 for the previous page.',
+      'Showing 3 matches at offset 10; no later page is available. Try --offset 5 --limit 5 (or --page 2 --page-size 5) for the previous page.',
     );
   });
 

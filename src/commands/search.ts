@@ -119,6 +119,14 @@ function pageNumberForOffset(offset: number, limit: number): number | null {
   return offset % limit === 0 ? Math.floor(offset / limit) + 1 : null;
 }
 
+/** Keep human hints offset-compatible while exposing page navigation when exact. */
+function formatSearchContinuation(offset: number, limit: number): string {
+  const page = pageNumberForOffset(offset, limit);
+  return page === null
+    ? `--offset ${offset} --limit ${limit}`
+    : `--offset ${offset} --limit ${limit} (or --page ${page} --page-size ${limit})`;
+}
+
 /** Keep both JSON modes free of interactive banners and progress output. */
 export function isSearchJsonOutput(
   options: Pick<SearchOptions, 'format' | 'json' | 'jsonSummary'>,
@@ -322,26 +330,27 @@ export function formatSearchPageHint(
 ): string | undefined {
   if (shown === 0 && offset > 0) {
     const suggestedOffset = suggestedSearchOffset(offset, limit, total ?? null);
-    return `No matches found at offset ${offset}. Try --offset ${suggestedOffset ?? Math.max(0, offset - limit)} --limit ${limit}.`;
+    const continuation = formatSearchContinuation(suggestedOffset ?? Math.max(0, offset - limit), limit);
+    return `No matches found at offset ${offset}. Try ${continuation}.`;
   }
   const more = hasMore ?? shown === limit;
   if (shown > 0 && more) {
     if (offset >= MAX_SEARCH_OFFSET) {
-      return `Reached maximum searchable offset ${MAX_SEARCH_OFFSET}; no later page is available. Try --offset ${Math.max(0, offset - limit)} --limit ${limit} for the previous page.`;
+      return `Reached maximum searchable offset ${MAX_SEARCH_OFFSET}; no later page is available. Try ${formatSearchContinuation(Math.max(0, offset - limit), limit)} for the previous page.`;
     }
 
     const nextOffset = offset + shown;
     if (nextOffset >= MAX_SEARCH_OFFSET) {
-      return `More matches may be available; try --offset ${MAX_SEARCH_OFFSET} --limit ${limit} (maximum).`;
+      return `More matches may be available; try ${formatSearchContinuation(MAX_SEARCH_OFFSET, limit)} (maximum).`;
     }
 
-    return `More matches may be available; try --offset ${nextOffset} --limit ${limit}.`;
+    return `More matches may be available; try ${formatSearchContinuation(nextOffset, limit)}.`;
   }
   if (shown > 0 && offset >= MAX_SEARCH_OFFSET) {
-    return `Reached maximum searchable offset ${MAX_SEARCH_OFFSET}; no later page is available. Try --offset ${Math.max(0, offset - limit)} --limit ${limit} for the previous page.`;
+    return `Reached maximum searchable offset ${MAX_SEARCH_OFFSET}; no later page is available. Try ${formatSearchContinuation(Math.max(0, offset - limit), limit)} for the previous page.`;
   }
   if (offset > 0 && shown > 0) {
-    return `Showing ${shown} matches at offset ${offset}; no later page is available. Try --offset ${Math.max(0, offset - limit)} --limit ${limit} for the previous page.`;
+    return `Showing ${shown} matches at offset ${offset}; no later page is available. Try ${formatSearchContinuation(Math.max(0, offset - limit), limit)} for the previous page.`;
   }
   return undefined;
 }
