@@ -377,9 +377,11 @@ describe('receipts command', () => {
 
   it('resolves 1-based pages and rejects ambiguous or invalid paging', () => {
     expect(resolveReceiptsOffset(undefined, '3', 25)).toBe(50);
+    expect(resolveReceiptsOffset(undefined, '1001', 1)).toBe(1000);
     expect(() => resolveReceiptsOffset('25', '2', 25)).toThrow(/either --offset or --page/);
     expect(() => resolveReceiptsOffset(undefined, '0', 25)).toThrow(/positive integer/);
     expect(() => resolveReceiptsOffset(undefined, '42', 25)).toThrow(/maximum supported offset of 1000/);
+    expect(() => resolveReceiptsOffset(undefined, '1002', 1)).toThrow(/maximum supported offset of 1000/);
   });
 
   it('reports page-specific validation errors', () => {

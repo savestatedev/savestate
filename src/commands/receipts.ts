@@ -362,8 +362,8 @@ export function parseReceiptsPage(value: string): number {
     throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
   }
   const page = Number(normalized);
-  if (!Number.isSafeInteger(page) || page < 1 || page > MAX_RECEIPTS_OFFSET) {
-    throw new Error(`Invalid --page value "${value}". Expected a positive integer up to ${MAX_RECEIPTS_OFFSET}.`);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
   }
   return page;
 }
