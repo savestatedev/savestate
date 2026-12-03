@@ -39,6 +39,11 @@ describe('Memory Tier System', () => {
       const entry = createEntry({ tier: 'L1' });
       expect(getEffectiveTier(entry)).toBe('L1');
     });
+
+    it('falls back to L3 for malformed persisted tiers', () => {
+      const entry = createEntry({ tier: 'L9' as MemoryEntry['tier'] });
+      expect(getEffectiveTier(entry)).toBe('L3');
+    });
   });
 
   describe('normalizeMemoryEntry', () => {
@@ -52,6 +57,12 @@ describe('Memory Tier System', () => {
       const entry = createEntry({ tier: 'L2' });
       const normalized = normalizeMemoryEntry(entry);
       expect(normalized.tier).toBe('L2');
+    });
+
+    it('normalizes malformed persisted tiers to L3', () => {
+      const entry = createEntry({ tier: 'invalid' as MemoryEntry['tier'] });
+      const normalized = normalizeMemoryEntry(entry);
+      expect(normalized.tier).toBe('L3');
     });
   });
 
@@ -127,6 +138,11 @@ describe('Memory Tier System', () => {
       const memories = [createEntry(), createEntry(), createEntry({ tier: 'L1' })];
       const counts = countByTier(memories);
       expect(counts).toEqual({ L1: 1, L2: 0, L3: 2 });
+    });
+
+    it('counts malformed persisted tiers as L3', () => {
+      const memories = [createEntry({ tier: 'corrupt' as MemoryEntry['tier'] })];
+      expect(countByTier(memories)).toEqual({ L1: 0, L2: 0, L3: 1 });
     });
   });
 

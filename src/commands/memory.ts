@@ -181,7 +181,11 @@ export function getMemoryFreshness(
  * Get the effective tier of a memory entry (defaults to L3 for backward compatibility).
  */
 export function getEffectiveTier(entry: MemoryEntry): MemoryTier {
-  return entry.tier ?? 'L3';
+  // Snapshot metadata is untrusted input; keep malformed tiers in the
+  // backward-compatible archive bucket instead of indexing with an unknown key.
+  return entry.tier === 'L1' || entry.tier === 'L2' || entry.tier === 'L3'
+    ? entry.tier
+    : 'L3';
 }
 
 /**
@@ -189,10 +193,11 @@ export function getEffectiveTier(entry: MemoryEntry): MemoryTier {
  * For backward compatibility, entries without tier default to L3.
  */
 export function normalizeMemoryEntry(entry: MemoryEntry): MemoryEntry {
-  if (entry.tier) return entry;
+  const tier = getEffectiveTier(entry);
+  if (entry.tier === tier) return entry;
   return {
     ...entry,
-    tier: 'L3',
+    tier,
     demotedAt: undefined,
     promotedAt: undefined,
     previousTier: undefined,
