@@ -30,6 +30,8 @@ export interface ReceiptsOptions {
 }
 
 export interface ReceiptsJson {
+  /** Whether SaveState was initialized when this envelope was created. */
+  initialized: true;
   found: boolean;
   /** Whether the response includes the visible receipt records. */
   contentIncluded: boolean;
@@ -107,9 +109,9 @@ export interface ReceiptsJson {
   receipts?: SaveReceipt[];
 }
 
-export interface ReceiptsMissingJson extends ReceiptsJson {
+export type ReceiptsMissingJson = Omit<ReceiptsJson, 'initialized'> & {
   initialized: false;
-}
+};
 
 const MAX_RECEIPTS_OFFSET = 1000;
 
@@ -280,7 +282,7 @@ export function formatReceiptsJson(
     offset: guidanceOffset,
     page: guidanceOffset === null ? null : Math.floor(guidanceOffset / limit) + 1,
   };
-  const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
+  const output = { initialized: true as const, found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
     page, totalPages,

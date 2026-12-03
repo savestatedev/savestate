@@ -272,6 +272,8 @@ for the matching collection and visible page (or `0` when the relevant set is em
 When SaveState is not initialized, `--json` and `--json-summary` still return a
 page-compatible empty envelope with `initialized: false`, so scripts can inspect
 receipt state without parsing a human error.
+Initialized receipt responses include the matching `initialized: true` discriminator
+so consumers can distinguish an empty collection from an uninitialized workspace.
 `contentIncluded` is `true` for `--json` and `false` for `--json-summary`, so consumers can
 distinguish an intentionally omitted `receipts` array from an empty result.
 Human-readable receipt lines include both hashes and the storage backend/location for manual verification.
