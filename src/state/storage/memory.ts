@@ -177,7 +177,7 @@ export class InMemoryStateStorage implements StateStorage {
 
     // Return in reverse order (newest first)
     const sorted = [...pathHistory].reverse();
-    return limit ? sorted.slice(0, limit) : sorted;
+    return limit === undefined ? sorted : sorted.slice(0, limit);
   }
 
   // ─── Testing Helpers ───────────────────────────────────────

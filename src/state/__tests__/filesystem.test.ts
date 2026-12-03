@@ -257,6 +257,14 @@ describe('StateFilesystem', () => {
 
       expect(history).toHaveLength(2);
     });
+
+    it('should return no versions when the limit is zero', async () => {
+      await fs.write({ path: '/hist/empty', value: 'v1', writer: 's' });
+
+      const history = await fs.history('/hist/empty', 0);
+
+      expect(history).toHaveLength(0);
+    });
   });
 
   describe('resolve', () => {
