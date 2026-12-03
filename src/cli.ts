@@ -206,6 +206,7 @@ program
   .option('--tag <tag>', 'Only inspect a snapshot with this tag')
   .option('--label <label>', 'Only inspect a snapshot with this label')
   .option('--limit <n>', 'Only consider the N most recent matching snapshots')
+  .option('--page-size <n>', 'Readable alias for --limit')
   .option('--offset <n>', 'Skip the first N snapshots after filters (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(inspectCommand);
@@ -306,6 +307,7 @@ program
   .option('--tag <tag>', 'Only compare snapshots with this tag')
   .option('--label <label>', 'Compare the newest snapshots with this label')
   .option('--limit <n>', 'Only consider the N most recent matching snapshots')
+  .option('--page-size <n>', 'Readable alias for --limit')
   .option('--offset <n>', 'Skip the first N snapshots after filters (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(diffCommand);
@@ -330,7 +332,8 @@ program
   .option('--json', 'Output as JSON')
   .option('--json-summary, --summary', 'Output paginated JSON with navigation metadata (implies --json)')
   .option('--platform <id>', 'Only adapters reported by this platform')
-  .option('--limit <n>, --page-size <n>', 'Maximum number of adapters to show')
+  .option('--limit <n>', 'Maximum number of adapters to show')
+  .option('--page-size <n>', 'Readable alias for --limit')
   .option('--offset <n>', 'Skip the first N adapters (non-negative integer up to 1000)')
   .action(adaptersCommand);
 
@@ -509,6 +512,7 @@ program
   .option('-p, --passphrase <pass>', 'Passphrase for verification (non-empty)')
   .option('-k, --keyfile <path>', 'Keyfile for verification (alternative to passphrase; single non-empty path)')
   .option('--limit <n>', 'Maximum number of packed components to show')
+  .option('--page-size <n>', 'Readable alias for --limit')
   .option('--offset <n>', 'Skip the first N packed components (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(verifyCommand);

@@ -487,7 +487,7 @@
         <tr><td><code>--until &lt;date&gt;</code></td><td>Inspect the newest snapshot taken on or before this date. Must be an ISO 8601 date. Pass <code>latest</code> as the snapshot id to inspect the newest matching snapshot.</td></tr>
         <tr><td><code>--tag &lt;tag&gt;</code></td><td>Only inspect a snapshot tagged with this label. Must be a single non-empty snapshot tag (no commas). Pass <code>latest</code> as the snapshot id to inspect the newest matching snapshot.</td></tr>
         <tr><td><code>--label &lt;label&gt;</code></td><td>Only inspect a snapshot with this human-readable label. Must be a single non-empty snapshot label (no commas). Pass <code>latest</code> as the snapshot id to inspect the newest matching snapshot.</td></tr>
-        <tr><td><code>--limit &lt;n&gt;</code></td><td>Only consider the N most recent matching snapshots. Must be a positive integer up to 1000. Pass <code>latest</code> as the snapshot id to inspect the newest matching snapshot.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Only consider the N most recent matching snapshots. <code>--page-size</code> is a readable alias for <code>--limit</code>; do not combine them. Must be a positive integer up to 1000. Pass <code>latest</code> as the snapshot id to inspect the newest matching snapshot.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N matching snapshots after filters. Must be a non-negative integer up to 1000. Pass <code>latest</code> as the snapshot id to inspect the newest remaining snapshot.</td></tr>
         <tr><td><code>--json</code></td><td>Emit the snapshot summary as JSON with <code>found: true</code> on success. Decrypts the archive. When SaveState is not initialized, emits a missing summary (found, id, timestamp, platform, hasIdentity; omits extra fields). When the snapshot is missing, emits a missing summary (found, id, timestamp, platform, hasIdentity; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
@@ -519,6 +519,9 @@
 <span class="code-comment"># Restrict to the N most recent matching snapshots</span>
 <span class="code-prompt">$</span> savestate inspect latest --limit 5
 
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate inspect latest --page-size 5
+
 <span class="code-comment"># Skip the newest 10, then inspect within the next 5</span>
 <span class="code-prompt">$</span> savestate inspect latest --offset 10 --limit 5
 
@@ -546,7 +549,7 @@
         <tr><td><code>--until &lt;date&gt;</code></td><td>Compare the newest snapshots taken on or before this date. Must be an ISO 8601 date. Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--tag</code>, <code>--label</code>, <code>--limit</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
         <tr><td><code>--tag &lt;tag&gt;</code></td><td>Only compare snapshots tagged with this label. Must be a single non-empty snapshot tag (no commas). Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--label</code>, <code>--limit</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
         <tr><td><code>--label &lt;label&gt;</code></td><td>Only compare snapshots with this human-readable label. Must be a single non-empty snapshot label (no commas). Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--tag</code>, <code>--limit</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
-        <tr><td><code>--limit &lt;n&gt;</code></td><td>Only consider the N most recent matching snapshots. Must be a positive integer up to 1000. Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--tag</code>, <code>--label</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Only consider the N most recent matching snapshots. Must be a positive integer up to 1000. <code>--page-size</code> is a readable alias for <code>--limit</code>; do not combine both. Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--tag</code>, <code>--label</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N matching snapshots after filters. Must be a non-negative integer up to 1000. Pass <code>latest</code> as a snapshot id to use the newest remaining snapshot.</td></tr>
         <tr><td><code>--json</code></td><td>Emit identity and state diffs as JSON. Decrypts both archives. When SaveState is not initialized, emits a missing summary (found, snapshotA, snapshotB, hasChanges; omits extra fields). When a snapshot is missing, emits a missing summary (found, snapshotA, snapshotB, hasChanges; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
@@ -572,6 +575,9 @@
 
 <span class="code-comment"># Newest of the 2 most recent snapshots vs an earlier id in that window</span>
 <span class="code-prompt">$</span> savestate diff latest ss-2026-01-25 --limit 2
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate diff latest ss-2026-01-25 --page-size 2
 
 <span class="code-comment"># Skip the newest 10, then compare within the next 5</span>
 <span class="code-prompt">$</span> savestate diff latest ss-2026-01-25 --offset 10 --limit 5
@@ -839,7 +845,7 @@
 
     <!-- verify -->
     <h2 id="verify"><code>savestate verify</code></h2>
-    <p>Verify integrity of a <code>.savestate</code> container. Checks the magic header, manifest, checksum, and (when a key is provided) decryptability. Prints packed components and payload metadata, optionally capped with <code>--limit</code>. <code>--offset</code> skips packed components before <code>--limit</code>. An empty, whitespace-only, comma-separated, missing, or directory file path is rejected before reading.</p>
+    <p>Verify integrity of a <code>.savestate</code> container. Checks the magic header, manifest, checksum, and (when a key is provided) decryptability. Prints packed components and payload metadata, optionally capped with <code>--limit</code> or its readable alias <code>--page-size</code>. <code>--offset</code> skips packed components before the selected page size. An empty, whitespace-only, comma-separated, missing, or directory file path is rejected before reading.</p>
     <pre><code><span class="code-prompt">$</span> savestate verify &lt;file&gt; [options]</code></pre>
 
     <table>
@@ -851,7 +857,8 @@
         <tr><td><code>-p, --passphrase &lt;pass&gt;</code></td><td>Passphrase used to decrypt the container. An empty or whitespace-only value is rejected before decrypting.</td></tr>
         <tr><td><code>-k, --keyfile &lt;path&gt;</code></td><td>Keyfile instead of a passphrase. Must be a single non-empty path. An empty path, missing file, directory, or file with no contents is rejected before decrypting.</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of packed components to show. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N packed components before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>. Cannot be combined with <code>--limit</code>.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N packed components before applying <code>--limit</code> or <code>--page-size</code>. Must be a non-negative integer up to 1000.</td></tr>
         <tr><td><code>--json</code></td><td>Emit the full verify result as JSON. Decrypts the archive when a key is provided. When packed components are present, includes <code>pagination</code> metadata (<code>offset</code>, <code>limit</code>, <code>total</code>, <code>shown</code>, <code>hasMore</code>, <code>nextOffset</code>, <code>previousOffset</code>, <code>emptyReason</code>, and <code>suggestedOffset</code>) so scripts can page through component lists and recover from stale offsets. When the input file is missing, emits a missing summary (found, input, valid, agent; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
     </table>
@@ -864,6 +871,9 @@
 
 <span class="code-comment"># Cap packed components</span>
 <span class="code-prompt">$</span> savestate verify agent.savestate --limit 5
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate verify agent.savestate --page-size 5
 
 <span class="code-comment"># Skip then cap packed components</span>
 <span class="code-prompt">$</span> savestate verify agent.savestate --offset 10 --limit 5

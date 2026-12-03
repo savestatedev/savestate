@@ -28,6 +28,7 @@ interface DiffOptions {
   tag?: string;
   label?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -185,6 +186,17 @@ export function parseDiffLimit(value: string | undefined): number | undefined {
   return limit;
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveDiffLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return parseDiffLimit(pageSize ?? limit);
+}
+
 /** Parse diff --offset without treating invalid skips as a missing snapshot. */
 export function parseDiffOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -262,7 +274,7 @@ export function parseDiffLabel(value: string | undefined): string | undefined {
 /** Resolve diff --adapter/--exclude/--since/--until/--tag/--label/--limit/--offset (and snapshot id) to the newest matching snapshot. */
 export function resolveDiffSnapshot(
   snapshots: Array<{ id: string; timestamp: string; adapter?: string; label?: string; tags?: string[] }>,
-  options: { snapshot: string; adapter?: string; exclude?: string; since?: string; until?: string; tag?: string; label?: string; limit?: string; offset?: string },
+  options: { snapshot: string; adapter?: string; exclude?: string; since?: string; until?: string; tag?: string; label?: string; limit?: string; pageSize?: string; offset?: string },
 ): string | undefined {
   const snapshotId = parseDiffId(options.snapshot);
   const adapter = parseDiffAdapter(options.adapter);
@@ -271,7 +283,7 @@ export function resolveDiffSnapshot(
   const until = parseDiffUntil(options.until);
   const tag = parseDiffTag(options.tag);
   const label = parseDiffLabel(options.label);
-  const limit = parseDiffLimit(options.limit);
+  const limit = resolveDiffLimit(options.limit, options.pageSize);
   const offset = parseDiffOffset(options.offset);
   if (
     adapter === undefined &&
@@ -324,7 +336,7 @@ export async function diffCommand(
   const tag = parseDiffTag(options?.tag);
   const label = parseDiffLabel(options?.label);
   const until = parseDiffUntil(options?.until);
-  const limit = parseDiffLimit(options?.limit);
+  const limit = resolveDiffLimit(options?.limit, options?.pageSize);
   const offset = parseDiffOffset(options?.offset);
 
   if (!options?.json) {
@@ -348,6 +360,7 @@ export async function diffCommand(
     tag !== undefined ||
     label !== undefined ||
     limit !== undefined ||
+    options?.pageSize !== undefined ||
     offset !== undefined
   ) {
     const snapshots = (await loadIndex()).snapshots;
@@ -360,6 +373,7 @@ export async function diffCommand(
       label: options?.label,
       until: options?.until,
       limit: options?.limit,
+      pageSize: options?.pageSize,
       offset: options?.offset,
     });
     const matchedB = resolveDiffSnapshot(snapshots, {
@@ -371,6 +385,7 @@ export async function diffCommand(
       label: options?.label,
       until: options?.until,
       limit: options?.limit,
+      pageSize: options?.pageSize,
       offset: options?.offset,
     });
     if (!matchedA || !matchedB) {

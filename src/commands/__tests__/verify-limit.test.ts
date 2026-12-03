@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseVerifyLimit, selectVerifyComponents } from '../verify.js';
+import { parseVerifyLimit, resolveVerifyLimit, selectVerifyComponents } from '../verify.js';
 
 describe('savestate verify --limit', () => {
   it('defaults to undefined', () => {
@@ -35,5 +35,12 @@ describe('savestate verify --limit', () => {
   it('returns all components when --limit is omitted', () => {
     const components = ['memory', 'tools'];
     expect(selectVerifyComponents(components, undefined)).toEqual(components);
+  });
+
+  it('resolves the page-size alias and rejects ambiguous limits', () => {
+    expect(resolveVerifyLimit(undefined, '2')).toBe(2);
+    expect(() => resolveVerifyLimit('2', '3')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 });

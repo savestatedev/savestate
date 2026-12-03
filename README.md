@@ -229,6 +229,12 @@ Use `--page-size` as a readable alias for `--limit`; do not combine them. Both
 values accept positive integers up to 1000, and `--offset` accepts non-negative
 integers up to 1000.
 
+savestate inspect <snapshot-id>       Inspect a snapshot without restoring it
+  --limit <n>, --page-size <n>         Only consider the N most recent matching snapshots
+  --offset <n>                         Skip snapshots after filters
+
+Use `--page-size` as a readable alias for `--limit`; do not combine them.
+
 savestate receipts                    Inspect proofs created by successful saves
   --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
   --limit <n>                         Show up to 1000 receipts (default: 100)
@@ -693,6 +699,9 @@ savestate import <file>               Import an encrypted agent container
 savestate verify <file>               Verify a .savestate file and list components
   -p, --passphrase <pass>            Passphrase for verification
   -k, --keyfile <path>               Keyfile for verification; empty path, missing file, directory, or file with no contents is rejected before decrypting
+  --limit <n>                         Maximum number of packed components to show (1–1000)
+  --page-size <n>                    Readable alias for --limit
+  --offset <n>                       Skip packed components before applying --limit (0–1000)
   --json                             Output as JSON
                                      Prints checksum, size, content type, encryption, and key derivation
                                      (including when the container has no agent_state payload)

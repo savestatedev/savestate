@@ -479,6 +479,15 @@ describe('CLI docs', () => {
     expect(verify).toContain('export function parseVerifyLimit');
   });
 
+  it('documents verify --page-size as the readable limit alias', () => {
+    const verifySection = docs.slice(docs.indexOf('id="verify"'), docs.indexOf('id="prune"'));
+    const verifyBlock = cli.slice(cli.indexOf("command('verify <file>')"), cli.indexOf('registerMemoryCommands'));
+    expect(verifySection).toContain('--page-size');
+    expect(verifySection).toContain('Readable alias for <code>--limit</code>');
+    expect(verifyBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(verify).toContain('resolveVerifyLimit(options.limit, options.pageSize)');
+  });
+
   it('documents verify --offset as a bounded non-negative integer', () => {
     const verifySection = docs.slice(docs.indexOf('id="verify"'), docs.indexOf('id="prune"'));
     const verifyBlock = cli.slice(cli.indexOf("command('verify <file>')"), cli.indexOf('registerMemoryCommands'));
@@ -5253,6 +5262,15 @@ describe('CLI docs', () => {
     expect(inspect).toContain('export function parseInspectLimit');
   });
 
+  it('documents inspect --page-size as a readable limit alias', () => {
+    const inspectSection = docs.slice(docs.indexOf('id="inspect"'), docs.indexOf('id="diff"'));
+    const inspectBlock = cli.slice(cli.indexOf("command('inspect <snapshot-id>')"), cli.indexOf("command('trust')"));
+    expect(inspectSection).toContain('<code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code>');
+    expect(inspectSection).toContain('readable alias for <code>--limit</code>');
+    expect(inspectBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(inspect).toContain('export function resolveInspectLimit');
+  });
+
   it('documents inspect --offset as a bounded non-negative integer', () => {
     const inspectSection = docs.slice(docs.indexOf('id="inspect"'), docs.indexOf('id="diff"'));
     const inspectBlock = cli.slice(cli.indexOf("command('inspect <snapshot-id>')"), cli.indexOf("command('trust')"));
@@ -5923,13 +5941,14 @@ describe('CLI docs', () => {
     expect(adaptersSection).toContain('--limit');
     expect(adaptersSection).toContain('Must be a positive integer up to 1000');
     expect(adaptersSection).toContain('savestate adapters --limit 5');
-    expect(adaptersBlock).toContain(".option('--limit <n>, --page-size <n>'");
+    expect(adaptersBlock).toContain(".option('--limit <n>'");
+    expect(adaptersBlock).toContain(".option('--page-size <n>'");
     expect(adapters).toContain('export function parseAdaptersLimit');
   });
 
   it('accepts adapters --page-size as a readable limit alias', () => {
     const adaptersBlock = cli.slice(cli.indexOf("command('adapters')"), cli.indexOf("command('antibodies"));
-    expect(adaptersBlock).toContain(".option('--limit <n>, --page-size <n>'");
+    expect(adaptersBlock).toContain(".option('--page-size <n>'");
   });
 
   it('documents adapters --offset as a bounded non-negative integer', () => {
@@ -6050,6 +6069,15 @@ describe('CLI docs', () => {
     expect(diffSection).toContain('savestate diff latest ss-2026-01-25 --limit 2');
     expect(diffBlock).toContain(".option('--limit <n>'");
     expect(diff).toContain('export function parseDiffLimit');
+  });
+
+  it('documents diff --page-size as the readable limit alias', () => {
+    const diffSection = docs.slice(docs.indexOf('id="diff"'), docs.indexOf('id="search"'));
+    const diffBlock = cli.slice(cli.indexOf("command('diff <a> <b>')"), cli.indexOf("command('config')"));
+    expect(diffSection).toContain('--page-size');
+    expect(diffSection).toContain('savestate diff latest ss-2026-01-25 --page-size 2');
+    expect(diffBlock).toContain(".option('--page-size <n>'");
+    expect(diff).toContain('resolveDiffLimit(options?.limit, options?.pageSize)');
   });
 
   it('documents diff --offset as a bounded non-negative integer', () => {

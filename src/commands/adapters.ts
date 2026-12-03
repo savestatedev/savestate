@@ -19,6 +19,7 @@ interface AdaptersOptions {
   json?: boolean;
   jsonSummary?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   platform?: string;
 }
@@ -57,6 +58,17 @@ export function parseAdaptersLimit(value: string | undefined): number | undefine
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveAdaptersLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return limit !== undefined ? parseAdaptersLimit(limit) : parseAdaptersLimit(pageSize);
 }
 
 /** Keep the first N adapters when --limit is set. */
@@ -109,14 +121,14 @@ export function selectAdaptersPlatform(
 /** Apply adapters --offset then --limit. */
 export function applyAdaptersFilters(
   adapters: AdapterListEntry[],
-  options: { offset?: string; limit?: string; platform?: string },
+  options: { offset?: string; limit?: string; pageSize?: string; platform?: string },
 ): AdapterListEntry[] {
   return selectAdapters(
     selectAdaptersOffset(
       selectAdaptersPlatform(adapters, parseAdaptersPlatform(options.platform)),
       parseAdaptersOffset(options.offset),
     ),
-    parseAdaptersLimit(options.limit),
+    resolveAdaptersLimit(options.limit, options.pageSize),
   );
 }
 
@@ -147,11 +159,13 @@ export function shouldShowAdaptersPageSummary(options: {
   platform?: string;
   offset?: string;
   limit?: string;
+  pageSize?: string;
 }): boolean {
   return (
     options.platform !== undefined ||
     options.offset !== undefined ||
-    options.limit !== undefined
+    options.limit !== undefined ||
+    options.pageSize !== undefined
   );
 }
 
@@ -281,7 +295,7 @@ export async function adaptersCommand(options: AdaptersOptions = {}): Promise<vo
     const allAdapterInfos = await getAdapterInfo();
     const platform = parseAdaptersPlatform(options.platform);
     const offset = parseAdaptersOffset(options.offset);
-    const limit = parseAdaptersLimit(options.limit);
+    const limit = resolveAdaptersLimit(options.limit, options.pageSize);
     const filteredAdapterInfos = selectAdaptersPlatform(allAdapterInfos, platform);
     const adapterInfos = selectAdapters(
       selectAdaptersOffset(filteredAdapterInfos, offset),

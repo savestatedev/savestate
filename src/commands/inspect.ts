@@ -24,6 +24,7 @@ interface InspectOptions {
   tag?: string;
   label?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -210,6 +211,17 @@ export function parseInspectLimit(value: string | undefined): number | undefined
   return limit;
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveInspectLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return parseInspectLimit(pageSize ?? limit);
+}
+
 /** Parse inspect --offset without treating invalid skips as a missing snapshot. */
 export function parseInspectOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -232,7 +244,7 @@ export function selectInspectOffsetEntries<T>(entries: T[], offset?: number): T[
 /** Resolve inspect --adapter/--exclude/--tag/--label/--since/--until/--limit/--offset (and snapshot id) to the newest matching snapshot. */
 export function resolveInspectSnapshot(
   snapshots: Array<{ id: string; timestamp: string; adapter?: string; label?: string; tags?: string[] }>,
-  options: { snapshot?: string; adapter?: string; exclude?: string; label?: string; tag?: string; since?: string; until?: string; limit?: string; offset?: string },
+  options: { snapshot?: string; adapter?: string; exclude?: string; label?: string; tag?: string; since?: string; until?: string; limit?: string; pageSize?: string; offset?: string },
 ): string | undefined {
   const snapshotId = parseInspectId(options.snapshot);
   const adapter = parseInspectAdapter(options.adapter);
@@ -241,7 +253,7 @@ export function resolveInspectSnapshot(
   const tag = parseInspectTag(options.tag);
   const since = parseInspectSince(options.since);
   const until = parseInspectUntil(options.until);
-  const limit = parseInspectLimit(options.limit);
+  const limit = resolveInspectLimit(options.limit, options.pageSize);
   const offset = parseInspectOffset(options.offset);
   if (
     adapter === undefined &&
@@ -289,7 +301,7 @@ export async function inspectCommand(rawSnapshotId: string, options: InspectOpti
   const tag = parseInspectTag(options.tag);
   const since = parseInspectSince(options.since);
   const until = parseInspectUntil(options.until);
-  const limit = parseInspectLimit(options.limit);
+  const limit = resolveInspectLimit(options.limit, options.pageSize);
   const offset = parseInspectOffset(options.offset);
 
   if (!options.json) {
@@ -319,6 +331,7 @@ export async function inspectCommand(rawSnapshotId: string, options: InspectOpti
     since !== undefined ||
     until !== undefined ||
     limit !== undefined ||
+    options.pageSize !== undefined ||
     offset !== undefined
   ) {
     const matched = resolveInspectSnapshot((await loadIndex()).snapshots, {
@@ -330,6 +343,7 @@ export async function inspectCommand(rawSnapshotId: string, options: InspectOpti
       since: options.since,
       until: options.until,
       limit: options.limit,
+      pageSize: options.pageSize,
       offset: options.offset,
     });
     if (!matched) {

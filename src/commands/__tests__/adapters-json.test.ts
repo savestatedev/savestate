@@ -4,6 +4,7 @@ import {
   formatAdaptersSummaryJson,
   isAdaptersJsonMode,
   parseAdaptersPlatform,
+  resolveAdaptersLimit,
   selectAdaptersPlatform,
   type AdapterListEntry,
 } from '../adapters.js';
@@ -104,6 +105,13 @@ describe('savestate adapters --json', () => {
 
   it('matches platform filters without case or whitespace surprises', () => {
     expect(selectAdaptersPlatform([adapter], ' Claude-CODE ')).toEqual([adapter]);
+  });
+
+  it('resolves the page-size alias and rejects ambiguous limits', () => {
+    expect(resolveAdaptersLimit(undefined, '2')).toBe(2);
+    expect(() => resolveAdaptersLimit('2', '3')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 
   it('rejects platform filters containing separators', () => {

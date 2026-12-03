@@ -151,6 +151,17 @@ export function parseVerifyLimit(value: string | undefined): number | undefined 
   return limit;
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveVerifyLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return limit !== undefined ? parseVerifyLimit(limit) : parseVerifyLimit(pageSize);
+}
+
 /** Keep the first N packed components when --limit is set. */
 export function selectVerifyComponents<T>(components: T[], limit?: number): T[] {
   if (limit === undefined) return components;
@@ -181,11 +192,11 @@ export function selectVerifyOffsetEntries<T>(components: T[], offset?: number): 
 /** Apply verify --offset then --limit. */
 export function applyVerifyFilters<T>(
   components: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectVerifyComponents(
     selectVerifyOffsetEntries(components, parseVerifyOffset(options.offset)),
-    parseVerifyLimit(options.limit),
+    resolveVerifyLimit(options.limit, options.pageSize),
   );
 }
 
@@ -1222,7 +1233,14 @@ export function parseVerifyPassphrase(value: string | undefined): string | undef
 
 export async function verifyCommand(
   filePath: string,
-  options: { passphrase?: string; keyfile?: string; json?: boolean; limit?: string; offset?: string }
+  options: {
+    passphrase?: string;
+    keyfile?: string;
+    json?: boolean;
+    limit?: string;
+    pageSize?: string;
+    offset?: string;
+  },
 ): Promise<void> {
   const parsedPath = parseVerifyFile(filePath);
 
@@ -1258,7 +1276,7 @@ export async function verifyCommand(
   if (result.components) {
     const total = result.components.length;
     const offset = parseVerifyOffset(options.offset) ?? 0;
-    const limit = parseVerifyLimit(options.limit) ?? total;
+    const limit = resolveVerifyLimit(options.limit, options.pageSize) ?? total;
     result.components = applyVerifyFilters(result.components, options);
     pagination = {
       offset,

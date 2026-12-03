@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDiffLimit, resolveDiffSnapshot } from '../diff.js';
+import { parseDiffLimit, resolveDiffLimit, resolveDiffSnapshot } from '../diff.js';
 
 describe('savestate diff --limit', () => {
   it('defaults to undefined', () => {
@@ -8,6 +8,23 @@ describe('savestate diff --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseDiffLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveDiffLimit(undefined, '12')).toBe(12);
+    expect(resolveDiffSnapshot(
+      [
+        { id: 'old', timestamp: '2026-01-01T00:00:00Z' },
+        { id: 'new', timestamp: '2026-08-01T00:00:00Z' },
+      ],
+      { snapshot: 'latest', pageSize: '1' },
+    )).toBe('new');
+  });
+
+  it('rejects combining --limit and --page-size', () => {
+    expect(() => resolveDiffLimit('2', '2')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', ' 2', '2 ', '1e2', 'nope'])('rejects invalid value %s', (value) => {
