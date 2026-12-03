@@ -39,6 +39,11 @@ describe('Memory Tier System', () => {
       const entry = createEntry({ tier: 'L1' });
       expect(getEffectiveTier(entry)).toBe('L1');
     });
+
+    it('falls back to L3 for malformed persisted tiers', () => {
+      const entry = createEntry({ tier: 'L9' as MemoryEntry['tier'] });
+      expect(getEffectiveTier(entry)).toBe('L3');
+    });
   });
 
   describe('normalizeMemoryEntry', () => {
@@ -52,6 +57,12 @@ describe('Memory Tier System', () => {
       const entry = createEntry({ tier: 'L2' });
       const normalized = normalizeMemoryEntry(entry);
       expect(normalized.tier).toBe('L2');
+    });
+
+    it('normalizes malformed persisted tiers to L3', () => {
+      const entry = createEntry({ tier: 'invalid' as MemoryEntry['tier'] });
+      const normalized = normalizeMemoryEntry(entry);
+      expect(normalized.tier).toBe('L3');
     });
   });
 
@@ -106,6 +117,21 @@ describe('Memory Tier System', () => {
       expect(context.length).toBe(2);
       expect(context.some((m) => m.tier === 'L3')).toBe(false);
     });
+
+    it('falls back to default inclusion when persisted tier settings are malformed', () => {
+      const memories = [
+        createEntry({ id: '1', tier: 'L1' }),
+        createEntry({ id: '2', tier: 'L2' }),
+        createEntry({ id: '3', tier: 'L3' }),
+      ];
+      const malformedConfig = {
+        ...DEFAULT_TIER_CONFIG,
+        tiers: { L1: DEFAULT_TIER_CONFIG.tiers.L1, L3: DEFAULT_TIER_CONFIG.tiers.L3 },
+      } as Memory['tierConfig'];
+
+      const context = getContextMemories(memories, malformedConfig);
+      expect(context.map((entry) => entry.id)).toEqual(['1', '2']);
+    });
   });
 
   describe('countByTier', () => {
@@ -127,6 +153,11 @@ describe('Memory Tier System', () => {
       const memories = [createEntry(), createEntry(), createEntry({ tier: 'L1' })];
       const counts = countByTier(memories);
       expect(counts).toEqual({ L1: 1, L2: 0, L3: 2 });
+    });
+
+    it('counts malformed persisted tiers as L3', () => {
+      const memories = [createEntry({ tier: 'corrupt' as MemoryEntry['tier'] })];
+      expect(countByTier(memories)).toEqual({ L1: 0, L2: 0, L3: 1 });
     });
   });
 
@@ -277,6 +308,20 @@ describe('Memory Tier System', () => {
 
       expect(changes.length).toBe(0);
       expect(updated[0].tier).toBe('L1');
+    });
+
+    it('uses default age settings when persisted tier settings are incomplete', () => {
+      const oldDate = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+      const memories = [createEntry({ id: '1', tier: 'L1', createdAt: oldDate })];
+      const malformedConfig = {
+        ...DEFAULT_TIER_CONFIG,
+        tiers: { L2: DEFAULT_TIER_CONFIG.tiers.L2, L3: DEFAULT_TIER_CONFIG.tiers.L3 },
+      } as Memory['tierConfig'];
+
+      const { updated, changes } = applyTierPolicies(memories, malformedConfig!);
+
+      expect(changes).toMatchObject([{ entryId: '1', from: 'L1', to: 'L2', reason: 'age' }]);
+      expect(updated[0].tier).toBe('L2');
     });
   });
 });

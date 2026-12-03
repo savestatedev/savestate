@@ -18,6 +18,7 @@ import type {
   MemoryTier,
   MemoryTierConfig,
   MemoryTierPolicy,
+  TierSettings,
   StorageBackend,
 } from '../types.js';
 import { findEntry, getLatestEntry, updateEntry } from '../index-file.js';
@@ -181,7 +182,11 @@ export function getMemoryFreshness(
  * Get the effective tier of a memory entry (defaults to L3 for backward compatibility).
  */
 export function getEffectiveTier(entry: MemoryEntry): MemoryTier {
-  return entry.tier ?? 'L3';
+  // Snapshot metadata is untrusted input; keep malformed tiers in the
+  // backward-compatible archive bucket instead of indexing with an unknown key.
+  return entry.tier === 'L1' || entry.tier === 'L2' || entry.tier === 'L3'
+    ? entry.tier
+    : 'L3';
 }
 
 /**
@@ -189,10 +194,11 @@ export function getEffectiveTier(entry: MemoryEntry): MemoryTier {
  * For backward compatibility, entries without tier default to L3.
  */
 export function normalizeMemoryEntry(entry: MemoryEntry): MemoryEntry {
-  if (entry.tier) return entry;
+  const tier = getEffectiveTier(entry);
+  if (entry.tier === tier) return entry;
   return {
     ...entry,
-    tier: 'L3',
+    tier,
     demotedAt: undefined,
     promotedAt: undefined,
     previousTier: undefined,
@@ -227,8 +233,32 @@ export function getContextMemories(
   const tierConfig = config ?? DEFAULT_TIER_CONFIG;
   return memories.filter((m) => {
     const tier = getEffectiveTier(m);
-    return tierConfig.tiers[tier].includeInContext;
+    const tierSettings = tierConfig.tiers?.[tier];
+    return typeof tierSettings?.includeInContext === 'boolean'
+      ? tierSettings.includeInContext
+      : DEFAULT_TIER_CONFIG.tiers[tier].includeInContext;
   });
+}
+
+/** Merge a persisted tier's settings with safe defaults before applying policies. */
+function getTierSettings(config: MemoryTierConfig, tier: MemoryTier): TierSettings {
+  return {
+    ...DEFAULT_TIER_CONFIG.tiers[tier],
+    ...(config.tiers?.[tier] ?? {}),
+  };
+}
+
+/** Parse a tier age limit, falling back when imported configuration is malformed. */
+function getTierMaxAgeMs(settings: TierSettings, tier: MemoryTier): number | null {
+  if (settings.maxAge === null) return null;
+
+  const fallback = DEFAULT_TIER_CONFIG.tiers[tier].maxAge;
+  const duration = settings.maxAge ?? fallback;
+  try {
+    return duration ? parseDuration(duration) : null;
+  } catch {
+    return fallback ? parseDuration(fallback) : null;
+  }
 }
 
 /**
@@ -1584,15 +1614,15 @@ export function applyTierPolicies(
     if (entry.pinned) return entry; // Skip pinned entries
 
     const currentTier = getEffectiveTier(entry);
-    const tierSettings = config.tiers[currentTier];
+    const tierSettings = getTierSettings(config, currentTier);
 
     // Check age-based demotion
     if (tierSettings.maxAge) {
-      const maxAgeMs = parseDuration(tierSettings.maxAge);
+      const maxAgeMs = getTierMaxAgeMs(tierSettings, currentTier);
       const entryDate = new Date(entry.lastAccessedAt ?? entry.updatedAt ?? entry.createdAt);
       const age = now - entryDate.getTime();
 
-      if (age > maxAgeMs) {
+      if (maxAgeMs !== null && age > maxAgeMs) {
         const targetTier = getNextLowerTier(currentTier);
         if (targetTier) {
           changes.push({
