@@ -266,7 +266,12 @@ export class StateFilesystem {
     }
 
     // Get candidate paths
-    const prefix = query.prefix || '/';
+    const prefix = query.prefix ?? '/';
+    const prefixValidation = validatePath(prefix);
+    if (!prefixValidation.valid) {
+      throw new RangeError(`Invalid resolve prefix: ${prefixValidation.error}`);
+    }
+
     const allItems = await this.storage.list(prefix, { 
       include_values: true,
       limit: 100,

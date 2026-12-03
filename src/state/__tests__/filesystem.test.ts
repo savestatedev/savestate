@@ -393,6 +393,18 @@ describe('StateFilesystem', () => {
       expect(results.every(r => r.path.startsWith('/agent'))).toBe(true);
     });
 
+    it('should reject malformed prefixes', async () => {
+      await expect(fs.resolve({
+        query: 'deploy',
+        prefix: 'agent',
+      })).rejects.toThrow('Invalid resolve prefix: Path must start with /');
+
+      await expect(fs.resolve({
+        query: 'deploy',
+        prefix: '/agent/',
+      })).rejects.toThrow('Invalid resolve prefix: Path cannot end with / (except root)');
+    });
+
     it('should filter by min_score', async () => {
       const results = await fs.resolve({
         query: 'completely irrelevant gibberish xyz123',
