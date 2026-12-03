@@ -483,14 +483,20 @@ export function formatReceiptsText(
       }
       return `No save receipts found${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}.`;
     }
-    const lastOffset = Math.floor(Math.max(0, total - 1) / limit) * limit;
+    const lastOffset = Math.min(
+      Math.floor(Math.max(0, total - 1) / limit) * limit,
+      MAX_RECEIPTS_OFFSET,
+    );
     const lastPage = Math.floor(lastOffset / limit) + 1;
     const location = navigation === 'page' ? `page ${page}` : `offset ${offset}`;
     const orderingSummary = oldestFirst ? ' [oldest first]' : ' [newest first]';
     return `No save receipts found at ${location}${orderingSummary}${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}. Try "savestate receipts ${limitFlag} ${limit} ${pageArgument(lastPage, lastOffset)}".`;
   }
 
-  const totalPages = Math.ceil(total / limit);
+  const totalPages = Math.min(
+    Math.ceil(total / limit),
+    Math.floor(MAX_RECEIPTS_OFFSET / limit) + 1,
+  );
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
   const verifiedPercentage = total === 0 ? 0 : (completeVerification.verified / total) * 100;
@@ -508,7 +514,7 @@ export function formatReceiptsText(
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${filterLabel}${orderingSummary}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
-  if (offset + receipts.length < total) {
+  if (offset < MAX_RECEIPTS_OFFSET && offset + receipts.length < total) {
     const nextOffset = offset + receipts.length;
     lines.push(`Next page: savestate receipts ${limitFlag} ${limit} ${pageArgument(page + 1, nextOffset)}`);
   }

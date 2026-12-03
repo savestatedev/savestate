@@ -529,6 +529,18 @@ describe('receipts command', () => {
     );
   });
 
+  it('caps human pagination at the supported offset ceiling', () => {
+    const output = formatReceiptsText([{ receipt_id: 'r-1000' }] as never[], 5000, 1000, 100);
+    expect(output).toContain('Save receipts (1 of 5000, page 11/11)');
+    expect(output).not.toContain('Next page:');
+  });
+
+  it('caps empty-page recovery at the supported offset ceiling', () => {
+    expect(formatReceiptsText([], 5000, 0, 100)).toContain(
+      'Try "savestate receipts --limit 100 --offset 1000".',
+    );
+  });
+
   it('reports continuation metadata for JSON consumers', () => {
     const receipts = [{ receipt_id: 'r-2' }] as never[];
     expect(JSON.parse(formatReceiptsJson(receipts, 3, 1, 1, 'memory'))).toMatchObject({
