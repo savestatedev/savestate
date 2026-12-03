@@ -105,6 +105,15 @@ describe('StateFilesystem', () => {
       expect(firstWrite.version).toBe(1);
     });
 
+    it('should reject unsafe optimistic-lock versions', async () => {
+      await expect(fs.write({
+        path: '/test/invalid-lock',
+        value: 'unsafe',
+        writer: 'agent-1',
+        expected_version: Number.MAX_SAFE_INTEGER + 1,
+      })).rejects.toThrow('Expected version must be a non-negative integer');
+    });
+
     it('should detect value types', async () => {
       await fs.write({ path: '/string', value: 'hello', writer: 's' });
       await fs.write({ path: '/number', value: 42, writer: 's' });
@@ -157,6 +166,17 @@ describe('StateFilesystem', () => {
       const state = await fs.get('/test/ttl');
       expect(state).not.toBeNull();
       expect(state?.ttl).toBe(3600);
+    });
+  });
+
+  describe('getVersion', () => {
+    it('should reject unsafe version numbers before querying storage', async () => {
+      await expect(fs.getVersion('/versioned/value', -1)).rejects.toThrow(
+        'Version must be a non-negative integer',
+      );
+      await expect(fs.getVersion('/versioned/value', Number.MAX_SAFE_INTEGER + 1)).rejects.toThrow(
+        'Version must be a non-negative integer',
+      );
     });
   });
 
@@ -290,6 +310,12 @@ describe('StateFilesystem', () => {
 
     it('should reject negative limits', async () => {
       await expect(fs.history('/hist/invalid', -1)).rejects.toThrow(
+        'History limit must be a non-negative integer',
+      );
+    });
+
+    it('should reject unsafe integer limits', async () => {
+      await expect(fs.history('/hist/invalid', Number.MAX_SAFE_INTEGER + 1)).rejects.toThrow(
         'History limit must be a non-negative integer',
       );
     });
@@ -494,6 +520,20 @@ describe('StateFilesystem', () => {
 
       expect(bundle.excluded_paths.length).toBeGreaterThan(0);
       expect(bundle.token_count).toBeLessThanOrEqual(20);
+    });
+
+    it('should reject negative or unsafe token budgets', async () => {
+      await expect(fs.bundle({
+        paths: [],
+        token_budget: -1,
+        strategy: 'full',
+      })).rejects.toThrow('Bundle token budget must be a non-negative integer');
+
+      await expect(fs.bundle({
+        paths: [],
+        token_budget: Number.MAX_SAFE_INTEGER + 1,
+        strategy: 'full',
+      })).rejects.toThrow('Bundle token budget must be a non-negative integer');
     });
 
     it('should include citations', async () => {

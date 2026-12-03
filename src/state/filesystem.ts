@@ -184,6 +184,13 @@ export class StateFilesystem {
       };
     }
 
+    if (
+      input.expected_version !== undefined
+      && (!Number.isSafeInteger(input.expected_version) || input.expected_version < 0)
+    ) {
+      throw new RangeError('Expected version must be a non-negative integer');
+    }
+
     // Check expected version for optimistic locking
     if (input.expected_version !== undefined) {
       const existing = await this.storage.get(input.path);
@@ -215,6 +222,10 @@ export class StateFilesystem {
    * Get a specific version
    */
   async getVersion<T = unknown>(path: string, version: number): Promise<StateObject<T> | null> {
+    if (!Number.isSafeInteger(version) || version < 0) {
+      throw new RangeError('Version must be a non-negative integer');
+    }
+
     return this.storage.getVersion(path, version) as Promise<StateObject<T> | null>;
   }
 
@@ -249,7 +260,7 @@ export class StateFilesystem {
    * Get version history
    */
   async history(path: string, limit?: number): Promise<StateObject[]> {
-    if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
+    if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
       throw new RangeError('History limit must be a non-negative integer');
     }
 
@@ -368,6 +379,10 @@ export class StateFilesystem {
    */
   async bundle(request: BundleRequest): Promise<StateBundle> {
     const { paths, token_budget, strategy, priorities } = request;
+
+    if (!Number.isSafeInteger(token_budget) || token_budget < 0) {
+      throw new RangeError('Bundle token budget must be a non-negative integer');
+    }
     
     // Fetch all state objects
     const states: Array<{ path: string; state: StateObject; priority: number }> = [];
