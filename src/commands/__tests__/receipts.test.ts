@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptType, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsMissingJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptType, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -80,10 +80,35 @@ describe('receipts command', () => {
 
   it('exposes the bounded pagination ceiling in JSON output', () => {
     const output = JSON.parse(formatReceiptsJson([], 0, 0, 10));
-    expect(output.maxOffset).toBe(1000);
+    expect(output).toMatchObject({ initialized: true, maxOffset: 1000 });
     expect(output.pageSize).toBe(10);
     expect(output.lastPage).toBeNull();
     expect(output.lastPageOffset).toBeNull();
+  });
+
+  it('returns a page-compatible JSON result before initialization', () => {
+    const parsed = JSON.parse(formatReceiptsMissingJson(25, 25, false, 'memory', 'memory-1', 'local', '2026-01-01', undefined, true, true));
+    expect(parsed).toMatchObject({
+      initialized: false,
+      found: false,
+      contentIncluded: false,
+      emptyReason: 'collection',
+      total: 0,
+      shown: 0,
+      offset: 25,
+      limit: 25,
+      pageSize: 25,
+      page: 2,
+      filters: {
+        type: 'memory',
+        resource: 'memory-1',
+        backend: 'local',
+        since: '2026-01-01',
+        verified: true,
+      },
+      oldestFirst: true,
+    });
+    expect(parsed.receipts).toBeUndefined();
   });
 
   it('exposes the exact final page for receipt collection navigation', () => {
@@ -352,9 +377,11 @@ describe('receipts command', () => {
 
   it('resolves 1-based pages and rejects ambiguous or invalid paging', () => {
     expect(resolveReceiptsOffset(undefined, '3', 25)).toBe(50);
+    expect(resolveReceiptsOffset(undefined, '1001', 1)).toBe(1000);
     expect(() => resolveReceiptsOffset('25', '2', 25)).toThrow(/either --offset or --page/);
     expect(() => resolveReceiptsOffset(undefined, '0', 25)).toThrow(/positive integer/);
     expect(() => resolveReceiptsOffset(undefined, '42', 25)).toThrow(/maximum supported offset of 1000/);
+    expect(() => resolveReceiptsOffset(undefined, '1002', 1)).toThrow(/maximum supported offset of 1000/);
   });
 
   it('reports page-specific validation errors', () => {
@@ -499,6 +526,18 @@ describe('receipts command', () => {
   it('guides empty human pages to the last available page', () => {
     expect(formatReceiptsText([], 3, 9, 2)).toBe(
       'No save receipts found at offset 9 [newest first]. Try "savestate receipts --limit 2 --offset 2".',
+    );
+  });
+
+  it('caps human pagination at the supported offset ceiling', () => {
+    const output = formatReceiptsText([{ receipt_id: 'r-1000' }] as never[], 5000, 1000, 100);
+    expect(output).toContain('Save receipts (1 of 5000, page 11/11)');
+    expect(output).not.toContain('Next page:');
+  });
+
+  it('caps empty-page recovery at the supported offset ceiling', () => {
+    expect(formatReceiptsText([], 5000, 0, 100)).toContain(
+      'Try "savestate receipts --limit 100 --offset 1000".',
     );
   });
 

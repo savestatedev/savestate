@@ -30,6 +30,8 @@ export interface ReceiptsOptions {
 }
 
 export interface ReceiptsJson {
+  /** Whether SaveState was initialized when this envelope was created. */
+  initialized: true;
   found: boolean;
   /** Whether the response includes the visible receipt records. */
   contentIncluded: boolean;
@@ -106,6 +108,10 @@ export interface ReceiptsJson {
   };
   receipts?: SaveReceipt[];
 }
+
+export type ReceiptsMissingJson = Omit<ReceiptsJson, 'initialized'> & {
+  initialized: false;
+};
 
 const MAX_RECEIPTS_OFFSET = 1000;
 
@@ -276,7 +282,7 @@ export function formatReceiptsJson(
     offset: guidanceOffset,
     page: guidanceOffset === null ? null : Math.floor(guidanceOffset / limit) + 1,
   };
-  const output = { found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
+  const output = { initialized: true as const, found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
     total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
     page, totalPages,
@@ -293,6 +299,28 @@ export function formatReceiptsJson(
     shownBackendBytePercentages: calculateReceiptBytePercentages(shownBackendBytes, shownBytes),
     ...(includeReceipts ? { receipts } : {}) } satisfies ReceiptsJson;
   return JSON.stringify(output, null, 2);
+}
+
+/** Keep receipt inspection scriptable before `savestate init` creates local state. */
+export function formatReceiptsMissingJson(
+  limit = 100,
+  offset = 0,
+  includeReceipts = true,
+  type?: ReceiptResourceType,
+  resource?: string,
+  backend?: string,
+  since?: string,
+  until?: string,
+  oldestFirst = false,
+  verified = false,
+  unverified = false,
+): string {
+  const output = JSON.parse(formatReceiptsJson(
+    [], 0, offset, limit, type, { verified: 0, unverified: 0 }, false,
+    verified, unverified, resource, undefined, includeReceipts, 0, since, until,
+    oldestFirst, backend, {}, [],
+  )) as ReceiptsJson;
+  return JSON.stringify({ ...output, initialized: false } satisfies ReceiptsMissingJson, null, 2);
 }
 
 export function parseReceiptsLimit(value: string | undefined): number {
@@ -334,8 +362,8 @@ export function parseReceiptsPage(value: string): number {
     throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
   }
   const page = Number(normalized);
-  if (!Number.isSafeInteger(page) || page < 1 || page > MAX_RECEIPTS_OFFSET) {
-    throw new Error(`Invalid --page value "${value}". Expected a positive integer up to ${MAX_RECEIPTS_OFFSET}.`);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
   }
   return page;
 }
@@ -455,14 +483,20 @@ export function formatReceiptsText(
       }
       return `No save receipts found${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}.`;
     }
-    const lastOffset = Math.floor(Math.max(0, total - 1) / limit) * limit;
+    const lastOffset = Math.min(
+      Math.floor(Math.max(0, total - 1) / limit) * limit,
+      MAX_RECEIPTS_OFFSET,
+    );
     const lastPage = Math.floor(lastOffset / limit) + 1;
     const location = navigation === 'page' ? `page ${page}` : `offset ${offset}`;
     const orderingSummary = oldestFirst ? ' [oldest first]' : ' [newest first]';
     return `No save receipts found at ${location}${orderingSummary}${receiptFilterLabel(type, resource, backend, since, until, verified, unverified)}. Try "savestate receipts ${limitFlag} ${limit} ${pageArgument(lastPage, lastOffset)}".`;
   }
 
-  const totalPages = Math.ceil(total / limit);
+  const totalPages = Math.min(
+    Math.ceil(total / limit),
+    Math.floor(MAX_RECEIPTS_OFFSET / limit) + 1,
+  );
   const filterLabel = `${type === undefined ? '' : ` [type: ${type}]`}${resource === undefined ? '' : ` [resource: ${resource}]`}${backend === undefined ? '' : ` [backend: ${backend}]`}${since === undefined ? '' : ` [since: ${since}]`}${until === undefined ? '' : ` [until: ${until}]`}${verified ? ' [verified]' : ''}${unverified ? ' [unverified]' : ''}`;
   const resourceSummary = ` [resources: snapshot ${completeResourceCounts.snapshot}, memory ${completeResourceCounts.memory}, checkpoint ${completeResourceCounts.checkpoint}]`;
   const verifiedPercentage = total === 0 ? 0 : (completeVerification.verified / total) * 100;
@@ -480,7 +514,7 @@ export function formatReceiptsText(
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${filterLabel}${orderingSummary}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
-  if (offset + receipts.length < total) {
+  if (offset < MAX_RECEIPTS_OFFSET && offset + receipts.length < total) {
     const nextOffset = offset + receipts.length;
     lines.push(`Next page: savestate receipts ${limitFlag} ${limit} ${pageArgument(page + 1, nextOffset)}`);
   }
@@ -492,10 +526,6 @@ export function formatReceiptsText(
 }
 
 export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
-  if (!isInitialized()) {
-    throw new Error('SaveState is not initialized. Run "savestate init" first.');
-  }
-
   const limit = resolveReceiptsLimit(options.limit, options.pageSize);
   const offset = resolveReceiptsOffset(options.offset, options.page, limit);
   const type = resolveReceiptType(options.type, options.resourceType);
@@ -507,6 +537,18 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
   validateReceiptOrdering(options.reverse === true, options.oldestFirst === true);
   if (options.verified === true && options.unverified === true) {
     throw new Error('Use either --verified or --unverified, not both.');
+  }
+  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
+  if (!isInitialized()) {
+    if (outputFormat !== 'table') {
+      console.log(formatReceiptsMissingJson(
+        limit, offset, outputFormat !== 'json-summary', type, resource, backend,
+        options.since, options.until, options.oldestFirst === true || options.reverse === true,
+        options.verified === true, options.unverified === true,
+      ));
+      return;
+    }
+    throw new Error('SaveState is not initialized. Run "savestate init" first.');
   }
   const { receipts: allReceipts } = await loadReceipts();
   const matchingReceipts = allReceipts.filter((receipt) =>
@@ -520,7 +562,6 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
   );
   const oldestFirst = options.oldestFirst === true || options.reverse === true;
   const receipts = selectReceipts(matchingReceipts, limit, offset, undefined, false, false, undefined, oldestFirst);
-  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
   if (outputFormat !== 'table') {
     const verification = matchingReceipts.reduce((counts, receipt) => {
       counts[receipt.verified ? 'verified' : 'unverified'] += 1;
