@@ -374,6 +374,15 @@ describe('StateFilesystem', () => {
 
       expect(results[0].state).toBeDefined();
     });
+
+    it('should return no results when the limit is zero', async () => {
+      const results = await fs.resolve({
+        query: 'deploy',
+        limit: 0,
+      });
+
+      expect(results).toHaveLength(0);
+    });
   });
 
   describe('bundle', () => {

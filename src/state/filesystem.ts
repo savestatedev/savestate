@@ -314,7 +314,7 @@ export class StateFilesystem {
 
     // Sort by score and limit
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, query.limit || 10);
+    return scored.slice(0, query.limit ?? 10);
   }
 
   /**
