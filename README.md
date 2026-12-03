@@ -229,6 +229,12 @@ Use `--page-size` as a readable alias for `--limit`; do not combine them. Both
 values accept positive integers up to 1000, and `--offset` accepts non-negative
 integers up to 1000.
 
+savestate inspect <snapshot-id>       Inspect a snapshot without restoring it
+  --limit <n>, --page-size <n>         Only consider the N most recent matching snapshots
+  --offset <n>                         Skip snapshots after filters
+
+Use `--page-size` as a readable alias for `--limit`; do not combine them.
+
 savestate receipts                    Inspect proofs created by successful saves
   --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
   --limit <n>                         Show up to 1000 receipts (default: 100)

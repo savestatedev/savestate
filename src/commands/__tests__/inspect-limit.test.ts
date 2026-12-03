@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInspectLimit, resolveInspectSnapshot } from '../inspect.js';
+import { parseInspectLimit, resolveInspectLimit, resolveInspectSnapshot } from '../inspect.js';
 
 describe('savestate inspect --limit', () => {
   it('defaults to undefined', () => {
@@ -8,6 +8,13 @@ describe('savestate inspect --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseInspectLimit('12')).toBe(12);
+  });
+
+  it('resolves the page-size alias and rejects ambiguous limits', () => {
+    expect(resolveInspectLimit(undefined, '12')).toBe(12);
+    expect(() => resolveInspectLimit('10', '12')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', 'nope'])('rejects invalid value %s', (value) => {
@@ -34,6 +41,18 @@ describe('savestate inspect --limit', () => {
         { snapshot: 'latest', limit: '2' },
       ),
     ).toEqual('new');
+  });
+
+  it('applies the page-size alias when selecting a snapshot', () => {
+    expect(
+      resolveInspectSnapshot(
+        [
+          { id: 'old', timestamp: '2026-01-01T00:00:00Z' },
+          { id: 'new', timestamp: '2026-08-01T00:00:00Z' },
+        ],
+        { snapshot: 'latest', pageSize: '1' },
+      ),
+    ).toBe('new');
   });
 
   it('ANDs --adapter with --limit', () => {

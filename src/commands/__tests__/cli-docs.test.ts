@@ -5262,6 +5262,15 @@ describe('CLI docs', () => {
     expect(inspect).toContain('export function parseInspectLimit');
   });
 
+  it('documents inspect --page-size as a readable limit alias', () => {
+    const inspectSection = docs.slice(docs.indexOf('id="inspect"'), docs.indexOf('id="diff"'));
+    const inspectBlock = cli.slice(cli.indexOf("command('inspect <snapshot-id>')"), cli.indexOf("command('trust')"));
+    expect(inspectSection).toContain('<code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code>');
+    expect(inspectSection).toContain('readable alias for <code>--limit</code>');
+    expect(inspectBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(inspect).toContain('export function resolveInspectLimit');
+  });
+
   it('documents inspect --offset as a bounded non-negative integer', () => {
     const inspectSection = docs.slice(docs.indexOf('id="inspect"'), docs.indexOf('id="diff"'));
     const inspectBlock = cli.slice(cli.indexOf("command('inspect <snapshot-id>')"), cli.indexOf("command('trust')"));
