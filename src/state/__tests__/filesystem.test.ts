@@ -169,6 +169,17 @@ describe('StateFilesystem', () => {
     });
   });
 
+  describe('getVersion', () => {
+    it('should reject unsafe version numbers before querying storage', async () => {
+      await expect(fs.getVersion('/versioned/value', -1)).rejects.toThrow(
+        'Version must be a non-negative integer',
+      );
+      await expect(fs.getVersion('/versioned/value', Number.MAX_SAFE_INTEGER + 1)).rejects.toThrow(
+        'Version must be a non-negative integer',
+      );
+    });
+  });
+
   describe('list', () => {
     beforeEach(async () => {
       await fs.write({ path: '/user/1/name', value: 'Alice', writer: 's' });

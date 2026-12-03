@@ -222,6 +222,10 @@ export class StateFilesystem {
    * Get a specific version
    */
   async getVersion<T = unknown>(path: string, version: number): Promise<StateObject<T> | null> {
+    if (!Number.isSafeInteger(version) || version < 0) {
+      throw new RangeError('Version must be a non-negative integer');
+    }
+
     return this.storage.getVersion(path, version) as Promise<StateObject<T> | null>;
   }
 
