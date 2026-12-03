@@ -438,6 +438,13 @@ describe('StateFilesystem', () => {
         limit: -1,
       })).rejects.toThrow('Resolve query limit must be a non-negative integer');
     });
+
+    it('should reject unsafe integer limits', async () => {
+      await expect(fs.resolve({
+        query: 'deploy',
+        limit: Number.MAX_SAFE_INTEGER + 1,
+      })).rejects.toThrow('Resolve query limit must be a non-negative integer');
+    });
   });
 
   describe('bundle', () => {
