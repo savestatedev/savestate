@@ -105,6 +105,15 @@ describe('StateFilesystem', () => {
       expect(firstWrite.version).toBe(1);
     });
 
+    it('should reject unsafe optimistic-lock versions', async () => {
+      await expect(fs.write({
+        path: '/test/invalid-lock',
+        value: 'unsafe',
+        writer: 'agent-1',
+        expected_version: Number.MAX_SAFE_INTEGER + 1,
+      })).rejects.toThrow('Expected version must be a non-negative integer');
+    });
+
     it('should detect value types', async () => {
       await fs.write({ path: '/string', value: 'hello', writer: 's' });
       await fs.write({ path: '/number', value: 42, writer: 's' });

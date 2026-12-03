@@ -184,6 +184,13 @@ export class StateFilesystem {
       };
     }
 
+    if (
+      input.expected_version !== undefined
+      && (!Number.isSafeInteger(input.expected_version) || input.expected_version < 0)
+    ) {
+      throw new RangeError('Expected version must be a non-negative integer');
+    }
+
     // Check expected version for optimistic locking
     if (input.expected_version !== undefined) {
       const existing = await this.storage.get(input.path);
