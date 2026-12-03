@@ -96,6 +96,17 @@ export function matchesPrefix(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(prefix + '/');
 }
 
+function validateListPagination(options?: ListOptions): void {
+  for (const [name, value] of [
+    ['limit', options?.limit],
+    ['offset', options?.offset],
+  ] as const) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
+      throw new RangeError(`List ${name} must be a non-negative integer`);
+    }
+  }
+}
+
 /**
  * Simple BM25-like scoring for text matching
  */
@@ -211,6 +222,12 @@ export class StateFilesystem {
    * List paths by prefix
    */
   async list(prefix: string, options?: ListOptions): Promise<ListItem[]> {
+    const validation = validatePath(prefix);
+    if (!validation.valid) {
+      throw new RangeError(`Invalid list prefix: ${validation.error}`);
+    }
+
+    validateListPagination(options);
     return this.storage.list(prefix, options);
   }
 
@@ -244,12 +261,17 @@ export class StateFilesystem {
    * Uses hybrid BM25 + embedding search (embedding is placeholder)
    */
   async resolve(query: ResolveQuery): Promise<ResolveResult[]> {
-    if (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 0)) {
+    if (query.limit !== undefined && (!Number.isSafeInteger(query.limit) || query.limit < 0)) {
       throw new RangeError('Resolve query limit must be a non-negative integer');
     }
 
     // Get candidate paths
-    const prefix = query.prefix || '/';
+    const prefix = query.prefix ?? '/';
+    const prefixValidation = validatePath(prefix);
+    if (!prefixValidation.valid) {
+      throw new RangeError(`Invalid resolve prefix: ${prefixValidation.error}`);
+    }
+
     const allItems = await this.storage.list(prefix, { 
       include_values: true,
       limit: 100,

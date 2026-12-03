@@ -182,10 +182,32 @@ describe('StateFilesystem', () => {
       expect(items).toHaveLength(4);
     });
 
+    it('should reject malformed list prefixes', async () => {
+      await expect(fs.list('user/1')).rejects.toThrow(
+        'Invalid list prefix: Path must start with /',
+      );
+      await expect(fs.list('/user/1/')).rejects.toThrow(
+        'Invalid list prefix: Path cannot end with / (except root)',
+      );
+    });
+
     it('should respect limit', async () => {
       const items = await fs.list('/', { limit: 2 });
 
       expect(items).toHaveLength(2);
+    });
+
+    it('should validate list pagination before querying storage', async () => {
+      await expect(fs.list('/', { offset: -1 })).rejects.toThrow(
+        'List offset must be a non-negative integer',
+      );
+      await expect(fs.list('/', { limit: 1.5 })).rejects.toThrow(
+        'List limit must be a non-negative integer',
+      );
+    });
+
+    it('should honor a zero list limit', async () => {
+      await expect(fs.list('/', { limit: 0 })).resolves.toEqual([]);
     });
 
     it('should include values when requested', async () => {
@@ -371,6 +393,18 @@ describe('StateFilesystem', () => {
       expect(results.every(r => r.path.startsWith('/agent'))).toBe(true);
     });
 
+    it('should reject malformed prefixes', async () => {
+      await expect(fs.resolve({
+        query: 'deploy',
+        prefix: 'agent',
+      })).rejects.toThrow('Invalid resolve prefix: Path must start with /');
+
+      await expect(fs.resolve({
+        query: 'deploy',
+        prefix: '/agent/',
+      })).rejects.toThrow('Invalid resolve prefix: Path cannot end with / (except root)');
+    });
+
     it('should filter by min_score', async () => {
       const results = await fs.resolve({
         query: 'completely irrelevant gibberish xyz123',
@@ -402,6 +436,13 @@ describe('StateFilesystem', () => {
       await expect(fs.resolve({
         query: 'deploy',
         limit: -1,
+      })).rejects.toThrow('Resolve query limit must be a non-negative integer');
+    });
+
+    it('should reject unsafe integer limits', async () => {
+      await expect(fs.resolve({
+        query: 'deploy',
+        limit: Number.MAX_SAFE_INTEGER + 1,
       })).rejects.toThrow('Resolve query limit must be a non-negative integer');
     });
   });
