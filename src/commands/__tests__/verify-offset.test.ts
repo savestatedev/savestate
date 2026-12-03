@@ -46,7 +46,7 @@ describe('savestate verify --offset', () => {
     expect(
       applyVerifyFilters(
         ['identity/personality.md', 'memory/core.json', 'conversations/index.json'],
-        { offset: '1', limit: '1' },
+        { offset: '1', pageSize: '1' },
       ),
     ).toEqual(['memory/core.json']);
   });

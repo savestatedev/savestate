@@ -693,6 +693,9 @@ savestate import <file>               Import an encrypted agent container
 savestate verify <file>               Verify a .savestate file and list components
   -p, --passphrase <pass>            Passphrase for verification
   -k, --keyfile <path>               Keyfile for verification; empty path, missing file, directory, or file with no contents is rejected before decrypting
+  --limit <n>                         Maximum number of packed components to show (1–1000)
+  --page-size <n>                    Readable alias for --limit
+  --offset <n>                       Skip packed components before applying --limit (0–1000)
   --json                             Output as JSON
                                      Prints checksum, size, content type, encryption, and key derivation
                                      (including when the container has no agent_state payload)

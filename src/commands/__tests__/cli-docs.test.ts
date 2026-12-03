@@ -479,6 +479,15 @@ describe('CLI docs', () => {
     expect(verify).toContain('export function parseVerifyLimit');
   });
 
+  it('documents verify --page-size as the readable limit alias', () => {
+    const verifySection = docs.slice(docs.indexOf('id="verify"'), docs.indexOf('id="prune"'));
+    const verifyBlock = cli.slice(cli.indexOf("command('verify <file>')"), cli.indexOf('registerMemoryCommands'));
+    expect(verifySection).toContain('--page-size');
+    expect(verifySection).toContain('Readable alias for <code>--limit</code>');
+    expect(verifyBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(verify).toContain('resolveVerifyLimit(options.limit, options.pageSize)');
+  });
+
   it('documents verify --offset as a bounded non-negative integer', () => {
     const verifySection = docs.slice(docs.indexOf('id="verify"'), docs.indexOf('id="prune"'));
     const verifyBlock = cli.slice(cli.indexOf("command('verify <file>')"), cli.indexOf('registerMemoryCommands'));

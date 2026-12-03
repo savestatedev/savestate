@@ -839,7 +839,7 @@
 
     <!-- verify -->
     <h2 id="verify"><code>savestate verify</code></h2>
-    <p>Verify integrity of a <code>.savestate</code> container. Checks the magic header, manifest, checksum, and (when a key is provided) decryptability. Prints packed components and payload metadata, optionally capped with <code>--limit</code>. <code>--offset</code> skips packed components before <code>--limit</code>. An empty, whitespace-only, comma-separated, missing, or directory file path is rejected before reading.</p>
+    <p>Verify integrity of a <code>.savestate</code> container. Checks the magic header, manifest, checksum, and (when a key is provided) decryptability. Prints packed components and payload metadata, optionally capped with <code>--limit</code> or its readable alias <code>--page-size</code>. <code>--offset</code> skips packed components before the selected page size. An empty, whitespace-only, comma-separated, missing, or directory file path is rejected before reading.</p>
     <pre><code><span class="code-prompt">$</span> savestate verify &lt;file&gt; [options]</code></pre>
 
     <table>
@@ -851,7 +851,8 @@
         <tr><td><code>-p, --passphrase &lt;pass&gt;</code></td><td>Passphrase used to decrypt the container. An empty or whitespace-only value is rejected before decrypting.</td></tr>
         <tr><td><code>-k, --keyfile &lt;path&gt;</code></td><td>Keyfile instead of a passphrase. Must be a single non-empty path. An empty path, missing file, directory, or file with no contents is rejected before decrypting.</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of packed components to show. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N packed components before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>. Cannot be combined with <code>--limit</code>.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N packed components before applying <code>--limit</code> or <code>--page-size</code>. Must be a non-negative integer up to 1000.</td></tr>
         <tr><td><code>--json</code></td><td>Emit the full verify result as JSON. Decrypts the archive when a key is provided. When packed components are present, includes <code>pagination</code> metadata (<code>offset</code>, <code>limit</code>, <code>total</code>, <code>shown</code>, <code>hasMore</code>, <code>nextOffset</code>, <code>previousOffset</code>, <code>emptyReason</code>, and <code>suggestedOffset</code>) so scripts can page through component lists and recover from stale offsets. When the input file is missing, emits a missing summary (found, input, valid, agent; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
     </table>
@@ -864,6 +865,9 @@
 
 <span class="code-comment"># Cap packed components</span>
 <span class="code-prompt">$</span> savestate verify agent.savestate --limit 5
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate verify agent.savestate --page-size 5
 
 <span class="code-comment"># Skip then cap packed components</span>
 <span class="code-prompt">$</span> savestate verify agent.savestate --offset 10 --limit 5
