@@ -257,6 +257,20 @@ describe('StateFilesystem', () => {
 
       expect(history).toHaveLength(2);
     });
+
+    it('should return no versions when the limit is zero', async () => {
+      await fs.write({ path: '/hist/empty', value: 'v1', writer: 's' });
+
+      const history = await fs.history('/hist/empty', 0);
+
+      expect(history).toHaveLength(0);
+    });
+
+    it('should reject negative limits', async () => {
+      await expect(fs.history('/hist/invalid', -1)).rejects.toThrow(
+        'History limit must be a non-negative integer',
+      );
+    });
   });
 
   describe('resolve', () => {
@@ -373,6 +387,22 @@ describe('StateFilesystem', () => {
       });
 
       expect(results[0].state).toBeDefined();
+    });
+
+    it('should return no results when the limit is zero', async () => {
+      const results = await fs.resolve({
+        query: 'deploy',
+        limit: 0,
+      });
+
+      expect(results).toHaveLength(0);
+    });
+
+    it('should reject negative limits', async () => {
+      await expect(fs.resolve({
+        query: 'deploy',
+        limit: -1,
+      })).rejects.toThrow('Resolve query limit must be a non-negative integer');
     });
   });
 

@@ -232,6 +232,10 @@ export class StateFilesystem {
    * Get version history
    */
   async history(path: string, limit?: number): Promise<StateObject[]> {
+    if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
+      throw new RangeError('History limit must be a non-negative integer');
+    }
+
     return this.storage.history(path, limit);
   }
 
@@ -240,6 +244,10 @@ export class StateFilesystem {
    * Uses hybrid BM25 + embedding search (embedding is placeholder)
    */
   async resolve(query: ResolveQuery): Promise<ResolveResult[]> {
+    if (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 0)) {
+      throw new RangeError('Resolve query limit must be a non-negative integer');
+    }
+
     // Get candidate paths
     const prefix = query.prefix || '/';
     const allItems = await this.storage.list(prefix, { 
@@ -314,7 +322,7 @@ export class StateFilesystem {
 
     // Sort by score and limit
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, query.limit || 10);
+    return scored.slice(0, query.limit ?? 10);
   }
 
   /**
