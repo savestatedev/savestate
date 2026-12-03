@@ -238,6 +238,7 @@ savestate receipts                    Inspect proofs created by successful saves
   --reverse                           Alias for --oldest-first
   --oldest-first                      Show receipts from oldest to newest
   --type <type>                        Only snapshot, memory, or checkpoint receipts
+  --resource-type <type>               Readable alias for --type
   --resource <id>                      Only receipts for one resource ID
   --backend <id>                        Only receipts for one storage backend
   --since <date>                        Only receipts saved on or after an ISO 8601 date
@@ -268,6 +269,9 @@ The `filters` object repeats the normalized type, resource, backend, date, and v
 so audit consumers can log or replay the exact query without reconstructing individual fields.
 `verifiedPercentage` and `shownVerifiedPercentage` expose the verified-share percentage
 for the matching collection and visible page (or `0` when the relevant set is empty).
+When SaveState is not initialized, `--json` and `--json-summary` still return a
+page-compatible empty envelope with `initialized: false`, so scripts can inspect
+receipt state without parsing a human error.
 `contentIncluded` is `true` for `--json` and `false` for `--json-summary`, so consumers can
 distinguish an intentionally omitted `receipts` array from an empty result.
 Human-readable receipt lines include both hashes and the storage backend/location for manual verification.

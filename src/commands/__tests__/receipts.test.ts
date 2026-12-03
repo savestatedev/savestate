@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptType, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
+import { calculateReceiptBytePercentages, countReceiptBackends, countReceiptResources, countReceiptVerification, formatReceiptBackendBytes, formatReceiptBytes, formatReceiptsJson, formatReceiptsMissingJson, formatReceiptsText, parseReceiptFilterValue, parseReceiptType, parseReceiptsLimit, parseReceiptsOffset, parseReceiptsPage, resolveReceiptType, resolveReceiptsLimit, resolveReceiptsOffset, selectReceipts, sumReceiptBytes, sumReceiptBytesByBackend, validateReceiptOrdering } from '../receipts.js';
 
 describe('receipts command', () => {
   it('defaults to the latest 100 receipts', () => {
@@ -84,6 +84,31 @@ describe('receipts command', () => {
     expect(output.pageSize).toBe(10);
     expect(output.lastPage).toBeNull();
     expect(output.lastPageOffset).toBeNull();
+  });
+
+  it('returns a page-compatible JSON result before initialization', () => {
+    const parsed = JSON.parse(formatReceiptsMissingJson(25, 25, false, 'memory', 'memory-1', 'local', '2026-01-01', undefined, true, true));
+    expect(parsed).toMatchObject({
+      initialized: false,
+      found: false,
+      contentIncluded: false,
+      emptyReason: 'collection',
+      total: 0,
+      shown: 0,
+      offset: 25,
+      limit: 25,
+      pageSize: 25,
+      page: 2,
+      filters: {
+        type: 'memory',
+        resource: 'memory-1',
+        backend: 'local',
+        since: '2026-01-01',
+        verified: true,
+      },
+      oldestFirst: true,
+    });
+    expect(parsed.receipts).toBeUndefined();
   });
 
   it('exposes the exact final page for receipt collection navigation', () => {

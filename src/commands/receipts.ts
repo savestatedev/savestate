@@ -107,6 +107,10 @@ export interface ReceiptsJson {
   receipts?: SaveReceipt[];
 }
 
+export interface ReceiptsMissingJson extends ReceiptsJson {
+  initialized: false;
+}
+
 const MAX_RECEIPTS_OFFSET = 1000;
 
 export function validateReceiptOrdering(reverse = false, oldestFirst = false): void {
@@ -293,6 +297,28 @@ export function formatReceiptsJson(
     shownBackendBytePercentages: calculateReceiptBytePercentages(shownBackendBytes, shownBytes),
     ...(includeReceipts ? { receipts } : {}) } satisfies ReceiptsJson;
   return JSON.stringify(output, null, 2);
+}
+
+/** Keep receipt inspection scriptable before `savestate init` creates local state. */
+export function formatReceiptsMissingJson(
+  limit = 100,
+  offset = 0,
+  includeReceipts = true,
+  type?: ReceiptResourceType,
+  resource?: string,
+  backend?: string,
+  since?: string,
+  until?: string,
+  oldestFirst = false,
+  verified = false,
+  unverified = false,
+): string {
+  const output = JSON.parse(formatReceiptsJson(
+    [], 0, offset, limit, type, { verified: 0, unverified: 0 }, false,
+    verified, unverified, resource, undefined, includeReceipts, 0, since, until,
+    oldestFirst, backend, {}, [],
+  )) as ReceiptsJson;
+  return JSON.stringify({ ...output, initialized: false } satisfies ReceiptsMissingJson, null, 2);
 }
 
 export function parseReceiptsLimit(value: string | undefined): number {
@@ -492,10 +518,6 @@ export function formatReceiptsText(
 }
 
 export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
-  if (!isInitialized()) {
-    throw new Error('SaveState is not initialized. Run "savestate init" first.');
-  }
-
   const limit = resolveReceiptsLimit(options.limit, options.pageSize);
   const offset = resolveReceiptsOffset(options.offset, options.page, limit);
   const type = resolveReceiptType(options.type, options.resourceType);
@@ -507,6 +529,18 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
   validateReceiptOrdering(options.reverse === true, options.oldestFirst === true);
   if (options.verified === true && options.unverified === true) {
     throw new Error('Use either --verified or --unverified, not both.');
+  }
+  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
+  if (!isInitialized()) {
+    if (outputFormat !== 'table') {
+      console.log(formatReceiptsMissingJson(
+        limit, offset, outputFormat !== 'json-summary', type, resource, backend,
+        options.since, options.until, options.oldestFirst === true || options.reverse === true,
+        options.verified === true, options.unverified === true,
+      ));
+      return;
+    }
+    throw new Error('SaveState is not initialized. Run "savestate init" first.');
   }
   const { receipts: allReceipts } = await loadReceipts();
   const matchingReceipts = allReceipts.filter((receipt) =>
@@ -520,7 +554,6 @@ export async function receiptsCommand(options: ReceiptsOptions): Promise<void> {
   );
   const oldestFirst = options.oldestFirst === true || options.reverse === true;
   const receipts = selectReceipts(matchingReceipts, limit, offset, undefined, false, false, undefined, oldestFirst);
-  const outputFormat = resolveListFormat(options.format, options.json === true, options.jsonSummary === true);
   if (outputFormat !== 'table') {
     const verification = matchingReceipts.reduce((counts, receipt) => {
       counts[receipt.verified ? 'verified' : 'unverified'] += 1;
