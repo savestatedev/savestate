@@ -232,7 +232,10 @@ export function getContextMemories(
   const tierConfig = config ?? DEFAULT_TIER_CONFIG;
   return memories.filter((m) => {
     const tier = getEffectiveTier(m);
-    return tierConfig.tiers[tier].includeInContext;
+    const tierSettings = tierConfig.tiers?.[tier];
+    return typeof tierSettings?.includeInContext === 'boolean'
+      ? tierSettings.includeInContext
+      : DEFAULT_TIER_CONFIG.tiers[tier].includeInContext;
   });
 }
 

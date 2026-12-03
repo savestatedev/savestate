@@ -117,6 +117,21 @@ describe('Memory Tier System', () => {
       expect(context.length).toBe(2);
       expect(context.some((m) => m.tier === 'L3')).toBe(false);
     });
+
+    it('falls back to default inclusion when persisted tier settings are malformed', () => {
+      const memories = [
+        createEntry({ id: '1', tier: 'L1' }),
+        createEntry({ id: '2', tier: 'L2' }),
+        createEntry({ id: '3', tier: 'L3' }),
+      ];
+      const malformedConfig = {
+        ...DEFAULT_TIER_CONFIG,
+        tiers: { L1: DEFAULT_TIER_CONFIG.tiers.L1, L3: DEFAULT_TIER_CONFIG.tiers.L3 },
+      } as Memory['tierConfig'];
+
+      const context = getContextMemories(memories, malformedConfig);
+      expect(context.map((entry) => entry.id)).toEqual(['1', '2']);
+    });
   });
 
   describe('countByTier', () => {
