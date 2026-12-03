@@ -379,6 +379,10 @@ export class StateFilesystem {
    */
   async bundle(request: BundleRequest): Promise<StateBundle> {
     const { paths, token_budget, strategy, priorities } = request;
+
+    if (!Number.isSafeInteger(token_budget) || token_budget < 0) {
+      throw new RangeError('Bundle token budget must be a non-negative integer');
+    }
     
     // Fetch all state objects
     const states: Array<{ path: string; state: StateObject; priority: number }> = [];

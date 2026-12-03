@@ -522,6 +522,20 @@ describe('StateFilesystem', () => {
       expect(bundle.token_count).toBeLessThanOrEqual(20);
     });
 
+    it('should reject negative or unsafe token budgets', async () => {
+      await expect(fs.bundle({
+        paths: [],
+        token_budget: -1,
+        strategy: 'full',
+      })).rejects.toThrow('Bundle token budget must be a non-negative integer');
+
+      await expect(fs.bundle({
+        paths: [],
+        token_budget: Number.MAX_SAFE_INTEGER + 1,
+        strategy: 'full',
+      })).rejects.toThrow('Bundle token budget must be a non-negative integer');
+    });
+
     it('should include citations', async () => {
       const bundle = await fs.bundle({
         paths: ['/ctx/1'],
