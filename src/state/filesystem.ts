@@ -240,6 +240,10 @@ export class StateFilesystem {
    * Uses hybrid BM25 + embedding search (embedding is placeholder)
    */
   async resolve(query: ResolveQuery): Promise<ResolveResult[]> {
+    if (query.limit !== undefined && (!Number.isInteger(query.limit) || query.limit < 0)) {
+      throw new RangeError('Resolve query limit must be a non-negative integer');
+    }
+
     // Get candidate paths
     const prefix = query.prefix || '/';
     const allItems = await this.storage.list(prefix, { 

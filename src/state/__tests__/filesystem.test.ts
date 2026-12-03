@@ -391,6 +391,13 @@ describe('StateFilesystem', () => {
 
       expect(results).toHaveLength(0);
     });
+
+    it('should reject negative limits', async () => {
+      await expect(fs.resolve({
+        query: 'deploy',
+        limit: -1,
+      })).rejects.toThrow('Resolve query limit must be a non-negative integer');
+    });
   });
 
   describe('bundle', () => {
