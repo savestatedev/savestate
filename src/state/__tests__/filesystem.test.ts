@@ -188,6 +188,19 @@ describe('StateFilesystem', () => {
       expect(items).toHaveLength(2);
     });
 
+    it('should validate list pagination before querying storage', async () => {
+      await expect(fs.list('/', { offset: -1 })).rejects.toThrow(
+        'List offset must be a non-negative integer',
+      );
+      await expect(fs.list('/', { limit: 1.5 })).rejects.toThrow(
+        'List limit must be a non-negative integer',
+      );
+    });
+
+    it('should honor a zero list limit', async () => {
+      await expect(fs.list('/', { limit: 0 })).resolves.toEqual([]);
+    });
+
     it('should include values when requested', async () => {
       const items = await fs.list('/user/1', { include_values: true });
 

@@ -96,6 +96,17 @@ export function matchesPrefix(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(prefix + '/');
 }
 
+function validateListPagination(options?: ListOptions): void {
+  for (const [name, value] of [
+    ['limit', options?.limit],
+    ['offset', options?.offset],
+  ] as const) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) {
+      throw new RangeError(`List ${name} must be a non-negative integer`);
+    }
+  }
+}
+
 /**
  * Simple BM25-like scoring for text matching
  */
@@ -211,6 +222,7 @@ export class StateFilesystem {
    * List paths by prefix
    */
   async list(prefix: string, options?: ListOptions): Promise<ListItem[]> {
+    validateListPagination(options);
     return this.storage.list(prefix, options);
   }
 
