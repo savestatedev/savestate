@@ -265,6 +265,12 @@ describe('StateFilesystem', () => {
 
       expect(history).toHaveLength(0);
     });
+
+    it('should reject negative limits', async () => {
+      await expect(fs.history('/hist/invalid', -1)).rejects.toThrow(
+        'History limit must be a non-negative integer',
+      );
+    });
   });
 
   describe('resolve', () => {
