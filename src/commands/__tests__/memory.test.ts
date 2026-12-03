@@ -309,6 +309,20 @@ describe('Memory Tier System', () => {
       expect(changes.length).toBe(0);
       expect(updated[0].tier).toBe('L1');
     });
+
+    it('uses default age settings when persisted tier settings are incomplete', () => {
+      const oldDate = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+      const memories = [createEntry({ id: '1', tier: 'L1', createdAt: oldDate })];
+      const malformedConfig = {
+        ...DEFAULT_TIER_CONFIG,
+        tiers: { L2: DEFAULT_TIER_CONFIG.tiers.L2, L3: DEFAULT_TIER_CONFIG.tiers.L3 },
+      } as Memory['tierConfig'];
+
+      const { updated, changes } = applyTierPolicies(memories, malformedConfig!);
+
+      expect(changes).toMatchObject([{ entryId: '1', from: 'L1', to: 'L2', reason: 'age' }]);
+      expect(updated[0].tier).toBe('L2');
+    });
   });
 });
 

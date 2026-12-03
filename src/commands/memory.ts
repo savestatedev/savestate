@@ -18,6 +18,7 @@ import type {
   MemoryTier,
   MemoryTierConfig,
   MemoryTierPolicy,
+  TierSettings,
   StorageBackend,
 } from '../types.js';
 import { findEntry, getLatestEntry, updateEntry } from '../index-file.js';
@@ -237,6 +238,27 @@ export function getContextMemories(
       ? tierSettings.includeInContext
       : DEFAULT_TIER_CONFIG.tiers[tier].includeInContext;
   });
+}
+
+/** Merge a persisted tier's settings with safe defaults before applying policies. */
+function getTierSettings(config: MemoryTierConfig, tier: MemoryTier): TierSettings {
+  return {
+    ...DEFAULT_TIER_CONFIG.tiers[tier],
+    ...(config.tiers?.[tier] ?? {}),
+  };
+}
+
+/** Parse a tier age limit, falling back when imported configuration is malformed. */
+function getTierMaxAgeMs(settings: TierSettings, tier: MemoryTier): number | null {
+  if (settings.maxAge === null) return null;
+
+  const fallback = DEFAULT_TIER_CONFIG.tiers[tier].maxAge;
+  const duration = settings.maxAge ?? fallback;
+  try {
+    return duration ? parseDuration(duration) : null;
+  } catch {
+    return fallback ? parseDuration(fallback) : null;
+  }
 }
 
 /**
@@ -1592,15 +1614,15 @@ export function applyTierPolicies(
     if (entry.pinned) return entry; // Skip pinned entries
 
     const currentTier = getEffectiveTier(entry);
-    const tierSettings = config.tiers[currentTier];
+    const tierSettings = getTierSettings(config, currentTier);
 
     // Check age-based demotion
     if (tierSettings.maxAge) {
-      const maxAgeMs = parseDuration(tierSettings.maxAge);
+      const maxAgeMs = getTierMaxAgeMs(tierSettings, currentTier);
       const entryDate = new Date(entry.lastAccessedAt ?? entry.updatedAt ?? entry.createdAt);
       const age = now - entryDate.getTime();
 
-      if (age > maxAgeMs) {
+      if (maxAgeMs !== null && age > maxAgeMs) {
         const targetTier = getNextLowerTier(currentTier);
         if (targetTier) {
           changes.push({
