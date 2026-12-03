@@ -249,7 +249,7 @@ export class StateFilesystem {
    * Get version history
    */
   async history(path: string, limit?: number): Promise<StateObject[]> {
-    if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
+    if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 0)) {
       throw new RangeError('History limit must be a non-negative integer');
     }
 

@@ -293,6 +293,12 @@ describe('StateFilesystem', () => {
         'History limit must be a non-negative integer',
       );
     });
+
+    it('should reject unsafe integer limits', async () => {
+      await expect(fs.history('/hist/invalid', Number.MAX_SAFE_INTEGER + 1)).rejects.toThrow(
+        'History limit must be a non-negative integer',
+      );
+    });
   });
 
   describe('resolve', () => {
