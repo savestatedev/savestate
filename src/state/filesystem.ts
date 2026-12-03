@@ -222,6 +222,11 @@ export class StateFilesystem {
    * List paths by prefix
    */
   async list(prefix: string, options?: ListOptions): Promise<ListItem[]> {
+    const validation = validatePath(prefix);
+    if (!validation.valid) {
+      throw new RangeError(`Invalid list prefix: ${validation.error}`);
+    }
+
     validateListPagination(options);
     return this.storage.list(prefix, options);
   }

@@ -182,6 +182,15 @@ describe('StateFilesystem', () => {
       expect(items).toHaveLength(4);
     });
 
+    it('should reject malformed list prefixes', async () => {
+      await expect(fs.list('user/1')).rejects.toThrow(
+        'Invalid list prefix: Path must start with /',
+      );
+      await expect(fs.list('/user/1/')).rejects.toThrow(
+        'Invalid list prefix: Path cannot end with / (except root)',
+      );
+    });
+
     it('should respect limit', async () => {
       const items = await fs.list('/', { limit: 2 });
 
