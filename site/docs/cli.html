@@ -549,7 +549,7 @@
         <tr><td><code>--until &lt;date&gt;</code></td><td>Compare the newest snapshots taken on or before this date. Must be an ISO 8601 date. Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--tag</code>, <code>--label</code>, <code>--limit</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
         <tr><td><code>--tag &lt;tag&gt;</code></td><td>Only compare snapshots tagged with this label. Must be a single non-empty snapshot tag (no commas). Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--label</code>, <code>--limit</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
         <tr><td><code>--label &lt;label&gt;</code></td><td>Only compare snapshots with this human-readable label. Must be a single non-empty snapshot label (no commas). Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--tag</code>, <code>--limit</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
-        <tr><td><code>--limit &lt;n&gt;</code></td><td>Only consider the N most recent matching snapshots. Must be a positive integer up to 1000. Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--tag</code>, <code>--label</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Only consider the N most recent matching snapshots. Must be a positive integer up to 1000. <code>--page-size</code> is a readable alias for <code>--limit</code>; do not combine both. Combines with <code>--adapter</code>, <code>--exclude</code>, <code>--since</code>, <code>--until</code>, <code>--tag</code>, <code>--label</code>, and <code>--offset</code>. Pass <code>latest</code> as a snapshot id to use the newest matching snapshot.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N matching snapshots after filters. Must be a non-negative integer up to 1000. Pass <code>latest</code> as a snapshot id to use the newest remaining snapshot.</td></tr>
         <tr><td><code>--json</code></td><td>Emit identity and state diffs as JSON. Decrypts both archives. When SaveState is not initialized, emits a missing summary (found, snapshotA, snapshotB, hasChanges; omits extra fields). When a snapshot is missing, emits a missing summary (found, snapshotA, snapshotB, hasChanges; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
@@ -575,6 +575,9 @@
 
 <span class="code-comment"># Newest of the 2 most recent snapshots vs an earlier id in that window</span>
 <span class="code-prompt">$</span> savestate diff latest ss-2026-01-25 --limit 2
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate diff latest ss-2026-01-25 --page-size 2
 
 <span class="code-comment"># Skip the newest 10, then compare within the next 5</span>
 <span class="code-prompt">$</span> savestate diff latest ss-2026-01-25 --offset 10 --limit 5

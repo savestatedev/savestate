@@ -6071,6 +6071,15 @@ describe('CLI docs', () => {
     expect(diff).toContain('export function parseDiffLimit');
   });
 
+  it('documents diff --page-size as the readable limit alias', () => {
+    const diffSection = docs.slice(docs.indexOf('id="diff"'), docs.indexOf('id="search"'));
+    const diffBlock = cli.slice(cli.indexOf("command('diff <a> <b>')"), cli.indexOf("command('config')"));
+    expect(diffSection).toContain('--page-size');
+    expect(diffSection).toContain('savestate diff latest ss-2026-01-25 --page-size 2');
+    expect(diffBlock).toContain(".option('--page-size <n>'");
+    expect(diff).toContain('resolveDiffLimit(options?.limit, options?.pageSize)');
+  });
+
   it('documents diff --offset as a bounded non-negative integer', () => {
     const diffSection = docs.slice(docs.indexOf('id="diff"'), docs.indexOf('id="search"'));
     const diffBlock = cli.slice(cli.indexOf("command('diff <a> <b>')"), cli.indexOf("command('config')"));
