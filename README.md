@@ -761,7 +761,15 @@ savestate config --set storage.type=local
 
 # Custom path (e.g., Dropbox, iCloud sync folder)
 savestate config --set storage.options.path=~/Dropbox/savestate
+
+# Scriptable config update (does not echo the assigned value)
+savestate config --set storage.type=local --json
 ```
+
+`config --set ... --json` returns a small `{updated, path, version}` summary
+so automation can confirm the mutation without leaking a configured secret.
+Interactive confirmations redact values for credential-shaped keys such as
+`apiKey`, `token`, `password`, and `passphrase`.
 
 ### Cloud Storage (Pro/Team)
 

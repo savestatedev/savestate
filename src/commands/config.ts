@@ -173,7 +173,10 @@ export function formatConfigJson(
   return JSON.stringify(
     {
       version: config.version,
-      storage: config.storage,
+      storage: {
+        ...config.storage,
+        options: redactConfigValue(config.storage.options, 'storage.options'),
+      },
       adapters: config.adapters,
       ...(config.encryption !== undefined ? { encryption: config.encryption } : {}),
       ...(config.defaultAdapter !== undefined ? { defaultAdapter: config.defaultAdapter } : {}),
@@ -256,9 +259,51 @@ export function formatConfigMissingJson(): string {
   );
 }
 
+export interface ConfigSetJson {
+  updated: boolean;
+  path: string;
+  version: string;
+}
+
+/** Keep config mutations scriptable without echoing the assigned value. */
+export function formatConfigSetJson(result: ConfigSetJson): string {
+  return JSON.stringify(
+    {
+      updated: result.updated,
+      path: result.path,
+      version: result.version,
+    },
+    null,
+    2,
+  );
+}
+
 export interface ConfigSetAssignment {
   path: string;
   value: string;
+}
+
+const SENSITIVE_CONFIG_PATH = /(?:api[_-]?key|access[_-]?key|secret(?:[_-]?key)?|token|password|passphrase|private[_-]?key)/i;
+const UNSAFE_CONFIG_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** Keep interactive config confirmations from echoing credentials to the terminal. */
+export function formatConfigSetDisplayValue(path: string, value: string): string {
+  return SENSITIVE_CONFIG_PATH.test(path) ? '[redacted]' : value;
+}
+
+/** Redact credential-shaped keys anywhere in a value shown by config output. */
+function redactConfigValue(value: unknown, path: string): unknown {
+  if (SENSITIVE_CONFIG_PATH.test(path)) return '[redacted]';
+  if (Array.isArray(value)) return value.map((entry, index) => redactConfigValue(entry, `${path}[${index}]`));
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [
+        key,
+        redactConfigValue(entry, `${path}.${key}`),
+      ]),
+    );
+  }
+  return value;
 }
 
 /** Parse config --set without treating blank or malformed pairs as updates. */
@@ -278,6 +323,12 @@ export function parseConfigSet(value: string | undefined): ConfigSetAssignment |
   if (path.length === 0 || parsedValue.length === 0) {
     throw new Error(
       `Invalid --set value "${value}". Expected a non-empty key=value pair.`,
+    );
+  }
+
+  if (path.split('.').some((segment) => UNSAFE_CONFIG_PATH_SEGMENTS.has(segment))) {
+    throw new Error(
+      `Invalid --set path "${path}". Path cannot contain reserved object keys.`,
     );
   }
 
@@ -338,7 +389,18 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
     setNestedValue(config as unknown as Record<string, unknown>, assignment.path, assignment.value);
     await saveConfig(config);
 
-    console.log(chalk.green(`  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(assignment.value)}`));
+    if (options.json) {
+      console.log(formatConfigSetJson({
+        updated: true,
+        path: assignment.path,
+        version: config.version,
+      }));
+      return;
+    }
+
+    console.log(chalk.green(
+      `  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(formatConfigSetDisplayValue(assignment.path, assignment.value))}`,
+    ));
     console.log(chalk.dim(`    ${configPath}`));
     console.log();
     return;
@@ -365,7 +427,8 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
 
   if (config.storage.options && Object.keys(config.storage.options).length > 0) {
     for (const [key, value] of Object.entries(config.storage.options)) {
-      console.log(`  ${chalk.dim(`  ${key}:`)}       ${value}`);
+      const displayValue = redactConfigValue(value, `storage.options.${key}`);
+      console.log(`  ${chalk.dim(`  ${key}:`)}       ${typeof displayValue === 'string' ? displayValue : JSON.stringify(displayValue)}`);
     }
   }
 
