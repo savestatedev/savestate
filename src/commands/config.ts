@@ -10,6 +10,7 @@ interface ConfigOptions {
   set?: string;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
   json?: boolean;
 }
@@ -63,20 +64,76 @@ export function parseConfigOffset(value: string | undefined): number | undefined
   return offset;
 }
 
+/** Parse config --page as a one-based page number. */
+export function parseConfigPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed) || Number(trimmed) < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer page number.`);
+  }
+  return Number(trimmed);
+}
+
+/** Resolve page navigation while keeping config --offset and --page unambiguous. */
+export function resolveConfigOffset(options: Pick<ConfigOptions, 'offset' | 'page' | 'limit' | 'pageSize'>): number | undefined {
+  const offset = parseConfigOffset(options.offset);
+  const page = parseConfigPage(options.page);
+  const limit = parseConfigLimit(options.limit ?? options.pageSize);
+
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --offset with --page; choose one pagination option.');
+  }
+  if (page !== undefined && limit === undefined) {
+    throw new Error('Cannot use --page without --limit or --page-size.');
+  }
+  if (page === undefined || limit === undefined) return offset;
+
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_CONFIG_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${options.page}". The resulting offset must be at most ${MAX_CONFIG_OFFSET}.`,
+    );
+  }
+  return resolvedOffset;
+}
+
 /** Skip the first N configured adapters when --offset is set. */
 export function selectConfigOffsetEntries<T>(adapters: T[], offset?: number): T[] {
   if (offset === undefined) return adapters;
   return adapters.slice(offset);
 }
 
+/** Describe a narrowed config adapter page so interactive users can navigate it. */
+export function formatConfigPageSummary(
+  total: number,
+  shown: number,
+  offset = 0,
+  limit?: number,
+  page?: number,
+): string {
+  const pageOptions = [
+    `${page !== undefined ? `page ${page}, ` : ''}offset ${offset}${limit !== undefined ? `, limit ${limit}` : ''}`,
+  ];
+  const navigation: string[] = [];
+  if (offset > 0) {
+    navigation.push(`previous offset ${Math.max(0, offset - (limit ?? (shown || 1)))}`);
+  }
+  if (limit !== undefined && offset + shown < total) {
+    navigation.push(`next offset ${offset + shown}`);
+  }
+  if (navigation.length > 0) pageOptions.push(navigation.join(', '));
+  return `(showing ${shown} of ${total} configured adapters; ${pageOptions.join('; ')})`;
+}
+
 /** Apply config --offset then --limit. */
 export function applyConfigFilters<T>(
   adapters: T[],
-  options: { offset?: string; limit?: string; pageSize?: string },
+  options: { offset?: string; limit?: string; pageSize?: string; page?: string },
 ): T[] {
   validateConfigLimitOptions(options);
   return selectConfigAdapters(
-    selectConfigOffsetEntries(adapters, parseConfigOffset(options.offset)),
+    selectConfigOffsetEntries(adapters, resolveConfigOffset(options)),
     parseConfigLimit(options.limit ?? options.pageSize),
   );
 }
@@ -87,7 +144,32 @@ function validateConfigLimitOptions(options: Pick<ConfigOptions, 'limit' | 'page
   }
 }
 
-export function formatConfigJson(config: SaveStateConfig): string {
+export interface ConfigPaginationJson {
+  total: number;
+  shown: number;
+  offset: number;
+  limit: number | null;
+  page: number;
+  pageSize: number | null;
+  totalPages: number;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  guidance: {
+    action: 'none' | 'next' | 'previous' | 'retry';
+    offset: number | null;
+    page: number | null;
+  };
+}
+
+/** Keep paged config output recoverable for scripts without changing unpaged callers. */
+export function formatConfigJson(
+  config: SaveStateConfig,
+  pagination?: ConfigPaginationJson,
+): string {
   return JSON.stringify(
     {
       version: config.version,
@@ -100,10 +182,58 @@ export function formatConfigJson(config: SaveStateConfig): string {
       ...(config.memory !== undefined ? { memory: config.memory } : {}),
       ...(config.mcp !== undefined ? { mcp: config.mcp } : {}),
       ...(config.integrity !== undefined ? { integrity: config.integrity } : {}),
+      ...(pagination !== undefined ? { pagination } : {}),
     },
     null,
     2,
   );
+}
+
+export function formatConfigPaginationJson(
+  total: number,
+  shown: number,
+  offset: number,
+  limit: number | undefined,
+): ConfigPaginationJson {
+  const pageLimit = limit ?? null;
+  const hasMore = pageLimit !== null && offset + shown < total;
+  const suggestedOffset = shown === 0 && offset > 0 && total > 0 && pageLimit !== null
+    ? Math.floor((total - 1) / pageLimit) * pageLimit
+    : null;
+  const nextOffset = hasMore ? offset + shown : null;
+  const previousOffset = offset > 0
+    ? suggestedOffset ?? Math.max(0, offset - (pageLimit ?? 1))
+    : null;
+  const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+
+  return {
+    total,
+    shown,
+    offset,
+    limit: pageLimit,
+    page: pageLimit === null ? (shown > 0 ? 1 : 0) : Math.floor(offset / pageLimit) + 1,
+    pageSize: pageLimit,
+    totalPages: pageLimit === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageLimit),
+    emptyReason: shown === 0 ? (offset > 0 ? 'page' : 'collection') : null,
+    suggestedOffset,
+    hasPrevious: previousOffset !== null,
+    previousOffset,
+    hasMore,
+    nextOffset,
+    guidance: {
+      action: suggestedOffset !== null
+        ? 'retry'
+        : nextOffset !== null
+          ? 'next'
+          : previousOffset !== null
+            ? 'previous'
+            : 'none',
+      offset: guidanceOffset,
+      page: guidanceOffset === null || pageLimit === null
+        ? null
+        : Math.floor(guidanceOffset / pageLimit) + 1,
+    },
+  };
 }
 
 export interface ConfigMissingJson {
@@ -185,7 +315,7 @@ function setNestedValue(obj: Record<string, unknown>, path: string, rawValue: st
 export async function configCommand(options: ConfigOptions): Promise<void> {
   validateConfigLimitOptions(options);
   parseConfigLimit(options.limit ?? options.pageSize);
-  parseConfigOffset(options.offset);
+  resolveConfigOffset(options);
 
   if (!options.json) {
     console.log();
@@ -217,7 +347,12 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
   const adapters = applyConfigFilters(config.adapters, options);
 
   if (options.json) {
-    console.log(formatConfigJson({ ...config, adapters }));
+    const offset = resolveConfigOffset(options) ?? 0;
+    const limit = parseConfigLimit(options.limit ?? options.pageSize);
+    console.log(formatConfigJson(
+      { ...config, adapters },
+      formatConfigPaginationJson(config.adapters.length, adapters.length, offset, limit),
+    ));
     return;
   }
 
@@ -247,8 +382,22 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
     }
   }
 
+  const hasPagination =
+    options.limit !== undefined ||
+    options.pageSize !== undefined ||
+    options.page !== undefined ||
+    options.offset !== undefined;
+  if (adapters.length > 0 || hasPagination) {
+    const offset = resolveConfigOffset(options) ?? 0;
+    const limit = parseConfigLimit(options.limit ?? options.pageSize);
+    const page = parseConfigPage(options.page);
+    const summary = hasPagination
+      ? ` ${chalk.dim(formatConfigPageSummary(config.adapters.length, adapters.length, offset, limit, page))}`
+      : '';
+    console.log(`  ${chalk.dim('Adapters:')}${summary}`);
+  }
+
   if (adapters.length > 0) {
-    console.log(`  ${chalk.dim('Adapters:')}`);
     for (const adapter of adapters) {
       const status = adapter.enabled ? chalk.green('enabled') : chalk.red('disabled');
       console.log(`    • ${adapter.id} (${status})`);

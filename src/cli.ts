@@ -318,6 +318,10 @@ program
   .command('config')
   .description('View/edit SaveState configuration')
   .option('--set <key=value>', 'Set a config value (non-empty key=value)')
+  .option('--limit <n>', 'Maximum number of configured adapters to show')
+  .option('--page-size <n>', 'Readable alias for --limit')
+  .option('--page <n>', '1-based adapter page number (requires --limit or --page-size)')
+  .option('--offset <n>', 'Skip the first N configured adapters (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(configCommand);
 
