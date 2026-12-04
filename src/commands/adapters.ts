@@ -177,9 +177,12 @@ export function formatAdaptersPageSummary(
   shown: number,
   offset = 0,
   limit?: number,
+  page?: number,
 ): string {
   if (offset > 0 || (limit !== undefined && shown < total)) {
-    const pageOptions = [`offset ${offset}${limit !== undefined ? `, limit ${limit}` : ''}`];
+    const pageOptions = [
+      `${page !== undefined ? `page ${page}, ` : ''}offset ${offset}${limit !== undefined ? `, limit ${limit}` : ''}`,
+    ];
     const navigation: string[] = [];
     if (offset > 0) {
       navigation.push(`previous offset ${Math.max(0, offset - (limit ?? (shown || 1)))}`);
@@ -199,12 +202,14 @@ export function shouldShowAdaptersPageSummary(options: {
   offset?: string;
   limit?: string;
   pageSize?: string;
+  page?: string;
 }): boolean {
   return (
     options.platform !== undefined ||
     options.offset !== undefined ||
     options.limit !== undefined ||
-    options.pageSize !== undefined
+    options.pageSize !== undefined ||
+    options.page !== undefined
   );
 }
 
@@ -393,7 +398,13 @@ export async function adaptersCommand(options: AdaptersOptions = {}): Promise<vo
     }
 
     if (shouldShowAdaptersPageSummary(options)) {
-      console.log(chalk.dim(`  ${formatAdaptersPageSummary(filteredAdapterInfos.length, adapterInfos.length, offset, limit)}`));
+      console.log(chalk.dim(`  ${formatAdaptersPageSummary(
+        filteredAdapterInfos.length,
+        adapterInfos.length,
+        offset,
+        limit,
+        parseAdaptersPage(options.page),
+      )}`));
     }
 
     console.log(chalk.dim('  Built-in adapters:'));
