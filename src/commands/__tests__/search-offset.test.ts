@@ -71,6 +71,12 @@ describe('savestate search --offset', () => {
     expect(formatSearchPageHint(5, 0, 5, false)).toBeUndefined();
   });
 
+  it('suggests broadening a search with no first-page matches', () => {
+    expect(formatSearchPageHint(0, 0, 20, false, 0)).toBe(
+      'No matches found. Try a broader query, widen the date range, or remove filters.',
+    );
+  });
+
   it('follows an explicit hasMore flag for a partial page', () => {
     expect(formatSearchPageHint(3, 10, 5, true)).toBe(
       'More matches may be available; try --offset 13 --limit 5.',
