@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coerceConfigSetValue, formatConfigSetDisplayValue, parseConfigSet } from '../config.js';
+import { coerceConfigSetValue, formatConfigSetDisplayValue, parseConfigSet, parseConfigSets } from '../config.js';
 
 describe('savestate config --set', () => {
   it('defaults to undefined', () => {
@@ -13,6 +13,13 @@ describe('savestate config --set', () => {
       value: 'claude-code',
     });
     expect(parseConfigSet(' storage.type = s3 ')).toEqual({ path: 'storage.type', value: 's3' });
+  });
+
+  it('parses repeated assignments in order', () => {
+    expect(parseConfigSets(['storage.type=s3', 'defaultAdapter=claude-code'])).toEqual([
+      { path: 'storage.type', value: 's3' },
+      { path: 'defaultAdapter', value: 'claude-code' },
+    ]);
   });
 
   it.each(['', ' ', '=', 'storage.type=', '=s3', 'storage.type', 'storage.type = '])(

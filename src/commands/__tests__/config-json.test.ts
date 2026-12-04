@@ -24,6 +24,20 @@ describe('savestate config --json', () => {
     expect(JSON.stringify(parsed)).not.toContain('secret');
   });
 
+  it('lists paths when multiple config updates are applied', () => {
+    const parsed = JSON.parse(formatConfigSetJson({
+      updated: true,
+      paths: ['storage.type', 'defaultAdapter'],
+      version: '1',
+    })) as Record<string, unknown>;
+
+    expect(parsed).toEqual({
+      updated: true,
+      paths: ['storage.type', 'defaultAdapter'],
+      version: '1',
+    });
+  });
+
   it('prints config as JSON without the saved API key', () => {
     const parsed = JSON.parse(
       formatConfigJson({

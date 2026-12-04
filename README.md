@@ -665,7 +665,7 @@ distinguish an intentionally empty config from a stale offset.
 
 savestate diff <a> <b>                Compare two snapshots
 savestate config                      View/edit configuration
-  --set <key=value>                  Set a config value
+  --set <key=value>                  Set a config value; repeat for multiple updates
   --json                             Output as JSON
 savestate adapters                    List available adapters
   --json-summary, --summary          Output paginated JSON with navigation metadata (implies --json)
@@ -768,6 +768,8 @@ savestate config --set storage.type=local --json
 
 `config --set ... --json` returns a small `{updated, path, version}` summary
 so automation can confirm the mutation without leaking a configured secret.
+Repeat `--set` to apply several updates in one invocation; the JSON summary then
+uses `paths` instead of `path`.
 Values `true`, `false`, `null`, and safe finite JSON numbers (including
 exponent notation) are stored as JSON scalars; other values remain strings.
 Interactive confirmations redact values for credential-shaped keys such as
