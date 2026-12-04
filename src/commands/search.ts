@@ -342,7 +342,7 @@ export function formatSearchPageHint(
     return `No matches found at offset ${offset}. Try ${continuation}.`;
   }
   if (shown === 0) {
-    return 'No matches found. Try a broader query or remove filters.';
+    return 'No matches found. Try a broader query, widen the date range, or remove filters.';
   }
   const more = hasMore ?? shown === limit;
   if (shown > 0 && more) {
