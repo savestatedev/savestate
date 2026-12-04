@@ -185,6 +185,11 @@ export function formatSearchFilterHints(
   return hints;
 }
 
+/** Make an empty effective type filter actionable in interactive output. */
+export function formatSearchExcludedHint(): string {
+  return 'No matches found: all search types are excluded. Remove --exclude filters or choose a non-excluded type with --type.';
+}
+
 function normalizeSearchSummaryFilters(
   filters?: Partial<SearchSummaryFilters>,
 ): SearchSummaryFilters {
@@ -963,7 +968,7 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
     // page-size choice remains visible even when no search work is needed.
     console.log(chalk.dim(`   ${formatSearchPageLabel(offset ?? 0, limit)}`));
     console.log();
-    console.log(chalk.dim('  No matches found: all search types were excluded.'));
+    console.log(chalk.dim(`  ${formatSearchExcludedHint()}`));
     console.log();
     return;
   }

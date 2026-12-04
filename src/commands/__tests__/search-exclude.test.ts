@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatSearchFilterHints, parseSearchExclude, resolveSearchType } from '../search.js';
+import {
+  formatSearchExcludedHint,
+  formatSearchFilterHints,
+  parseSearchExclude,
+  resolveSearchType,
+} from '../search.js';
 
 describe('savestate search --exclude', () => {
   it('defaults to undefined', () => {
@@ -53,6 +58,12 @@ describe('savestate search --exclude', () => {
       'Filter: none',
       'Exclude: memory, conversation, identity, knowledge',
     ]);
+  });
+
+  it('makes an empty effective filter actionable', () => {
+    expect(formatSearchExcludedHint()).toBe(
+      'No matches found: all search types are excluded. Remove --exclude filters or choose a non-excluded type with --type.',
+    );
   });
 
   it('does not render an empty exclusion hint', () => {
