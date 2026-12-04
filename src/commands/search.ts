@@ -1033,7 +1033,10 @@ export async function searchCommand(rawQuery: string, options: SearchOptions): P
         : formatSearchResultsJson([]));
       return;
     }
-    console.log(chalk.dim('  No matches found.'));
+    // Keep filtered catalog misses as actionable as archive-search misses:
+    // callers on an exhausted page should get the same recovery offset.
+    const hint = formatSearchPageHint(0, offset, limit, false, 0);
+    console.log(chalk.dim(`  ${hint ?? 'No matches found.'}`));
     console.log();
     return;
   }
