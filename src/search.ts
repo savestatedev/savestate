@@ -345,6 +345,12 @@ function buildMemoryIdFilter(query: string, snapshot: Snapshot): Set<string> | n
   // unavailable.
   if (!idx.tokens || typeof idx.tokens !== 'object' || Array.isArray(idx.tokens)) return null;
 
+  // The scorer intentionally supports one-character partial terms, while the
+  // index drops tokens shorter than two characters. Falling back here avoids
+  // turning that scoring behavior into a false negative for indexed archives.
+  const queryWords = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (queryWords.some((word) => word.length < 2)) return null;
+
   const queryTokens = tokenize(query);
   if (queryTokens.length === 0) return null;
 
