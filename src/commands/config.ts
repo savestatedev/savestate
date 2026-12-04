@@ -280,6 +280,13 @@ export interface ConfigSetAssignment {
   value: string;
 }
 
+const SENSITIVE_CONFIG_PATH = /(?:api[_-]?key|access[_-]?key|secret(?:[_-]?key)?|token|password|passphrase|private[_-]?key)/i;
+
+/** Keep interactive config confirmations from echoing credentials to the terminal. */
+export function formatConfigSetDisplayValue(path: string, value: string): string {
+  return SENSITIVE_CONFIG_PATH.test(path) ? '[redacted]' : value;
+}
+
 /** Parse config --set without treating blank or malformed pairs as updates. */
 export function parseConfigSet(value: string | undefined): ConfigSetAssignment | undefined {
   if (value === undefined) return undefined;
@@ -366,7 +373,9 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
       return;
     }
 
-    console.log(chalk.green(`  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(assignment.value)}`));
+    console.log(chalk.green(
+      `  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(formatConfigSetDisplayValue(assignment.path, assignment.value))}`,
+    ));
     console.log(chalk.dim(`    ${configPath}`));
     console.log();
     return;
