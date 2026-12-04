@@ -198,6 +198,12 @@ export interface AdaptersSummaryJson {
     previousOffset: number | null;
     hasMore: boolean;
     nextOffset: number | null;
+    /** One actionable navigation step for clients recovering from a stale page. */
+    guidance: {
+      action: 'none' | 'next' | 'previous' | 'retry';
+      offset: number | null;
+      page: number | null;
+    };
   };
 }
 
@@ -220,6 +226,24 @@ export function formatAdaptersSummaryJson(input: {
       ? 0
       : Math.floor((input.total - 1) / limit) * limit
     : null;
+  const nextOffset = hasMore ? offset + shown : null;
+  const previousOffset = offset > 0
+    ? shown === 0 && suggestedOffset !== null
+      ? suggestedOffset
+      : Math.max(0, offset - (limit ?? 1))
+    : null;
+  const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+  const guidance = {
+    action: suggestedOffset !== null
+      ? 'retry' as const
+      : nextOffset !== null
+        ? 'next' as const
+        : previousOffset !== null
+          ? 'previous' as const
+          : 'none' as const,
+    offset: guidanceOffset,
+    page: guidanceOffset === null || limit === null ? null : Math.floor(guidanceOffset / limit) + 1,
+  };
 
   return JSON.stringify(
     {
@@ -236,13 +260,10 @@ export function formatAdaptersSummaryJson(input: {
         emptyReason: shown === 0 ? (offset > 0 ? 'page' : 'collection') : null,
         suggestedOffset,
         hasPrevious: offset > 0,
-        previousOffset: offset > 0
-          ? shown === 0 && suggestedOffset !== null
-            ? suggestedOffset
-            : Math.max(0, offset - (limit ?? 1))
-          : null,
+        previousOffset,
         hasMore,
-        nextOffset: hasMore ? offset + shown : null,
+        nextOffset,
+        guidance,
       },
     } satisfies AdaptersSummaryJson,
     null,

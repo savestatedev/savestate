@@ -58,6 +58,11 @@ describe('savestate adapters --json', () => {
         hasMore: boolean;
         nextOffset: number | null;
         emptyReason: string | null;
+        guidance: {
+          action: string;
+          offset: number | null;
+          page: number | null;
+        };
       };
     };
 
@@ -74,6 +79,7 @@ describe('savestate adapters --json', () => {
       hasMore: true,
       nextOffset: 2,
       emptyReason: null,
+      guidance: { action: 'next', offset: 2, page: 3 },
     });
   });
 
@@ -83,11 +89,18 @@ describe('savestate adapters --json', () => {
       total: 1,
       offset: 2,
       limit: 1,
-    })) as { pagination: { emptyReason: string; suggestedOffset: number } };
+    })) as {
+      pagination: {
+        emptyReason: string;
+        suggestedOffset: number;
+        guidance: { action: string; offset: number; page: number };
+      };
+    };
 
     expect(parsed.pagination).toEqual(expect.objectContaining({
       emptyReason: 'page',
       suggestedOffset: 0,
+      guidance: { action: 'retry', offset: 0, page: 1 },
     }));
   });
 
