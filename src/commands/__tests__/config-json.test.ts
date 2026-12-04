@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatConfigJson } from '../config.js';
+import { formatConfigJson, formatConfigPaginationJson } from '../config.js';
 import type { SaveStateConfig } from '../../types.js';
 
 const config: SaveStateConfig = {
@@ -34,5 +34,28 @@ describe('savestate config --json', () => {
     ) as SaveStateConfig;
     expect(parsed.defaultAdapter).toBe('claude-code');
     expect(parsed.schedule).toBe('6h');
+  });
+
+  it('includes recoverable pagination metadata for a stale page', () => {
+    const parsed = JSON.parse(
+      formatConfigJson(
+        { ...config, adapters: [{ id: 'a', enabled: true }, { id: 'b', enabled: true }] },
+        formatConfigPaginationJson(2, 0, 4, 2),
+      ),
+    ) as { pagination: ReturnType<typeof formatConfigPaginationJson> };
+
+    expect(parsed.pagination).toMatchObject({
+      total: 2,
+      shown: 0,
+      offset: 4,
+      limit: 2,
+      emptyReason: 'page',
+      suggestedOffset: 0,
+      hasPrevious: true,
+      previousOffset: 0,
+      hasMore: false,
+      nextOffset: null,
+      guidance: { action: 'retry', offset: 0, page: 1 },
+    });
   });
 });

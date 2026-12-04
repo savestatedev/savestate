@@ -144,7 +144,32 @@ function validateConfigLimitOptions(options: Pick<ConfigOptions, 'limit' | 'page
   }
 }
 
-export function formatConfigJson(config: SaveStateConfig): string {
+export interface ConfigPaginationJson {
+  total: number;
+  shown: number;
+  offset: number;
+  limit: number | null;
+  page: number;
+  pageSize: number | null;
+  totalPages: number;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  guidance: {
+    action: 'none' | 'next' | 'previous' | 'retry';
+    offset: number | null;
+    page: number | null;
+  };
+}
+
+/** Keep paged config output recoverable for scripts without changing unpaged callers. */
+export function formatConfigJson(
+  config: SaveStateConfig,
+  pagination?: ConfigPaginationJson,
+): string {
   return JSON.stringify(
     {
       version: config.version,
@@ -157,10 +182,58 @@ export function formatConfigJson(config: SaveStateConfig): string {
       ...(config.memory !== undefined ? { memory: config.memory } : {}),
       ...(config.mcp !== undefined ? { mcp: config.mcp } : {}),
       ...(config.integrity !== undefined ? { integrity: config.integrity } : {}),
+      ...(pagination !== undefined ? { pagination } : {}),
     },
     null,
     2,
   );
+}
+
+export function formatConfigPaginationJson(
+  total: number,
+  shown: number,
+  offset: number,
+  limit: number | undefined,
+): ConfigPaginationJson {
+  const pageLimit = limit ?? null;
+  const hasMore = pageLimit !== null && offset + shown < total;
+  const suggestedOffset = shown === 0 && offset > 0 && total > 0 && pageLimit !== null
+    ? Math.floor((total - 1) / pageLimit) * pageLimit
+    : null;
+  const nextOffset = hasMore ? offset + shown : null;
+  const previousOffset = offset > 0
+    ? suggestedOffset ?? Math.max(0, offset - (pageLimit ?? 1))
+    : null;
+  const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+
+  return {
+    total,
+    shown,
+    offset,
+    limit: pageLimit,
+    page: pageLimit === null ? (shown > 0 ? 1 : 0) : Math.floor(offset / pageLimit) + 1,
+    pageSize: pageLimit,
+    totalPages: pageLimit === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageLimit),
+    emptyReason: shown === 0 ? (offset > 0 ? 'page' : 'collection') : null,
+    suggestedOffset,
+    hasPrevious: previousOffset !== null,
+    previousOffset,
+    hasMore,
+    nextOffset,
+    guidance: {
+      action: suggestedOffset !== null
+        ? 'retry'
+        : nextOffset !== null
+          ? 'next'
+          : previousOffset !== null
+            ? 'previous'
+            : 'none',
+      offset: guidanceOffset,
+      page: guidanceOffset === null || pageLimit === null
+        ? null
+        : Math.floor(guidanceOffset / pageLimit) + 1,
+    },
+  };
 }
 
 export interface ConfigMissingJson {
@@ -274,7 +347,12 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
   const adapters = applyConfigFilters(config.adapters, options);
 
   if (options.json) {
-    console.log(formatConfigJson({ ...config, adapters }));
+    const offset = resolveConfigOffset(options) ?? 0;
+    const limit = parseConfigLimit(options.limit ?? options.pageSize);
+    console.log(formatConfigJson(
+      { ...config, adapters },
+      formatConfigPaginationJson(config.adapters.length, adapters.length, offset, limit),
+    ));
     return;
   }
 
