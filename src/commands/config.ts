@@ -343,7 +343,9 @@ export function coerceConfigSetValue(rawValue: string): unknown {
 
   // Keep this deliberately narrower than Number(): values such as "NaN" and
   // "Infinity" should remain strings instead of becoming invalid JSON values.
-  if (/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(rawValue)) {
+  // Exponent notation is part of JSON's number grammar and is useful for
+  // small thresholds such as 1e-3.
+  if (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(rawValue)) {
     const numericValue = Number(rawValue);
     if (Number.isFinite(numericValue)) return numericValue;
   }

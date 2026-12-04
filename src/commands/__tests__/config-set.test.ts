@@ -47,9 +47,12 @@ describe('savestate config --set', () => {
     ['0.9', 0.9],
     ['-12.5', -12.5],
     ['.75', 0.75],
+    ['1e-3', 0.001],
+    ['2E4', 20000],
     ['s3', 's3'],
     ['NaN', 'NaN'],
     ['Infinity', 'Infinity'],
+    ['1e9999', '1e9999'],
   ])('coerces scalar value %s safely', (value, expected) => {
     expect(coerceConfigSetValue(value)).toBe(expected);
   });
