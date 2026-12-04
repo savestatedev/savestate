@@ -10,6 +10,7 @@ interface ConfigOptions {
   set?: string;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
   json?: boolean;
 }
@@ -63,6 +64,40 @@ export function parseConfigOffset(value: string | undefined): number | undefined
   return offset;
 }
 
+/** Parse config --page as a one-based page number. */
+export function parseConfigPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed) || Number(trimmed) < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer page number.`);
+  }
+  return Number(trimmed);
+}
+
+/** Resolve page navigation while keeping config --offset and --page unambiguous. */
+export function resolveConfigOffset(options: Pick<ConfigOptions, 'offset' | 'page' | 'limit' | 'pageSize'>): number | undefined {
+  const offset = parseConfigOffset(options.offset);
+  const page = parseConfigPage(options.page);
+  const limit = parseConfigLimit(options.limit ?? options.pageSize);
+
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --offset with --page; choose one pagination option.');
+  }
+  if (page !== undefined && limit === undefined) {
+    throw new Error('Cannot use --page without --limit or --page-size.');
+  }
+  if (page === undefined || limit === undefined) return offset;
+
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_CONFIG_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${options.page}". The resulting offset must be at most ${MAX_CONFIG_OFFSET}.`,
+    );
+  }
+  return resolvedOffset;
+}
+
 /** Skip the first N configured adapters when --offset is set. */
 export function selectConfigOffsetEntries<T>(adapters: T[], offset?: number): T[] {
   if (offset === undefined) return adapters;
@@ -72,11 +107,11 @@ export function selectConfigOffsetEntries<T>(adapters: T[], offset?: number): T[
 /** Apply config --offset then --limit. */
 export function applyConfigFilters<T>(
   adapters: T[],
-  options: { offset?: string; limit?: string; pageSize?: string },
+  options: { offset?: string; limit?: string; pageSize?: string; page?: string },
 ): T[] {
   validateConfigLimitOptions(options);
   return selectConfigAdapters(
-    selectConfigOffsetEntries(adapters, parseConfigOffset(options.offset)),
+    selectConfigOffsetEntries(adapters, resolveConfigOffset(options)),
     parseConfigLimit(options.limit ?? options.pageSize),
   );
 }
@@ -185,7 +220,7 @@ function setNestedValue(obj: Record<string, unknown>, path: string, rawValue: st
 export async function configCommand(options: ConfigOptions): Promise<void> {
   validateConfigLimitOptions(options);
   parseConfigLimit(options.limit ?? options.pageSize);
-  parseConfigOffset(options.offset);
+  resolveConfigOffset(options);
 
   if (!options.json) {
     console.log();
