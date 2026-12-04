@@ -256,6 +256,25 @@ export function formatConfigMissingJson(): string {
   );
 }
 
+export interface ConfigSetJson {
+  updated: boolean;
+  path: string;
+  version: string;
+}
+
+/** Keep config mutations scriptable without echoing the assigned value. */
+export function formatConfigSetJson(result: ConfigSetJson): string {
+  return JSON.stringify(
+    {
+      updated: result.updated,
+      path: result.path,
+      version: result.version,
+    },
+    null,
+    2,
+  );
+}
+
 export interface ConfigSetAssignment {
   path: string;
   value: string;
@@ -337,6 +356,15 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
   if (assignment) {
     setNestedValue(config as unknown as Record<string, unknown>, assignment.path, assignment.value);
     await saveConfig(config);
+
+    if (options.json) {
+      console.log(formatConfigSetJson({
+        updated: true,
+        path: assignment.path,
+        version: config.version,
+      }));
+      return;
+    }
 
     console.log(chalk.green(`  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(assignment.value)}`));
     console.log(chalk.dim(`    ${configPath}`));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatConfigJson, formatConfigPaginationJson } from '../config.js';
+import { formatConfigJson, formatConfigPaginationJson, formatConfigSetJson } from '../config.js';
 import type { SaveStateConfig } from '../../types.js';
 
 const config: SaveStateConfig = {
@@ -9,6 +9,21 @@ const config: SaveStateConfig = {
 };
 
 describe('savestate config --json', () => {
+  it('prints config updates as a safe JSON summary without echoing the value', () => {
+    const parsed = JSON.parse(formatConfigSetJson({
+      updated: true,
+      path: 'storage.options.apiKey',
+      version: '1',
+    })) as Record<string, unknown>;
+
+    expect(parsed).toEqual({
+      updated: true,
+      path: 'storage.options.apiKey',
+      version: '1',
+    });
+    expect(JSON.stringify(parsed)).not.toContain('secret');
+  });
+
   it('prints config as JSON without the saved API key', () => {
     const parsed = JSON.parse(
       formatConfigJson({
