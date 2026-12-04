@@ -173,7 +173,10 @@ export function formatConfigJson(
   return JSON.stringify(
     {
       version: config.version,
-      storage: config.storage,
+      storage: {
+        ...config.storage,
+        options: redactConfigValue(config.storage.options, 'storage.options'),
+      },
       adapters: config.adapters,
       ...(config.encryption !== undefined ? { encryption: config.encryption } : {}),
       ...(config.defaultAdapter !== undefined ? { defaultAdapter: config.defaultAdapter } : {}),
@@ -285,6 +288,21 @@ const SENSITIVE_CONFIG_PATH = /(?:api[_-]?key|access[_-]?key|secret(?:[_-]?key)?
 /** Keep interactive config confirmations from echoing credentials to the terminal. */
 export function formatConfigSetDisplayValue(path: string, value: string): string {
   return SENSITIVE_CONFIG_PATH.test(path) ? '[redacted]' : value;
+}
+
+/** Redact credential-shaped keys anywhere in a value shown by config output. */
+function redactConfigValue(value: unknown, path: string): unknown {
+  if (SENSITIVE_CONFIG_PATH.test(path)) return '[redacted]';
+  if (Array.isArray(value)) return value.map((entry, index) => redactConfigValue(entry, `${path}[${index}]`));
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [
+        key,
+        redactConfigValue(entry, `${path}.${key}`),
+      ]),
+    );
+  }
+  return value;
 }
 
 /** Parse config --set without treating blank or malformed pairs as updates. */
@@ -402,7 +420,8 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
 
   if (config.storage.options && Object.keys(config.storage.options).length > 0) {
     for (const [key, value] of Object.entries(config.storage.options)) {
-      console.log(`  ${chalk.dim(`  ${key}:`)}       ${value}`);
+      const displayValue = redactConfigValue(value, `storage.options.${key}`);
+      console.log(`  ${chalk.dim(`  ${key}:`)}       ${typeof displayValue === 'string' ? displayValue : JSON.stringify(displayValue)}`);
     }
   }
 

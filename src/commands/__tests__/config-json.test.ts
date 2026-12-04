@@ -28,12 +28,27 @@ describe('savestate config --json', () => {
     const parsed = JSON.parse(
       formatConfigJson({
         ...config,
+        storage: {
+          type: 's3',
+          options: {
+            bucket: 'savestate-backups',
+            accessKeyId: 'access-secret',
+            credentials: { secretAccessKey: 'secret-value' },
+          },
+        },
         apiKey: 'ss_live_SECRET',
         account: { email: 'fixture@savestate.dev', tier: 'pro' },
       } as SaveStateConfig),
     ) as SaveStateConfig & { apiKey?: string; account?: unknown };
     expect(parsed.version).toBe('1');
-    expect(parsed.storage).toEqual({ type: 'local', options: {} });
+    expect(parsed.storage).toEqual({
+      type: 's3',
+      options: {
+        bucket: 'savestate-backups',
+        accessKeyId: '[redacted]',
+        credentials: { secretAccessKey: '[redacted]' },
+      },
+    });
     expect(parsed.adapters).toEqual([{ id: 'claude-code', enabled: true }]);
     expect(parsed.apiKey).toBeUndefined();
     expect(parsed.account).toBeUndefined();
