@@ -341,6 +341,9 @@ export function formatSearchPageHint(
     const continuation = formatSearchContinuation(suggestedOffset ?? Math.max(0, offset - limit), limit);
     return `No matches found at offset ${offset}. Try ${continuation}.`;
   }
+  if (shown === 0) {
+    return 'No matches found. Try a shorter query or remove filters.';
+  }
   const more = hasMore ?? shown === limit;
   if (shown > 0 && more) {
     if (offset >= MAX_SEARCH_OFFSET) {
