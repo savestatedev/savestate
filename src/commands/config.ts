@@ -335,10 +335,25 @@ export function parseConfigSet(value: string | undefined): ConfigSetAssignment |
   return { path, value: parsedValue };
 }
 
+/** Convert config --set scalars to the JSON-like values users expect. */
+export function coerceConfigSetValue(rawValue: string): unknown {
+  if (rawValue === 'true') return true;
+  if (rawValue === 'false') return false;
+  if (rawValue === 'null') return null;
+
+  // Keep this deliberately narrower than Number(): values such as "NaN" and
+  // "Infinity" should remain strings instead of becoming invalid JSON values.
+  if (/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(rawValue)) {
+    const numericValue = Number(rawValue);
+    if (Number.isFinite(numericValue)) return numericValue;
+  }
+
+  return rawValue;
+}
+
 /**
  * Set a deeply nested property on an object using dot-notation path.
  * Auto-creates intermediate objects as needed.
- * Coerces 'true'/'false' to boolean and numeric strings to numbers.
  */
 function setNestedValue(obj: Record<string, unknown>, path: string, rawValue: string): void {
   const keys = path.split('.');
@@ -354,13 +369,7 @@ function setNestedValue(obj: Record<string, unknown>, path: string, rawValue: st
 
   const finalKey = keys[keys.length - 1];
 
-  // Coerce value types
-  let value: unknown = rawValue;
-  if (rawValue === 'true') value = true;
-  else if (rawValue === 'false') value = false;
-  else if (/^\d+$/.test(rawValue)) value = parseInt(rawValue, 10);
-
-  current[finalKey] = value;
+  current[finalKey] = coerceConfigSetValue(rawValue);
 }
 
 export async function configCommand(options: ConfigOptions): Promise<void> {

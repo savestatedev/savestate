@@ -674,7 +674,7 @@
 
     <!-- config -->
     <h2 id="config"><code>savestate config</code></h2>
-    <p>View or edit your SaveState configuration. Human-readable adapter pages report the visible count and next/previous offsets so a page can be continued or recovered.</p>
+    <p>View or edit your SaveState configuration. Human-readable adapter pages report the visible count and next/previous offsets so a page can be continued or recovered. With <code>--set</code>, <code>true</code>, <code>false</code>, <code>null</code>, and finite decimal or integer numbers are stored as JSON scalars; other values remain strings.</p>
     <pre><code><span class="code-prompt">$</span> savestate config [options]</code></pre>
 
     <table>
@@ -708,6 +708,9 @@
 
 <span class="code-comment"># Scriptable config update (value is not echoed)</span>
 <span class="code-prompt">$</span> savestate config --set <span class="code-string">"storage.type=local"</span> --json
+
+<span class="code-comment"># Numeric thresholds are stored as numbers</span>
+<span class="code-prompt">$</span> savestate config --set <span class="code-string">"memory.confidenceThreshold=0.9"</span>
 
 <span class="code-comment"># Scriptable config (API key omitted)</span>
 <span class="code-prompt">$</span> savestate config --json

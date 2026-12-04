@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatConfigSetDisplayValue, parseConfigSet } from '../config.js';
+import { coerceConfigSetValue, formatConfigSetDisplayValue, parseConfigSet } from '../config.js';
 
 describe('savestate config --set', () => {
   it('defaults to undefined', () => {
@@ -38,5 +38,19 @@ describe('savestate config --set', () => {
     expect(formatConfigSetDisplayValue('storage.options.apiKey', 'ss_live_secret')).toBe('[redacted]');
     expect(formatConfigSetDisplayValue('mcp.auth.token', 'bearer-secret')).toBe('[redacted]');
     expect(formatConfigSetDisplayValue('storage.type', 'local')).toBe('local');
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['null', null],
+    ['0.9', 0.9],
+    ['-12.5', -12.5],
+    ['.75', 0.75],
+    ['s3', 's3'],
+    ['NaN', 'NaN'],
+    ['Infinity', 'Infinity'],
+  ])('coerces scalar value %s safely', (value, expected) => {
+    expect(coerceConfigSetValue(value)).toBe(expected);
   });
 });

@@ -768,6 +768,8 @@ savestate config --set storage.type=local --json
 
 `config --set ... --json` returns a small `{updated, path, version}` summary
 so automation can confirm the mutation without leaking a configured secret.
+Values `true`, `false`, `null`, and finite decimal or integer numbers are stored
+as JSON scalars; other values remain strings.
 Interactive confirmations redact values for credential-shaped keys such as
 `apiKey`, `token`, `password`, and `passphrase`.
 
