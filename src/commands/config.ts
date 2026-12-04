@@ -7,7 +7,7 @@ import { isInitialized, loadConfig, saveConfig, localConfigPath } from '../confi
 import type { SaveStateConfig } from '../types.js';
 
 interface ConfigOptions {
-  set?: string;
+  set?: string | string[];
   limit?: string;
   pageSize?: string;
   page?: string;
@@ -261,7 +261,8 @@ export function formatConfigMissingJson(): string {
 
 export interface ConfigSetJson {
   updated: boolean;
-  path: string;
+  path?: string;
+  paths?: string[];
   version: string;
 }
 
@@ -270,7 +271,8 @@ export function formatConfigSetJson(result: ConfigSetJson): string {
   return JSON.stringify(
     {
       updated: result.updated,
-      path: result.path,
+      ...(result.path !== undefined ? { path: result.path } : {}),
+      ...(result.paths !== undefined ? { paths: result.paths } : {}),
       version: result.version,
     },
     null,
@@ -335,10 +337,42 @@ export function parseConfigSet(value: string | undefined): ConfigSetAssignment |
   return { path, value: parsedValue };
 }
 
+/** Parse each repeated config --set assignment before mutating the config. */
+export function parseConfigSets(values: string | string[] | undefined): ConfigSetAssignment[] {
+  const rawValues = values === undefined ? [] : Array.isArray(values) ? values : [values];
+  return rawValues.map((value) => parseConfigSet(value)).filter(
+    (assignment): assignment is ConfigSetAssignment => assignment !== undefined,
+  );
+}
+
+/** Convert config --set scalars to the JSON-like values users expect. */
+export function coerceConfigSetValue(rawValue: string): unknown {
+  if (rawValue === 'true') return true;
+  if (rawValue === 'false') return false;
+  if (rawValue === 'null') return null;
+
+  // Keep this deliberately narrower than Number(): values such as "NaN" and
+  // "Infinity" should remain strings instead of becoming invalid JSON values.
+  // Exponent notation is part of JSON's number grammar and is useful for
+  // small thresholds such as 1e-3.
+  if (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(rawValue)) {
+    const numericValue = Number(rawValue);
+    // Do not silently round large integer settings beyond JavaScript's safe
+    // integer range; keeping them as strings preserves the user's input.
+    if (
+      Number.isFinite(numericValue) &&
+      (!Number.isInteger(numericValue) || Number.isSafeInteger(numericValue))
+    ) {
+      return numericValue;
+    }
+  }
+
+  return rawValue;
+}
+
 /**
  * Set a deeply nested property on an object using dot-notation path.
  * Auto-creates intermediate objects as needed.
- * Coerces 'true'/'false' to boolean and numeric strings to numbers.
  */
 function setNestedValue(obj: Record<string, unknown>, path: string, rawValue: string): void {
   const keys = path.split('.');
@@ -354,13 +388,7 @@ function setNestedValue(obj: Record<string, unknown>, path: string, rawValue: st
 
   const finalKey = keys[keys.length - 1];
 
-  // Coerce value types
-  let value: unknown = rawValue;
-  if (rawValue === 'true') value = true;
-  else if (rawValue === 'false') value = false;
-  else if (/^\d+$/.test(rawValue)) value = parseInt(rawValue, 10);
-
-  current[finalKey] = value;
+  current[finalKey] = coerceConfigSetValue(rawValue);
 }
 
 export async function configCommand(options: ConfigOptions): Promise<void> {
@@ -384,23 +412,29 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
   const config = await loadConfig();
   const configPath = localConfigPath();
 
-  const assignment = parseConfigSet(options.set);
-  if (assignment) {
-    setNestedValue(config as unknown as Record<string, unknown>, assignment.path, assignment.value);
+  const assignments = parseConfigSets(options.set);
+  if (assignments.length > 0) {
+    for (const assignment of assignments) {
+      setNestedValue(config as unknown as Record<string, unknown>, assignment.path, assignment.value);
+    }
     await saveConfig(config);
 
     if (options.json) {
       console.log(formatConfigSetJson({
         updated: true,
-        path: assignment.path,
+        ...(assignments.length === 1
+          ? { path: assignments[0].path }
+          : { paths: assignments.map((assignment) => assignment.path) }),
         version: config.version,
       }));
       return;
     }
 
-    console.log(chalk.green(
-      `  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(formatConfigSetDisplayValue(assignment.path, assignment.value))}`,
-    ));
+    for (const assignment of assignments) {
+      console.log(chalk.green(
+        `  ✓ Set ${chalk.bold(assignment.path)} = ${chalk.bold(formatConfigSetDisplayValue(assignment.path, assignment.value))}`,
+      ));
+    }
     console.log(chalk.dim(`    ${configPath}`));
     console.log();
     return;
