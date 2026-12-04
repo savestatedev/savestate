@@ -4,7 +4,9 @@ import {
   formatAdaptersSummaryJson,
   isAdaptersJsonMode,
   parseAdaptersPlatform,
+  parseAdaptersPage,
   resolveAdaptersLimit,
+  resolveAdaptersOffset,
   selectAdaptersPlatform,
   type AdapterListEntry,
 } from '../adapters.js';
@@ -125,6 +127,18 @@ describe('savestate adapters --json', () => {
     expect(() => resolveAdaptersLimit('2', '3')).toThrow(
       'Cannot use --limit and --page-size together; choose one page-size option.',
     );
+  });
+
+  it('resolves one-based pages and rejects ambiguous or unbounded page input', () => {
+    expect(parseAdaptersPage(' 3 ')).toBe(3);
+    expect(resolveAdaptersOffset(undefined, '3', 2)).toBe(4);
+    expect(() => resolveAdaptersOffset('2', '3', 2)).toThrow(
+      'Cannot combine --page with --offset',
+    );
+    expect(() => resolveAdaptersOffset(undefined, '2', undefined)).toThrow(
+      'requires --limit or --page-size',
+    );
+    expect(() => parseAdaptersPage('0')).toThrow('positive integer page number');
   });
 
   it('rejects platform filters containing separators', () => {

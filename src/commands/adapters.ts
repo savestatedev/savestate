@@ -20,6 +20,7 @@ interface AdaptersOptions {
   jsonSummary?: boolean;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
   platform?: string;
 }
@@ -100,6 +101,43 @@ export function parseAdaptersOffset(value: string | undefined): number | undefin
   return offset;
 }
 
+/** Parse adapters --page as a one-based page number. */
+export function parseAdaptersPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized) || Number(normalized) < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer page number.`);
+  }
+  return Number(normalized);
+}
+
+/** Resolve page-oriented input without allowing ambiguous offset navigation. */
+export function resolveAdaptersOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseAdaptersOffset(offsetValue);
+  const page = parseAdaptersPage(pageValue);
+
+  if (page === undefined) return offset;
+  if (offsetValue !== undefined) {
+    throw new Error('Cannot combine --page with --offset; choose one pagination mode.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_ADAPTERS_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_ADAPTERS_OFFSET}.`,
+    );
+  }
+  return resolvedOffset;
+}
+
 /** Skip the first N adapters when --offset is set. */
 export function selectAdaptersOffset<T>(adapters: T[], offset?: number): T[] {
   if (offset === undefined) return adapters;
@@ -121,14 +159,15 @@ export function selectAdaptersPlatform(
 /** Apply adapters --offset then --limit. */
 export function applyAdaptersFilters(
   adapters: AdapterListEntry[],
-  options: { offset?: string; limit?: string; pageSize?: string; platform?: string },
+  options: { offset?: string; limit?: string; pageSize?: string; page?: string; platform?: string },
 ): AdapterListEntry[] {
+  const limit = resolveAdaptersLimit(options.limit, options.pageSize);
   return selectAdapters(
     selectAdaptersOffset(
       selectAdaptersPlatform(adapters, parseAdaptersPlatform(options.platform)),
-      parseAdaptersOffset(options.offset),
+      resolveAdaptersOffset(options.offset, options.page, limit),
     ),
-    resolveAdaptersLimit(options.limit, options.pageSize),
+    limit,
   );
 }
 
@@ -315,8 +354,8 @@ export async function adaptersCommand(options: AdaptersOptions = {}): Promise<vo
   try {
     const allAdapterInfos = await getAdapterInfo();
     const platform = parseAdaptersPlatform(options.platform);
-    const offset = parseAdaptersOffset(options.offset);
     const limit = resolveAdaptersLimit(options.limit, options.pageSize);
+    const offset = resolveAdaptersOffset(options.offset, options.page, limit);
     const filteredAdapterInfos = selectAdaptersPlatform(allAdapterInfos, platform);
     const adapterInfos = selectAdapters(
       selectAdaptersOffset(filteredAdapterInfos, offset),
