@@ -106,7 +106,10 @@ export interface SearchSummaryJson {
 function suggestedSearchOffset(offset: number, limit: number, total: number | null): number | null {
   if (offset <= 0) return null;
   const previousOffset = Math.max(0, offset - limit);
-  if (total === null || total <= 0) return previousOffset;
+  // An empty known collection has no useful intermediate page. Send callers
+  // straight to the first page instead of making them walk back pointlessly.
+  if (total === 0) return 0;
+  if (total === null || total < 0) return previousOffset;
 
   // When the total is known, skip directly to the last reachable page rather
   // than making callers walk back through several empty pages.
@@ -402,6 +405,7 @@ export function formatSearchMissingSummaryJson(
   filters?: Partial<SearchSummaryFilters>,
 ): string {
   const normalizedSnapshot = snapshot.trim();
+  const suggestedOffset = suggestedSearchOffset(offset, limit, 0);
   return JSON.stringify(
     {
       found: false,
@@ -430,7 +434,7 @@ export function formatSearchMissingSummaryJson(
         lastPageOffset: null,
         shown: 0,
         emptyReason: offset > 0 ? 'page' : 'collection',
-        suggestedOffset: offset > 0 ? Math.max(0, offset - limit) : null,
+        suggestedOffset,
         hasMore: false,
         isLastPage: true,
         nextOffset: null,
@@ -438,11 +442,11 @@ export function formatSearchMissingSummaryJson(
         hasPrevious: offset > 0,
         previousOffset: offset > 0 ? Math.max(0, offset - limit) : null,
         previousPage: offset > 0 ? Math.floor(Math.max(0, offset - limit) / limit) + 1 : null,
-        guidance: offset > 0
+        guidance: suggestedOffset !== null
           ? {
             action: 'retry',
-            offset: Math.max(0, offset - limit),
-            page: pageNumberForOffset(Math.max(0, offset - limit), limit),
+            offset: suggestedOffset,
+            page: pageNumberForOffset(suggestedOffset, limit),
           }
           : { action: 'none', offset: null, page: null },
       },

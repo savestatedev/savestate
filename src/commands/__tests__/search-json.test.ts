@@ -238,6 +238,24 @@ describe('savestate search --json', () => {
     });
   });
 
+  it('suggests the first page for an empty known collection', () => {
+    const parsed = JSON.parse(
+      formatSearchResultsSummaryJson({
+        query: 'cocktail recommendations',
+        results: [],
+        offset: 100,
+        limit: 20,
+        total: 0,
+      }),
+    ) as { pagination: Record<string, unknown> };
+
+    expect(parsed.pagination).toMatchObject({
+      emptyReason: 'page',
+      suggestedOffset: 0,
+      guidance: { action: 'retry', offset: 0, page: 1 },
+    });
+  });
+
   it('does not advertise a repeating continuation when a page reaches the boundary', () => {
     const parsed = JSON.parse(
       formatSearchResultsSummaryJson({
@@ -614,7 +632,7 @@ describe('savestate search --json', () => {
       maxOffset: 1000,
       shown: 0,
       emptyReason: 'page',
-      suggestedOffset: 3,
+      suggestedOffset: 0,
       hasMore: false,
       isLastPage: true,
       nextOffset: null,
@@ -622,6 +640,7 @@ describe('savestate search --json', () => {
       hasPrevious: true,
       previousOffset: 3,
       previousPage: 2,
+      guidance: { action: 'retry', offset: 0, page: 1 },
     });
   });
 
