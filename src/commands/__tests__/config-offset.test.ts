@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyConfigFilters,
+  formatConfigPageSummary,
   parseConfigPage,
   parseConfigOffset,
   resolveConfigOffset,
@@ -79,5 +80,14 @@ describe('savestate config --offset', () => {
         { offset: '1', limit: '1' },
       ).map((adapter) => adapter.id),
     ).toEqual(['chatgpt']);
+  });
+
+  it('summarizes the visible page with navigation hints', () => {
+    expect(formatConfigPageSummary(5, 2, 2, 2, 2)).toBe(
+      '(showing 2 of 5 configured adapters; page 2, offset 2, limit 2; previous offset 0, next offset 4)',
+    );
+    expect(formatConfigPageSummary(2, 0, 4, 2)).toBe(
+      '(showing 0 of 2 configured adapters; offset 4, limit 2; previous offset 2)',
+    );
   });
 });

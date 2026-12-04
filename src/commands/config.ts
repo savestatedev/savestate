@@ -104,6 +104,28 @@ export function selectConfigOffsetEntries<T>(adapters: T[], offset?: number): T[
   return adapters.slice(offset);
 }
 
+/** Describe a narrowed config adapter page so interactive users can navigate it. */
+export function formatConfigPageSummary(
+  total: number,
+  shown: number,
+  offset = 0,
+  limit?: number,
+  page?: number,
+): string {
+  const pageOptions = [
+    `${page !== undefined ? `page ${page}, ` : ''}offset ${offset}${limit !== undefined ? `, limit ${limit}` : ''}`,
+  ];
+  const navigation: string[] = [];
+  if (offset > 0) {
+    navigation.push(`previous offset ${Math.max(0, offset - (limit ?? (shown || 1)))}`);
+  }
+  if (limit !== undefined && offset + shown < total) {
+    navigation.push(`next offset ${offset + shown}`);
+  }
+  if (navigation.length > 0) pageOptions.push(navigation.join(', '));
+  return `(showing ${shown} of ${total} configured adapters; ${pageOptions.join('; ')})`;
+}
+
 /** Apply config --offset then --limit. */
 export function applyConfigFilters<T>(
   adapters: T[],
@@ -282,8 +304,22 @@ export async function configCommand(options: ConfigOptions): Promise<void> {
     }
   }
 
+  const hasPagination =
+    options.limit !== undefined ||
+    options.pageSize !== undefined ||
+    options.page !== undefined ||
+    options.offset !== undefined;
+  if (adapters.length > 0 || hasPagination) {
+    const offset = resolveConfigOffset(options) ?? 0;
+    const limit = parseConfigLimit(options.limit ?? options.pageSize);
+    const page = parseConfigPage(options.page);
+    const summary = hasPagination
+      ? ` ${chalk.dim(formatConfigPageSummary(config.adapters.length, adapters.length, offset, limit, page))}`
+      : '';
+    console.log(`  ${chalk.dim('Adapters:')}${summary}`);
+  }
+
   if (adapters.length > 0) {
-    console.log(`  ${chalk.dim('Adapters:')}`);
     for (const adapter of adapters) {
       const status = adapter.enabled ? chalk.green('enabled') : chalk.red('disabled');
       console.log(`    • ${adapter.id} (${status})`);
