@@ -89,6 +89,12 @@ describe('savestate search --offset', () => {
     );
   });
 
+  it('returns directly to the first page when the known collection is empty', () => {
+    expect(formatSearchPageHint(0, 100, 20, false, 0)).toBe(
+      'No matches found at offset 100. Try --offset 0 --limit 20 (or --page 1 --page-size 20).',
+    );
+  });
+
   it('caps the next-page hint at the maximum offset', () => {
     expect(formatSearchPageHint(20, 995, 20)).toBe(
       'More matches may be available; try --offset 1000 --limit 20 (or --page 51 --page-size 20) (maximum).',

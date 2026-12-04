@@ -8,6 +8,10 @@ describe('savestate search query', () => {
     expect(parseSearchQuery(' cocktail recommendations ')).toBe('cocktail recommendations');
   });
 
+  it('normalizes repeated whitespace for consistent search metadata', () => {
+    expect(parseSearchQuery(' preferred\t  editor\n ')).toBe('preferred editor');
+  });
+
   it.each(['', ' '])('rejects invalid value %s', (value) => {
     expect(() => parseSearchQuery(value)).toThrow(
       `Invalid search query "${value}". Expected a non-empty query.`,

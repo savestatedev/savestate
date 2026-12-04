@@ -213,6 +213,16 @@ describe('searchSnapshots', () => {
     expect(results[0].context).toContain('cache test');
   });
 
+  it('keeps short partial terms searchable with an index', async () => {
+    const snap = buildSnapshot([{ id: 'm1', content: 'a personal note' }]);
+    await createSnapshot(new FakeAdapter(snap), storage, PASSPHRASE);
+
+    const results = await searchSnapshots('a cocktail', config, { passphrase: PASSPHRASE });
+
+    expect(results).toHaveLength(1);
+    expect(results[0].content).toBe('a personal note');
+  });
+
   it('returns empty result when no snapshots indexed', async () => {
     await saveIndex({ snapshots: [] });
     const results = await searchSnapshots('anything', config, { passphrase: PASSPHRASE });
