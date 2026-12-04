@@ -73,7 +73,7 @@ describe('savestate search --offset', () => {
 
   it('suggests broadening a search with no first-page matches', () => {
     expect(formatSearchPageHint(0, 0, 20, false, 0)).toBe(
-      'No matches found. Try a shorter query or remove filters.',
+      'No matches found. Try a broader query or remove filters.',
     );
   });
 
