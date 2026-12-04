@@ -24,6 +24,16 @@ describe('savestate config --set', () => {
     },
   );
 
+  it.each(['__proto__.polluted=true', 'constructor.prototype.polluted=true', 'storage.prototype.value=1'])(
+    'rejects prototype-pollution path %s',
+    (value) => {
+      const path = value.slice(0, value.indexOf('='));
+      expect(() => parseConfigSet(value)).toThrow(
+        `Invalid --set path "${path}". Path cannot contain reserved object keys.`,
+      );
+    },
+  );
+
   it('redacts credential values in interactive confirmations', () => {
     expect(formatConfigSetDisplayValue('storage.options.apiKey', 'ss_live_secret')).toBe('[redacted]');
     expect(formatConfigSetDisplayValue('mcp.auth.token', 'bearer-secret')).toBe('[redacted]');

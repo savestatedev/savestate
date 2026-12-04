@@ -284,6 +284,7 @@ export interface ConfigSetAssignment {
 }
 
 const SENSITIVE_CONFIG_PATH = /(?:api[_-]?key|access[_-]?key|secret(?:[_-]?key)?|token|password|passphrase|private[_-]?key)/i;
+const UNSAFE_CONFIG_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** Keep interactive config confirmations from echoing credentials to the terminal. */
 export function formatConfigSetDisplayValue(path: string, value: string): string {
@@ -322,6 +323,12 @@ export function parseConfigSet(value: string | undefined): ConfigSetAssignment |
   if (path.length === 0 || parsedValue.length === 0) {
     throw new Error(
       `Invalid --set value "${value}". Expected a non-empty key=value pair.`,
+    );
+  }
+
+  if (path.split('.').some((segment) => UNSAFE_CONFIG_PATH_SEGMENTS.has(segment))) {
+    throw new Error(
+      `Invalid --set path "${path}". Path cannot contain reserved object keys.`,
     );
   }
 
