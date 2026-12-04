@@ -67,8 +67,15 @@ describe('savestate adapters --limit', () => {
     );
   });
 
+  it('includes the requested page number in the interactive summary', () => {
+    expect(formatAdaptersPageSummary(6, 2, 2, 2, 2)).toBe(
+      '(showing 2 of 6 after filters; page 2, offset 2, limit 2; previous offset 0, next offset 4)',
+    );
+  });
+
   it('shows result context for a platform-only filter', () => {
     expect(shouldShowAdaptersPageSummary({ platform: 'claude-code' })).toBe(true);
+    expect(shouldShowAdaptersPageSummary({ page: '2' })).toBe(true);
     expect(shouldShowAdaptersPageSummary({})).toBe(false);
   });
 });

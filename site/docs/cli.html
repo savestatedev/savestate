@@ -709,7 +709,7 @@
 
     <!-- adapters -->
     <h2 id="adapters"><code>savestate adapters</code></h2>
-    <p>List all available platform adapters and their detection status. When <code>--platform</code>, <code>--limit</code>, or <code>--offset</code> is used, the human-readable output includes the visible count and page settings so filters and stale offsets are easy to correct.</p>
+    <p>List all available platform adapters and their detection status. When <code>--platform</code>, <code>--limit</code>, <code>--page</code>, or <code>--offset</code> is used, the human-readable output includes the visible count and page settings so filters and stale offsets are easy to correct.</p>
     <pre><code><span class="code-prompt">$</span> savestate adapters [options]</code></pre>
 
     <table>
@@ -718,9 +718,10 @@
       </thead>
       <tbody>
         <tr><td><code>--json</code></td><td>Output adapter records as a JSON array. When SaveState is not initialized, emits a missing summary (found, total; omits extra fields). Useful for scripting.</td></tr>
-        <tr><td><code>--json-summary, --summary</code></td><td>Output an object with <code>found</code>, <code>entries</code>, and pagination metadata including <code>emptyReason</code>, <code>suggestedOffset</code>, and next/previous offsets. <code>--summary</code> is the short alias. When SaveState is not initialized, emits the same empty summary shape. Useful for paginated scripts.</td></tr>
+        <tr><td><code>--json-summary, --summary</code></td><td>Output an object with <code>found</code>, <code>entries</code>, and pagination metadata including <code>emptyReason</code>, <code>suggestedOffset</code>, next/previous offsets, and a machine-readable <code>guidance</code> step (<code>next</code>, <code>previous</code>, or <code>retry</code>). <code>--summary</code> is the short alias. When SaveState is not initialized, emits the same empty summary shape. Useful for paginated scripts.</td></tr>
         <tr><td><code>--platform &lt;id&gt;</code></td><td>Show only adapters reported by the specified platform. Matching is case-insensitive and ignores surrounding whitespace. Must be one non-empty platform ID with no spaces or commas. Combines with <code>--offset</code> and <code>--limit</code>.</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Maximum number of adapters to show. <code>--page-size</code> is a readable alias for <code>--limit</code>. Must be a positive integer up to 1000; surrounding whitespace is ignored.</td></tr>
+        <tr><td><code>--page &lt;n&gt;</code></td><td>Show a 1-based adapter page. Requires <code>--limit</code> or <code>--page-size</code>, and cannot be combined with <code>--offset</code>.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N adapters. Must be a non-negative integer up to 1000; surrounding whitespace is ignored. Applied before <code>--limit</code>.</td></tr>
       </tbody>
     </table>
@@ -745,6 +746,9 @@
 
 <span class="code-comment"># Page the adapter list</span>
 <span class="code-prompt">$</span> savestate adapters --offset 10 --limit 5
+
+<span class="code-comment"># Use a 1-based page instead of an offset</span>
+<span class="code-prompt">$</span> savestate adapters --page 3 --page-size 5
 
 <span class="code-comment"># Scriptable JSON records</span>
 <span class="code-prompt">$</span> savestate adapters --json

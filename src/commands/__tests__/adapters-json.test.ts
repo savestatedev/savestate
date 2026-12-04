@@ -4,7 +4,9 @@ import {
   formatAdaptersSummaryJson,
   isAdaptersJsonMode,
   parseAdaptersPlatform,
+  parseAdaptersPage,
   resolveAdaptersLimit,
+  resolveAdaptersOffset,
   selectAdaptersPlatform,
   type AdapterListEntry,
 } from '../adapters.js';
@@ -58,6 +60,11 @@ describe('savestate adapters --json', () => {
         hasMore: boolean;
         nextOffset: number | null;
         emptyReason: string | null;
+        guidance: {
+          action: string;
+          offset: number | null;
+          page: number | null;
+        };
       };
     };
 
@@ -74,6 +81,7 @@ describe('savestate adapters --json', () => {
       hasMore: true,
       nextOffset: 2,
       emptyReason: null,
+      guidance: { action: 'next', offset: 2, page: 3 },
     });
   });
 
@@ -83,11 +91,18 @@ describe('savestate adapters --json', () => {
       total: 1,
       offset: 2,
       limit: 1,
-    })) as { pagination: { emptyReason: string; suggestedOffset: number } };
+    })) as {
+      pagination: {
+        emptyReason: string;
+        suggestedOffset: number;
+        guidance: { action: string; offset: number; page: number };
+      };
+    };
 
     expect(parsed.pagination).toEqual(expect.objectContaining({
       emptyReason: 'page',
       suggestedOffset: 0,
+      guidance: { action: 'retry', offset: 0, page: 1 },
     }));
   });
 
@@ -112,6 +127,18 @@ describe('savestate adapters --json', () => {
     expect(() => resolveAdaptersLimit('2', '3')).toThrow(
       'Cannot use --limit and --page-size together; choose one page-size option.',
     );
+  });
+
+  it('resolves one-based pages and rejects ambiguous or unbounded page input', () => {
+    expect(parseAdaptersPage(' 3 ')).toBe(3);
+    expect(resolveAdaptersOffset(undefined, '3', 2)).toBe(4);
+    expect(() => resolveAdaptersOffset('2', '3', 2)).toThrow(
+      'Cannot combine --page with --offset',
+    );
+    expect(() => resolveAdaptersOffset(undefined, '2', undefined)).toThrow(
+      'requires --limit or --page-size',
+    );
+    expect(() => parseAdaptersPage('0')).toThrow('positive integer page number');
   });
 
   it('rejects platform filters containing separators', () => {
