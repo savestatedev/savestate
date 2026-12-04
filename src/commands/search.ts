@@ -831,7 +831,7 @@ export function parseSearchQuery(value: string | undefined): string {
     );
   }
 
-  const query = value.trim();
+  const query = normalizeSearchQuery(value);
   if (query.length === 0) {
     throw new Error(
       `Invalid search query "${value}". Expected a non-empty query.`,
