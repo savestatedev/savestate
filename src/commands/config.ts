@@ -347,7 +347,14 @@ export function coerceConfigSetValue(rawValue: string): unknown {
   // small thresholds such as 1e-3.
   if (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(rawValue)) {
     const numericValue = Number(rawValue);
-    if (Number.isFinite(numericValue)) return numericValue;
+    // Do not silently round large integer settings beyond JavaScript's safe
+    // integer range; keeping them as strings preserves the user's input.
+    if (
+      Number.isFinite(numericValue) &&
+      (!Number.isInteger(numericValue) || Number.isSafeInteger(numericValue))
+    ) {
+      return numericValue;
+    }
   }
 
   return rawValue;
