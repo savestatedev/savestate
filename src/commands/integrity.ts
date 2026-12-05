@@ -269,20 +269,42 @@ export function formatIntegrityIncidentPaginationHint(
   total: number,
   offset = 0,
   limit?: number,
+  navigation: 'offset' | 'page' = 'offset',
 ): string {
   if (offset === 0 && limit === undefined && shown === total) return '';
 
-  const page = limit === undefined ? `offset ${offset}` : `offset ${offset}, limit ${limit}`;
+  const pageNumber = limit === undefined ? undefined : Math.floor(offset / limit) + 1;
+  const page = limit === undefined
+    ? `offset ${offset}`
+    : navigation === 'page'
+      ? `page ${pageNumber}, page-size ${limit}`
+      : `offset ${offset}, limit ${limit}`;
   const hints = [`Showing ${shown} of ${total} incidents (${page})`];
 
   if (limit !== undefined && offset + shown < total) {
-    hints.push(`next offset ${offset + shown}`);
+    if (navigation === 'page') {
+      const nextPage = pageNumber! + 1;
+      hints.push(`next page ${nextPage} (use --page ${nextPage} --page-size ${limit})`);
+    } else {
+      hints.push(`next offset ${offset + shown}`);
+    }
   }
   if (limit !== undefined && offset > 0) {
-    hints.push(`previous offset ${Math.max(0, offset - limit)}`);
+    if (navigation === 'page') {
+      const previousPage = Math.max(1, pageNumber! - 1);
+      hints.push(`previous page ${previousPage} (use --page ${previousPage} --page-size ${limit})`);
+    } else {
+      hints.push(`previous offset ${Math.max(0, offset - limit)}`);
+    }
   }
   if (limit !== undefined && shown === 0 && total > 0) {
-    hints.push(`try offset ${Math.floor((total - 1) / limit) * limit}`);
+    const suggestedOffset = Math.floor((total - 1) / limit) * limit;
+    if (navigation === 'page') {
+      const suggestedPage = Math.floor(suggestedOffset / limit) + 1;
+      hints.push(`try page ${suggestedPage} (use --page ${suggestedPage} --page-size ${limit})`);
+    } else {
+      hints.push(`try offset ${suggestedOffset}`);
+    }
   }
 
   return `${hints.join('; ')}.`;
@@ -1563,6 +1585,7 @@ async function incidentsCommand(options: IntegrityOptions): Promise<void> {
     allIncidents.length,
     offset,
     displayPageLimit,
+    options.page === undefined ? 'offset' : 'page',
   );
 
   if (incidents.length === 0) {
