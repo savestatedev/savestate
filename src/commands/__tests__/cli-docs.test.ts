@@ -2478,8 +2478,11 @@ describe('CLI docs', () => {
     expect(contextSection).toContain('Must be a positive integer up to 1000');
     expect(contextSection).toContain('or validation errors and warnings');
     expect(contextSection).toContain('savestate context validate --file brief.json --limit 5');
+    expect(contextSection).toContain('savestate context validate --file brief.json --page 2 --page-size 5');
     expect(validateBlock).toContain(".option('--limit <n>'");
+    expect(validateBlock).toContain(".option('--page <n>'");
     expect(context).toContain('export function parseContextValidateLimit');
+    expect(context).toContain('export function parseContextValidatePage');
   });
 
   it('documents context validate --offset as a bounded non-negative integer', () => {
