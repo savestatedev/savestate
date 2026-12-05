@@ -14,7 +14,6 @@ interface EvalOptions {
   suite?: string;
   limit?: string;
   pageSize?: string;
-  page?: string;
   offset?: string;
   verbose?: boolean;
 }
@@ -329,10 +328,10 @@ async function showReport(options: EvalOptions): Promise<void> {
 export function createEvalPagination(
   total: number,
   shown: number,
-  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize' | 'page'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
 ): EvalPagination {
+  const offset = parseEvalReportOffset(options.offset) ?? 0;
   const limit = resolveEvalReportPageSize(options.limit, options.pageSize) ?? null;
-  const offset = resolveEvalOffset(options.offset, options.page, limit, parseEvalReportOffset) ?? 0;
   const emptyReason = total === 0 ? 'collection' : shown === 0 ? 'page' : null;
   const hasMore = limit !== null && offset + shown < total;
   const hasPrevious = limit !== null && offset > 0;
@@ -357,11 +356,11 @@ export function createEvalPagination(
 }
 
 function createOptionalEvalPagination(
-  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize' | 'page'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
   total: number,
   shown: number,
 ): EvalPagination | undefined {
-  return options.offset !== undefined || options.limit !== undefined || options.pageSize !== undefined || options.page !== undefined
+  return options.offset !== undefined || options.limit !== undefined || options.pageSize !== undefined
     ? createEvalPagination(total, shown, options)
     : undefined;
 }
@@ -369,10 +368,10 @@ function createOptionalEvalPagination(
 export function createEvalQualityPagination(
   total: number,
   shown: number,
-  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize' | 'page'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
 ): EvalPagination {
+  const offset = parseEvalQualityOffset(options.offset) ?? 0;
   const limit = resolveEvalQualityPageSize(options.limit, options.pageSize) ?? null;
-  const offset = resolveEvalOffset(options.offset, options.page, limit, parseEvalQualityOffset) ?? 0;
   const hasMore = limit !== null && offset + shown < total;
   const hasPrevious = limit !== null && offset > 0;
 
@@ -393,11 +392,11 @@ export function createEvalQualityPagination(
 }
 
 function createOptionalEvalQualityPagination(
-  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize' | 'page'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
   total: number,
   shown: number,
 ): EvalPagination | undefined {
-  if (options.offset === undefined && options.limit === undefined && options.pageSize === undefined && options.page === undefined) return undefined;
+  if (options.offset === undefined && options.limit === undefined && options.pageSize === undefined) return undefined;
   return createEvalQualityPagination(total, shown, options);
 }
 
@@ -624,44 +623,6 @@ export function parseEvalReportOffset(value: string | undefined): number | undef
   return offset;
 }
 
-const MAX_EVAL_PAGE = 1000;
-
-/** Parse eval --page as a bounded one-based page number. */
-export function parseEvalPage(value: string | undefined): number | undefined {
-  if (value === undefined) return undefined;
-
-  const normalized = value.trim();
-  const page = Number(normalized);
-  if (!/^\d+$/.test(normalized) || !Number.isInteger(page) || page < 1 || page > MAX_EVAL_PAGE) {
-    throw new Error(
-      `Invalid --page value "${value}". Expected a positive integer up to ${MAX_EVAL_PAGE}.`,
-    );
-  }
-  return page;
-}
-
-/** Resolve one-based eval pages to the existing bounded offset contract. */
-function resolveEvalOffset(
-  offsetValue: string | undefined,
-  pageValue: string | undefined,
-  limit: number | null,
-  parseOffset: (value: string | undefined) => number | undefined,
-): number | undefined {
-  if (offsetValue !== undefined && pageValue !== undefined) {
-    throw new Error('Cannot use --page and --offset together; choose one navigation option.');
-  }
-  if (pageValue === undefined) return parseOffset(offsetValue);
-  const page = parseEvalPage(pageValue)!;
-  if (limit === null) {
-    throw new Error('Cannot use --page without --limit or --page-size.');
-  }
-  const resolvedOffset = (page - 1) * limit;
-  if (resolvedOffset > MAX_EVAL_REPORT_OFFSET) {
-    throw new Error(`Invalid --page value "${pageValue}". The page resolves beyond offset ${MAX_EVAL_REPORT_OFFSET}.`);
-  }
-  return resolvedOffset;
-}
-
 /** Skip the first N report suites when --offset is set. */
 export function selectEvalReportOffsetEntries<T>(suites: T[], offset?: number): T[] {
   if (offset === undefined) return suites;
@@ -671,12 +632,11 @@ export function selectEvalReportOffsetEntries<T>(suites: T[], offset?: number): 
 /** Apply eval report --offset then --limit. */
 export function applyEvalReportFilters<T>(
   suites: T[],
-  options: { offset?: string; limit?: string; pageSize?: string; page?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
-  const limit = resolveEvalReportPageSize(options.limit, options.pageSize) ?? null;
   return selectEvalReportSuites(
-    selectEvalReportOffsetEntries(suites, resolveEvalOffset(options.offset, options.page, limit, parseEvalReportOffset)),
-    limit,
+    selectEvalReportOffsetEntries(suites, parseEvalReportOffset(options.offset)),
+    resolveEvalReportPageSize(options.limit, options.pageSize),
   );
 }
 
@@ -755,12 +715,11 @@ export function selectEvalQualityOffsetEntries<T>(suites: T[], offset?: number):
 /** Apply eval quality --offset then --limit. */
 export function applyEvalQualityFilters<T>(
   suites: T[],
-  options: { offset?: string; limit?: string; pageSize?: string; page?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
-  const limit = resolveEvalQualityPageSize(options.limit, options.pageSize) ?? null;
   return selectEvalQualitySuites(
-    selectEvalQualityOffsetEntries(suites, resolveEvalOffset(options.offset, options.page, limit, parseEvalQualityOffset)),
-    limit,
+    selectEvalQualityOffsetEntries(suites, parseEvalQualityOffset(options.offset)),
+    resolveEvalQualityPageSize(options.limit, options.pageSize),
   );
 }
 
@@ -860,16 +819,15 @@ function createMockRetrievalFn(): (query: string) => Promise<string[]> {
 function showUsage(): void {
   console.log(chalk.bold('Memory Quality Evaluation commands:'));
   console.log();
-  console.log('  savestate eval quality [--threshold <0..1>] [--suite <name>] [--limit <n>] [--page-size <n>] [--page <n>] [--offset <n>] [--verbose] [--json]');
-  console.log('  savestate eval report [--limit <n>] [--page-size <n>] [--page <n>] [--offset <n>] [--verbose] [--json]');
+  console.log('  savestate eval quality [--threshold <0..1>] [--suite <name>] [--limit <n>] [--page-size <n>] [--offset <n>] [--verbose] [--json]');
+  console.log('  savestate eval report [--limit <n>] [--page-size <n>] [--offset <n>] [--verbose] [--json]');
   console.log();
   console.log('Options:');
   console.log('  --threshold   Confidence threshold for pass/fail (default: 0.7)');
   console.log('  --suite       Run only a specific benchmark suite');
   console.log('  --limit       Maximum number of benchmark suites to run on quality or show on report');
   console.log('  --page-size   Readable alias for --limit (use one page-size option at a time)');
-  console.log('  --page        Show a 1-based page (requires --limit or --page-size; use instead of --offset)');
-  console.log('  --offset      Skip the first N benchmark suites on quality or report (use instead of --page)');
+  console.log('  --offset      Skip the first N benchmark suites on quality or report');
   console.log('  --verbose     Show detailed test results');
   console.log('  --json        Output as JSON');
   console.log();
