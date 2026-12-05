@@ -112,6 +112,21 @@ describe('savestate eval --json', () => {
     });
   });
 
+  it('builds pagination metadata from the page-size alias', () => {
+    expect(createEvalPagination(3, 1, { offset: '1', pageSize: '1' })).toEqual({
+      offset: 1,
+      limit: 1,
+      total: 3,
+      shown: 1,
+      emptyReason: null,
+      suggestedOffset: null,
+      hasMore: true,
+      nextOffset: 2,
+      hasPrevious: true,
+      previousOffset: 0,
+    });
+  });
+
   it('formats human-readable next and previous page hints', () => {
     expect(formatEvalReportPageSummary({
       offset: 1,

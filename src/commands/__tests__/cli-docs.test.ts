@@ -1675,6 +1675,7 @@ describe('CLI docs', () => {
     expect(evalSection).toContain('run on <code>quality</code> or show on <code>report</code>');
     expect(evalSection).toContain('savestate eval report --limit 5');
     expect(evalBlock).toContain(".option('--limit <n>'");
+    expect(evalBlock).toContain(".option('--page-size <n>'");
     expect(evalSource).toContain('export function parseEvalReportLimit');
   });
 

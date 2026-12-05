@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseEvalQualityLimit, selectEvalQualitySuites } from '../eval.js';
+import {
+  parseEvalQualityLimit,
+  resolveEvalQualityPageSize,
+  selectEvalQualitySuites,
+} from '../eval.js';
 
 describe('savestate eval quality --limit', () => {
   it('defaults to undefined', () => {
@@ -30,6 +34,10 @@ describe('savestate eval quality --limit', () => {
         2,
       ).map((suite) => suite.name),
     ).toEqual(['recall', 'precision']);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveEvalQualityPageSize(undefined, '2')).toBe(2);
   });
 
   it('returns all suites when --limit is omitted', () => {
