@@ -37,6 +37,7 @@ interface IntegrityOptions {
   status?: string;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
   policy?: string;
   force?: boolean;
@@ -203,6 +204,45 @@ export function parseIntegrityOffset(value: string | undefined): number | undefi
     );
   }
   return offset;
+}
+
+/** Parse integrity incidents --page as a one-based page number. */
+export function parseIntegrityPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error(
+      `Invalid --page value "${value}". Expected a positive integer page number.`,
+    );
+  }
+  return page;
+}
+
+/** Resolve incident page input into the existing bounded offset contract. */
+export function resolveIntegrityIncidentOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseIntegrityOffset(offsetValue);
+  const page = parseIntegrityPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_INTEGRITY_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_INTEGRITY_OFFSET}.`,
+    );
+  }
+  return resolved;
 }
 
 /** Skip the first N incidents before applying --limit. */
@@ -1186,9 +1226,19 @@ export async function integrityCommand(
 ): Promise<void> {
   const subcommand = parseIntegritySubcommand(rawSubcommand);
   const resolvedLimit = resolveIntegrityPageSize(options.limit, options.pageSize);
+  if (options.page !== undefined && subcommand !== 'incidents') {
+    throw new Error('--page is only supported for integrity incidents.');
+  }
+  const incidentOffset = subcommand === 'incidents'
+    ? resolveIntegrityIncidentOffset(options.offset, options.page, resolvedLimit)
+    : undefined;
   const resolvedOptions: IntegrityOptions = resolvedLimit === undefined
-    ? options
-    : { ...options, limit: String(resolvedLimit) };
+    ? { ...options, offset: incidentOffset === undefined ? options.offset : String(incidentOffset) }
+    : {
+        ...options,
+        limit: String(resolvedLimit),
+        offset: incidentOffset === undefined ? options.offset : String(incidentOffset),
+      };
   const incidentId = subcommand === 'incident' ? parseIntegrityIncidentId(args[0]) : undefined;
   const targetId =
     subcommand === 'quarantine' || subcommand === 'release'
@@ -1987,6 +2037,7 @@ function showUsage(): void {
   console.log('  --json            Output as JSON');
   console.log('  --limit <n>       Maximum number of incidents to show, configuration setting rows on config, or honeyfact, incident, and containment metric rows on status, or quarantine status field rows, or release status field rows, or event rows on incident, or event rows on test, or category rows on seed, or rotate status field rows, or clear status field rows');
   console.log('  --page-size <n>   Readable alias for --limit; do not combine them');
+  console.log('  --page <n>        Show a 1-based incident page (requires --limit or --page-size)');
   console.log('  --offset <n>      Skip the first N incidents, or test event rows, before applying --limit (non-negative integer up to 1000)');
   console.log('  --policy <policy> Containment policy (observe, approve, or auto)');
   console.log('  --force           Force action without confirmation');
@@ -2008,6 +2059,7 @@ export function registerIntegrityCommands(program: Command): void {
     .option('--status <status>', 'Filter by incident status')
     .option('--limit <n>', 'Maximum number of incidents to show, configuration setting rows on config, or honeyfact, incident, and containment metric rows on status, or quarantine status field rows, or release status field rows, or event rows on incident, or event rows on test, or category rows on seed, or rotate status field rows, or clear status field rows')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based incident page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N incidents, or test event rows (non-negative integer up to 1000)')
     .option('--policy <policy>', 'Containment policy (observe, approve, or auto)')
     .option('-f, --force', 'Force action without confirmation')
