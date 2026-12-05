@@ -214,6 +214,15 @@ describe('CLI docs', () => {
     expect(cli).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
   });
 
+  it('documents integrity incident page pagination consistently', () => {
+    const integritySection = docs.slice(docs.indexOf('id="integrity"'), docs.indexOf('id="trace"'));
+    expect(integritySection).toContain('<code>--page &lt;n&gt;</code>');
+    expect(integritySection).toContain('requires <code>--limit</code> or <code>--page-size</code>');
+    expect(integritySection).toContain('cannot be combined with <code>--offset</code>');
+    expect(integritySection).toContain('savestate integrity incidents --page 2 --page-size 5');
+    expect(integrity).toContain(".option('--page <n>', 'Show a 1-based incident page (requires --limit or --page-size)')");
+  });
+
   it('documents a copy-paste list JSON pagination loop', () => {
     expect(docs).toContain('Follow the returned guidance offset until the last page');
     expect(docs).toContain('.guidance | select(.action == "next") | .offset');
@@ -4269,6 +4278,15 @@ describe('CLI docs', () => {
     expect(integritySection).toContain('savestate integrity incidents --limit 5');
     expect(integrity).toContain(".option('--limit <n>'");
     expect(integrity).toContain('export function parseIntegrityLimit');
+  });
+
+  it('documents integrity --page-size as a readable limit alias', () => {
+    const integritySection = docs.slice(docs.indexOf('id="integrity"'), docs.indexOf('id="trace"'));
+    expect(integritySection).toContain('--page-size');
+    expect(integritySection).toContain('readable alias for <code>--limit</code>');
+    expect(integritySection).toContain('savestate integrity incidents --page-size 5');
+    expect(integrity).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(integrity).toContain('export function resolveIntegrityPageSize');
   });
 
   it('documents integrity incident pagination hints for human output', () => {

@@ -36,6 +36,8 @@ interface IntegrityOptions {
   count?: string;
   status?: string;
   limit?: string;
+  pageSize?: string;
+  page?: string;
   offset?: string;
   policy?: string;
   force?: boolean;
@@ -160,6 +162,24 @@ export function parseIntegrityLimit(value: string | undefined): number | undefin
   return limit;
 }
 
+/** Resolve the readable integrity page-size alias without silently choosing between two limits. */
+export function resolveIntegrityPageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseIntegrityLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Keep the first N incidents when --limit is set. ANDs with --status. */
 export function selectIntegrityIncidents<T>(incidents: T[], limit?: number): T[] {
   if (limit === undefined) return incidents;
@@ -186,6 +206,45 @@ export function parseIntegrityOffset(value: string | undefined): number | undefi
   return offset;
 }
 
+/** Parse integrity incidents --page as a one-based page number. */
+export function parseIntegrityPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error(
+      `Invalid --page value "${value}". Expected a positive integer page number.`,
+    );
+  }
+  return page;
+}
+
+/** Resolve incident page input into the existing bounded offset contract. */
+export function resolveIntegrityIncidentOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseIntegrityOffset(offsetValue);
+  const page = parseIntegrityPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_INTEGRITY_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_INTEGRITY_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 /** Skip the first N incidents before applying --limit. */
 export function selectIntegrityIncidentPage<T>(
   incidents: T[],
@@ -210,20 +269,42 @@ export function formatIntegrityIncidentPaginationHint(
   total: number,
   offset = 0,
   limit?: number,
+  navigation: 'offset' | 'page' = 'offset',
 ): string {
   if (offset === 0 && limit === undefined && shown === total) return '';
 
-  const page = limit === undefined ? `offset ${offset}` : `offset ${offset}, limit ${limit}`;
+  const pageNumber = limit === undefined ? undefined : Math.floor(offset / limit) + 1;
+  const page = limit === undefined
+    ? `offset ${offset}`
+    : navigation === 'page'
+      ? `page ${pageNumber}, page-size ${limit}`
+      : `offset ${offset}, limit ${limit}`;
   const hints = [`Showing ${shown} of ${total} incidents (${page})`];
 
   if (limit !== undefined && offset + shown < total) {
-    hints.push(`next offset ${offset + shown}`);
+    if (navigation === 'page') {
+      const nextPage = pageNumber! + 1;
+      hints.push(`next page ${nextPage} (use --page ${nextPage} --page-size ${limit})`);
+    } else {
+      hints.push(`next offset ${offset + shown}`);
+    }
   }
   if (limit !== undefined && offset > 0) {
-    hints.push(`previous offset ${Math.max(0, offset - limit)}`);
+    if (navigation === 'page') {
+      const previousPage = Math.max(1, pageNumber! - 1);
+      hints.push(`previous page ${previousPage} (use --page ${previousPage} --page-size ${limit})`);
+    } else {
+      hints.push(`previous offset ${Math.max(0, offset - limit)}`);
+    }
   }
   if (limit !== undefined && shown === 0 && total > 0) {
-    hints.push(`try offset ${Math.floor((total - 1) / limit) * limit}`);
+    const suggestedOffset = Math.floor((total - 1) / limit) * limit;
+    if (navigation === 'page') {
+      const suggestedPage = Math.floor(suggestedOffset / limit) + 1;
+      hints.push(`try page ${suggestedPage} (use --page ${suggestedPage} --page-size ${limit})`);
+    } else {
+      hints.push(`try offset ${suggestedOffset}`);
+    }
   }
 
   return `${hints.join('; ')}.`;
@@ -1166,22 +1247,36 @@ export async function integrityCommand(
   options: IntegrityOptions,
 ): Promise<void> {
   const subcommand = parseIntegritySubcommand(rawSubcommand);
+  const resolvedLimit = resolveIntegrityPageSize(options.limit, options.pageSize);
+  if (options.page !== undefined && subcommand !== 'incidents') {
+    throw new Error('--page is only supported for integrity incidents.');
+  }
+  const incidentOffset = subcommand === 'incidents'
+    ? resolveIntegrityIncidentOffset(options.offset, options.page, resolvedLimit)
+    : undefined;
+  const resolvedOptions: IntegrityOptions = resolvedLimit === undefined
+    ? { ...options, offset: incidentOffset === undefined ? options.offset : String(incidentOffset) }
+    : {
+        ...options,
+        limit: String(resolvedLimit),
+        offset: incidentOffset === undefined ? options.offset : String(incidentOffset),
+      };
   const incidentId = subcommand === 'incident' ? parseIntegrityIncidentId(args[0]) : undefined;
   const targetId =
     subcommand === 'quarantine' || subcommand === 'release'
       ? parseIntegrityTargetId(args[0])
       : undefined;
   const testInput = subcommand === 'test' ? parseIntegrityTestInput(args[0]) : undefined;
-  const configLimit = subcommand === 'config' ? parseIntegrityConfigLimit(options.limit) : undefined;
-  const statusLimit = subcommand === 'status' ? parseIntegrityStatusLimit(options.limit) : undefined;
-  const quarantineLimit = subcommand === 'quarantine' ? parseIntegrityQuarantineLimit(options.limit) : undefined;
-  const releaseLimit = subcommand === 'release' ? parseIntegrityReleaseLimit(options.limit) : undefined;
-  const incidentLimit = subcommand === 'incident' ? parseIntegrityIncidentLimit(options.limit) : undefined;
-  const testLimit = subcommand === 'test' ? parseIntegrityTestLimit(options.limit) : undefined;
-  const testOffset = subcommand === 'test' ? parseIntegrityTestOffset(options.offset) : undefined;
-  const rotateLimit = subcommand === 'rotate' ? parseIntegrityRotateLimit(options.limit) : undefined;
-  const seedLimit = subcommand === 'seed' ? parseIntegritySeedLimit(options.limit) : undefined;
-  const clearLimit = subcommand === 'clear' ? parseIntegrityClearLimit(options.limit) : undefined;
+  const configLimit = subcommand === 'config' ? parseIntegrityConfigLimit(resolvedOptions.limit) : undefined;
+  const statusLimit = subcommand === 'status' ? parseIntegrityStatusLimit(resolvedOptions.limit) : undefined;
+  const quarantineLimit = subcommand === 'quarantine' ? parseIntegrityQuarantineLimit(resolvedOptions.limit) : undefined;
+  const releaseLimit = subcommand === 'release' ? parseIntegrityReleaseLimit(resolvedOptions.limit) : undefined;
+  const incidentLimit = subcommand === 'incident' ? parseIntegrityIncidentLimit(resolvedOptions.limit) : undefined;
+  const testLimit = subcommand === 'test' ? parseIntegrityTestLimit(resolvedOptions.limit) : undefined;
+  const testOffset = subcommand === 'test' ? parseIntegrityTestOffset(resolvedOptions.offset) : undefined;
+  const rotateLimit = subcommand === 'rotate' ? parseIntegrityRotateLimit(resolvedOptions.limit) : undefined;
+  const seedLimit = subcommand === 'seed' ? parseIntegritySeedLimit(resolvedOptions.limit) : undefined;
+  const clearLimit = subcommand === 'clear' ? parseIntegrityClearLimit(resolvedOptions.limit) : undefined;
   const policy = parseIntegrityPolicy(options.policy);
 
   if (!options.json) {
@@ -1240,34 +1335,34 @@ export async function integrityCommand(
 
   switch (subcommand) {
     case 'status':
-      await showStatus(options, statusLimit);
+      await showStatus(resolvedOptions, statusLimit);
       return;
     case 'seed':
-      await seedCommand(options, seedLimit);
+      await seedCommand(resolvedOptions, seedLimit);
       return;
     case 'rotate':
-      await rotateCommand(options, rotateLimit);
+      await rotateCommand(resolvedOptions, rotateLimit);
       return;
     case 'incidents':
-      await incidentsCommand(options);
+      await incidentsCommand(resolvedOptions);
       return;
     case 'incident':
-      await incidentDetailCommand(incidentId!, options, incidentLimit);
+      await incidentDetailCommand(incidentId!, resolvedOptions, incidentLimit);
       return;
     case 'quarantine':
-      await quarantineCommand(targetId!, options, quarantineLimit);
+      await quarantineCommand(targetId!, resolvedOptions, quarantineLimit);
       return;
     case 'release':
-      await releaseCommand(targetId!, options, releaseLimit);
+      await releaseCommand(targetId!, resolvedOptions, releaseLimit);
       return;
     case 'config':
-      await configCommand(args[0], options, configLimit);
+      await configCommand(args[0], resolvedOptions, configLimit);
       return;
     case 'test':
-      await testMonitorCommand(testInput!, options, testLimit, testOffset);
+      await testMonitorCommand(testInput!, resolvedOptions, testLimit, testOffset);
       return;
     case 'clear':
-      await clearCommand(options, clearLimit);
+      await clearCommand(resolvedOptions, clearLimit);
       return;
   }
 }
@@ -1490,6 +1585,7 @@ async function incidentsCommand(options: IntegrityOptions): Promise<void> {
     allIncidents.length,
     offset,
     displayPageLimit,
+    options.page === undefined ? 'offset' : 'page',
   );
 
   if (incidents.length === 0) {
@@ -1963,6 +2059,8 @@ function showUsage(): void {
   console.log('  --tenant <id>     Tenant ID (single non-empty id, default: "default")');
   console.log('  --json            Output as JSON');
   console.log('  --limit <n>       Maximum number of incidents to show, configuration setting rows on config, or honeyfact, incident, and containment metric rows on status, or quarantine status field rows, or release status field rows, or event rows on incident, or event rows on test, or category rows on seed, or rotate status field rows, or clear status field rows');
+  console.log('  --page-size <n>   Readable alias for --limit; do not combine them');
+  console.log('  --page <n>        Show a 1-based incident page (requires --limit or --page-size)');
   console.log('  --offset <n>      Skip the first N incidents, or test event rows, before applying --limit (non-negative integer up to 1000)');
   console.log('  --policy <policy> Containment policy (observe, approve, or auto)');
   console.log('  --force           Force action without confirmation');
@@ -1983,6 +2081,8 @@ export function registerIntegrityCommands(program: Command): void {
     .option('--count <n>', 'Number of honeyfacts to seed')
     .option('--status <status>', 'Filter by incident status')
     .option('--limit <n>', 'Maximum number of incidents to show, configuration setting rows on config, or honeyfact, incident, and containment metric rows on status, or quarantine status field rows, or release status field rows, or event rows on incident, or event rows on test, or category rows on seed, or rotate status field rows, or clear status field rows')
+    .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based incident page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N incidents, or test event rows (non-negative integer up to 1000)')
     .option('--policy <policy>', 'Containment policy (observe, approve, or auto)')
     .option('-f, --force', 'Force action without confirmation')
