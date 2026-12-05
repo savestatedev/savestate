@@ -270,6 +270,7 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
     console.log(chalk.dim(`  ${formatEvalQualityPageSummary(
       pagination,
       options.pageSize === undefined ? '--limit' : '--page-size',
+      options.page !== undefined,
     )}`));
     console.log();
   }
@@ -321,6 +322,7 @@ async function showReport(options: EvalOptions): Promise<void> {
     console.log(chalk.dim(`  ${formatEvalReportPageSummary(
       pagination,
       options.pageSize === undefined ? '--limit' : '--page-size',
+      options.page !== undefined,
     )}`));
     console.log();
   }
@@ -404,46 +406,68 @@ function createOptionalEvalQualityPagination(
 export function formatEvalReportPageSummary(
   pagination: EvalPagination,
   pageSizeOption: '--limit' | '--page-size' = '--limit',
+  usePageNavigation = false,
 ): string {
   const pageArgs = pagination.limit === null
     ? ''
     : ` ${pageSizeOption} ${pagination.limit}`;
+  const page = pagination.limit === null ? null : Math.floor(pagination.offset / pagination.limit) + 1;
   if (pagination.emptyReason === 'page' && pagination.suggestedOffset !== null) {
-    return `No evaluation suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
+    const suggestedPage = pagination.limit === null
+      ? null
+      : Math.floor(pagination.suggestedOffset / pagination.limit) + 1;
+    return usePageNavigation && suggestedPage !== null
+      ? `No evaluation suites found at page ${page}; rerun with --page ${suggestedPage}${pageArgs}.`
+      : `No evaluation suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
   }
 
   const navigation: string[] = [];
   if (pagination.hasMore && pagination.nextOffset !== null) {
-    navigation.push(`next: --offset ${pagination.nextOffset}${pageArgs}`);
+    navigation.push(usePageNavigation && page !== null
+      ? `next: --page ${page + 1}${pageArgs}`
+      : `next: --offset ${pagination.nextOffset}${pageArgs}`);
   }
   if (pagination.hasPrevious && pagination.previousOffset !== null) {
-    navigation.push(`previous: --offset ${pagination.previousOffset}${pageArgs}`);
+    navigation.push(usePageNavigation && page !== null
+      ? `previous: --page ${Math.max(1, page - 1)}${pageArgs}`
+      : `previous: --offset ${pagination.previousOffset}${pageArgs}`);
   }
 
-  const summary = `Showing ${pagination.shown} of ${pagination.total} evaluation suites (offset ${pagination.offset}${pagination.limit === null ? '' : `, limit ${pagination.limit}`})`;
+  const summary = `Showing ${pagination.shown} of ${pagination.total} evaluation suites (${usePageNavigation && page !== null ? `page ${page}` : `offset ${pagination.offset}`}${pagination.limit === null ? '' : `, limit ${pagination.limit}`})`;
   return navigation.length > 0 ? `${summary}; ${navigation.join('; ')}.` : `${summary}.`;
 }
 
 export function formatEvalQualityPageSummary(
   pagination: EvalPagination,
   pageSizeOption: '--limit' | '--page-size' = '--limit',
+  usePageNavigation = false,
 ): string {
   const pageArgs = pagination.limit === null
     ? ''
     : ` ${pageSizeOption} ${pagination.limit}`;
+  const page = pagination.limit === null ? null : Math.floor(pagination.offset / pagination.limit) + 1;
   if (pagination.emptyReason === 'page' && pagination.suggestedOffset !== null) {
-    return `No benchmark suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
+    const suggestedPage = pagination.limit === null
+      ? null
+      : Math.floor(pagination.suggestedOffset / pagination.limit) + 1;
+    return usePageNavigation && suggestedPage !== null
+      ? `No benchmark suites found at page ${page}; rerun with --page ${suggestedPage}${pageArgs}.`
+      : `No benchmark suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
   }
 
   const navigation: string[] = [];
   if (pagination.hasMore && pagination.nextOffset !== null) {
-    navigation.push(`next: --offset ${pagination.nextOffset}${pageArgs}`);
+    navigation.push(usePageNavigation && page !== null
+      ? `next: --page ${page + 1}${pageArgs}`
+      : `next: --offset ${pagination.nextOffset}${pageArgs}`);
   }
   if (pagination.hasPrevious && pagination.previousOffset !== null) {
-    navigation.push(`previous: --offset ${pagination.previousOffset}${pageArgs}`);
+    navigation.push(usePageNavigation && page !== null
+      ? `previous: --page ${Math.max(1, page - 1)}${pageArgs}`
+      : `previous: --offset ${pagination.previousOffset}${pageArgs}`);
   }
 
-  const summary = `Showing ${pagination.shown} of ${pagination.total} benchmark suites (offset ${pagination.offset}${pagination.limit === null ? '' : `, limit ${pagination.limit}`})`;
+  const summary = `Showing ${pagination.shown} of ${pagination.total} benchmark suites (${usePageNavigation && page !== null ? `page ${page}` : `offset ${pagination.offset}`}${pagination.limit === null ? '' : `, limit ${pagination.limit}`})`;
   return navigation.length > 0 ? `${summary}; ${navigation.join('; ')}.` : `${summary}.`;
 }
 

@@ -3,6 +3,8 @@ import {
   applyEvalQualityFilters,
   applyEvalReportFilters,
   createEvalPagination,
+  formatEvalQualityPageSummary,
+  formatEvalReportPageSummary,
   parseEvalPage,
 } from '../eval.js';
 
@@ -35,5 +37,17 @@ describe('savestate eval --page', () => {
 
   it('reports the resolved offset in pagination metadata', () => {
     expect(createEvalPagination(3, 1, { page: '2', pageSize: '1' }).offset).toBe(1);
+  });
+
+  it('keeps human-readable navigation in page coordinates', () => {
+    const report = createEvalPagination(3, 1, { page: '2', pageSize: '1' });
+    expect(formatEvalReportPageSummary(report, '--page-size', true)).toBe(
+      'Showing 1 of 3 evaluation suites (page 2, limit 1); next: --page 3 --page-size 1; previous: --page 1 --page-size 1.',
+    );
+
+    const quality = createEvalPagination(3, 0, { page: '4', pageSize: '1' });
+    expect(formatEvalQualityPageSummary(quality, '--page-size', true)).toBe(
+      'No benchmark suites found at page 4; rerun with --page 3 --page-size 1.',
+    );
   });
 });
