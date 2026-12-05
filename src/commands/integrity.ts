@@ -36,6 +36,7 @@ interface IntegrityOptions {
   count?: string;
   status?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   policy?: string;
   force?: boolean;
@@ -158,6 +159,24 @@ export function parseIntegrityLimit(value: string | undefined): number | undefin
     );
   }
   return limit;
+}
+
+/** Resolve the readable integrity page-size alias without silently choosing between two limits. */
+export function resolveIntegrityPageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseIntegrityLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
 }
 
 /** Keep the first N incidents when --limit is set. ANDs with --status. */
@@ -1166,22 +1185,26 @@ export async function integrityCommand(
   options: IntegrityOptions,
 ): Promise<void> {
   const subcommand = parseIntegritySubcommand(rawSubcommand);
+  const resolvedLimit = resolveIntegrityPageSize(options.limit, options.pageSize);
+  const resolvedOptions: IntegrityOptions = resolvedLimit === undefined
+    ? options
+    : { ...options, limit: String(resolvedLimit) };
   const incidentId = subcommand === 'incident' ? parseIntegrityIncidentId(args[0]) : undefined;
   const targetId =
     subcommand === 'quarantine' || subcommand === 'release'
       ? parseIntegrityTargetId(args[0])
       : undefined;
   const testInput = subcommand === 'test' ? parseIntegrityTestInput(args[0]) : undefined;
-  const configLimit = subcommand === 'config' ? parseIntegrityConfigLimit(options.limit) : undefined;
-  const statusLimit = subcommand === 'status' ? parseIntegrityStatusLimit(options.limit) : undefined;
-  const quarantineLimit = subcommand === 'quarantine' ? parseIntegrityQuarantineLimit(options.limit) : undefined;
-  const releaseLimit = subcommand === 'release' ? parseIntegrityReleaseLimit(options.limit) : undefined;
-  const incidentLimit = subcommand === 'incident' ? parseIntegrityIncidentLimit(options.limit) : undefined;
-  const testLimit = subcommand === 'test' ? parseIntegrityTestLimit(options.limit) : undefined;
-  const testOffset = subcommand === 'test' ? parseIntegrityTestOffset(options.offset) : undefined;
-  const rotateLimit = subcommand === 'rotate' ? parseIntegrityRotateLimit(options.limit) : undefined;
-  const seedLimit = subcommand === 'seed' ? parseIntegritySeedLimit(options.limit) : undefined;
-  const clearLimit = subcommand === 'clear' ? parseIntegrityClearLimit(options.limit) : undefined;
+  const configLimit = subcommand === 'config' ? parseIntegrityConfigLimit(resolvedOptions.limit) : undefined;
+  const statusLimit = subcommand === 'status' ? parseIntegrityStatusLimit(resolvedOptions.limit) : undefined;
+  const quarantineLimit = subcommand === 'quarantine' ? parseIntegrityQuarantineLimit(resolvedOptions.limit) : undefined;
+  const releaseLimit = subcommand === 'release' ? parseIntegrityReleaseLimit(resolvedOptions.limit) : undefined;
+  const incidentLimit = subcommand === 'incident' ? parseIntegrityIncidentLimit(resolvedOptions.limit) : undefined;
+  const testLimit = subcommand === 'test' ? parseIntegrityTestLimit(resolvedOptions.limit) : undefined;
+  const testOffset = subcommand === 'test' ? parseIntegrityTestOffset(resolvedOptions.offset) : undefined;
+  const rotateLimit = subcommand === 'rotate' ? parseIntegrityRotateLimit(resolvedOptions.limit) : undefined;
+  const seedLimit = subcommand === 'seed' ? parseIntegritySeedLimit(resolvedOptions.limit) : undefined;
+  const clearLimit = subcommand === 'clear' ? parseIntegrityClearLimit(resolvedOptions.limit) : undefined;
   const policy = parseIntegrityPolicy(options.policy);
 
   if (!options.json) {
@@ -1240,34 +1263,34 @@ export async function integrityCommand(
 
   switch (subcommand) {
     case 'status':
-      await showStatus(options, statusLimit);
+      await showStatus(resolvedOptions, statusLimit);
       return;
     case 'seed':
-      await seedCommand(options, seedLimit);
+      await seedCommand(resolvedOptions, seedLimit);
       return;
     case 'rotate':
-      await rotateCommand(options, rotateLimit);
+      await rotateCommand(resolvedOptions, rotateLimit);
       return;
     case 'incidents':
-      await incidentsCommand(options);
+      await incidentsCommand(resolvedOptions);
       return;
     case 'incident':
-      await incidentDetailCommand(incidentId!, options, incidentLimit);
+      await incidentDetailCommand(incidentId!, resolvedOptions, incidentLimit);
       return;
     case 'quarantine':
-      await quarantineCommand(targetId!, options, quarantineLimit);
+      await quarantineCommand(targetId!, resolvedOptions, quarantineLimit);
       return;
     case 'release':
-      await releaseCommand(targetId!, options, releaseLimit);
+      await releaseCommand(targetId!, resolvedOptions, releaseLimit);
       return;
     case 'config':
-      await configCommand(args[0], options, configLimit);
+      await configCommand(args[0], resolvedOptions, configLimit);
       return;
     case 'test':
-      await testMonitorCommand(testInput!, options, testLimit, testOffset);
+      await testMonitorCommand(testInput!, resolvedOptions, testLimit, testOffset);
       return;
     case 'clear':
-      await clearCommand(options, clearLimit);
+      await clearCommand(resolvedOptions, clearLimit);
       return;
   }
 }
@@ -1963,6 +1986,7 @@ function showUsage(): void {
   console.log('  --tenant <id>     Tenant ID (single non-empty id, default: "default")');
   console.log('  --json            Output as JSON');
   console.log('  --limit <n>       Maximum number of incidents to show, configuration setting rows on config, or honeyfact, incident, and containment metric rows on status, or quarantine status field rows, or release status field rows, or event rows on incident, or event rows on test, or category rows on seed, or rotate status field rows, or clear status field rows');
+  console.log('  --page-size <n>   Readable alias for --limit; do not combine them');
   console.log('  --offset <n>      Skip the first N incidents, or test event rows, before applying --limit (non-negative integer up to 1000)');
   console.log('  --policy <policy> Containment policy (observe, approve, or auto)');
   console.log('  --force           Force action without confirmation');
@@ -1983,6 +2007,7 @@ export function registerIntegrityCommands(program: Command): void {
     .option('--count <n>', 'Number of honeyfacts to seed')
     .option('--status <status>', 'Filter by incident status')
     .option('--limit <n>', 'Maximum number of incidents to show, configuration setting rows on config, or honeyfact, incident, and containment metric rows on status, or quarantine status field rows, or release status field rows, or event rows on incident, or event rows on test, or category rows on seed, or rotate status field rows, or clear status field rows')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N incidents, or test event rows (non-negative integer up to 1000)')
     .option('--policy <policy>', 'Containment policy (observe, approve, or auto)')
     .option('-f, --force', 'Force action without confirmation')

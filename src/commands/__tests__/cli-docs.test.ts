@@ -4271,6 +4271,15 @@ describe('CLI docs', () => {
     expect(integrity).toContain('export function parseIntegrityLimit');
   });
 
+  it('documents integrity --page-size as a readable limit alias', () => {
+    const integritySection = docs.slice(docs.indexOf('id="integrity"'), docs.indexOf('id="trace"'));
+    expect(integritySection).toContain('--page-size');
+    expect(integritySection).toContain('readable alias for <code>--limit</code>');
+    expect(integritySection).toContain('savestate integrity incidents --page-size 5');
+    expect(integrity).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(integrity).toContain('export function resolveIntegrityPageSize');
+  });
+
   it('documents integrity incident pagination hints for human output', () => {
     const integritySection = docs.slice(docs.indexOf('id="integrity"'), docs.indexOf('id="trace"'));
     expect(integritySection).toContain('reports next/previous offsets in human-readable output');
