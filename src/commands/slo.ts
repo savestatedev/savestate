@@ -80,19 +80,19 @@ export function parseSloOffset(value: string | undefined): number | undefined {
 }
 
 /** Parse slo report --limit without turning user input errors into an empty namespace list. */
-export function parseSloReportLimit(value: string | undefined): number | undefined {
+export function parseSloReportLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SLO_REPORT_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_REPORT_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SLO_REPORT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SLO_REPORT_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_REPORT_LIMIT}.`,
     );
   }
   return limit;
@@ -107,19 +107,19 @@ export function selectSloReportNamespaces<T>(rows: T[], limit?: number, offset?:
 const MAX_SLO_STATUS_LIMIT = 1000;
 
 /** Parse slo status --limit without turning user input errors into an empty violation list. */
-export function parseSloStatusLimit(value: string | undefined): number | undefined {
+export function parseSloStatusLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SLO_STATUS_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_STATUS_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SLO_STATUS_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SLO_STATUS_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_STATUS_LIMIT}.`,
     );
   }
   return limit;
@@ -134,19 +134,19 @@ export function selectSloStatusViolations<T>(violations: T[], limit?: number, of
 const MAX_SLO_CONFIG_LIMIT = 1000;
 
 /** Parse slo config --limit without turning user input errors into an empty config. */
-export function parseSloConfigLimit(value: string | undefined): number | undefined {
+export function parseSloConfigLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SLO_CONFIG_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_CONFIG_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SLO_CONFIG_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SLO_CONFIG_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_CONFIG_LIMIT}.`,
     );
   }
   return limit;
@@ -156,6 +156,18 @@ export function parseSloConfigLimit(value: string | undefined): number | undefin
 export function selectSloConfigEntries<T>(entries: T[], limit?: number, offset?: number): T[] {
   const start = offset ?? 0;
   return entries.slice(start, limit === undefined ? undefined : start + limit);
+}
+
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveSloLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+  parse: (value: string | undefined, flag?: string) => number | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return pageSize === undefined ? parse(limit) : parse(pageSize, '--page-size');
 }
 
 /** Parse slo --namespace without treating blank or comma-separated values as a namespace. */
@@ -367,6 +379,7 @@ export async function sloCommand(
     set?: string;
     period?: string;
     limit?: string;
+    pageSize?: string;
     offset?: string;
   },
 ): Promise<void> {
@@ -387,8 +400,8 @@ export async function sloCommand(
 /**
  * Show SLO compliance status for a namespace.
  */
-async function sloStatus(options: { namespace?: string; json?: boolean; limit?: string; offset?: string }): Promise<void> {
-  const limit = parseSloStatusLimit(options.limit);
+async function sloStatus(options: { namespace?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+  const limit = resolveSloLimit(options.limit, options.pageSize, parseSloStatusLimit);
   const offset = parseSloOffset(options.offset);
   const nsString = parseSloNamespace(options.namespace) ?? 'default:default:default';
   const sloConfig = await loadSLOConfig();
@@ -475,9 +488,9 @@ async function sloStatus(options: { namespace?: string; json?: boolean; limit?: 
 /**
  * Generate and display SLO report.
  */
-async function sloReport(options: { period?: string; json?: boolean; limit?: string; offset?: string }): Promise<void> {
+async function sloReport(options: { period?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
   const periodDays = parseSloPeriod(options.period);
-  const limit = parseSloReportLimit(options.limit);
+  const limit = resolveSloLimit(options.limit, options.pageSize, parseSloReportLimit);
   const offset = parseSloOffset(options.offset);
   const sloConfig = await loadSLOConfig();
 
@@ -512,8 +525,8 @@ async function sloReport(options: { period?: string; json?: boolean; limit?: str
 /**
  * View or modify SLO configuration.
  */
-async function sloConfig(options: { set?: string; json?: boolean; limit?: string; offset?: string }): Promise<void> {
-  const limit = parseSloConfigLimit(options.limit);
+async function sloConfig(options: { set?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+  const limit = resolveSloLimit(options.limit, options.pageSize, parseSloConfigLimit);
   const offset = parseSloOffset(options.offset);
   let config = await loadSLOConfig();
 
@@ -598,6 +611,7 @@ export function registerSLOCommands(program: import('commander').Command): void 
     .option('--set <key=value>', 'Set a config value (non-empty key=value)')
     .option('-p, --period <duration>', 'Report period (e.g., 7d, 30d)')
     .option('--limit <n>', 'Maximum number of namespace compliance rows to show on report, or status violations, or configuration setting rows on config')
-    .option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit')
+    .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit or --page-size')
     .action(sloCommand);
 }
