@@ -221,6 +221,7 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
       console.log(chalk.yellow(`  ${formatEvalQualityPageSummary(
         pagination,
         options.pageSize === undefined ? '--limit' : '--page-size',
+        options.page !== undefined,
       )}`));
       console.log();
       return;
