@@ -654,6 +654,7 @@ savestate context config               View scoring weights and budget allocatio
   --weights                            Show scoring weights only
   --budget                             Show budget allocation only
   --limit <n>                          Max config rows to show
+  --page-size <n>                      Readable alias for --limit
   --offset <n>                         Skip config rows before --limit
   --json                               Output config, pagination, and guidance metadata
 
