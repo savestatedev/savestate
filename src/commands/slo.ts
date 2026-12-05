@@ -612,6 +612,6 @@ export function registerSLOCommands(program: import('commander').Command): void 
     .option('-p, --period <duration>', 'Report period (e.g., 7d, 30d)')
     .option('--limit <n>', 'Maximum number of namespace compliance rows to show on report, or status violations, or configuration setting rows on config')
     .option('--page-size <n>', 'Readable alias for --limit')
-    .option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit')
+    .option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit or --page-size')
     .action(sloCommand);
 }

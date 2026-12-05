@@ -3606,7 +3606,7 @@ describe('CLI docs', () => {
     expect(sloSection).toContain('--offset');
     expect(sloSection).toContain('Must be a non-negative integer up to 1000');
     expect(sloSection).toContain('savestate slo report --offset 10 --limit 5');
-    expect(sloBlock).toContain(".option('--offset <n>'");
+    expect(sloBlock).toContain(".option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit or --page-size')");
     expect(slo).toContain('export function parseSloOffset');
   });
 
