@@ -323,15 +323,15 @@ export function formatReceiptsMissingJson(
   return JSON.stringify({ ...output, initialized: false } satisfies ReceiptsMissingJson, null, 2);
 }
 
-export function parseReceiptsLimit(value: string | undefined): number {
+export function parseReceiptsLimit(value: string | undefined, flag = '--limit'): number {
   if (value === undefined) return 100;
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
-    throw new Error(`Invalid --limit value "${value}". Expected a positive integer up to 1000.`);
+    throw new Error(`Invalid ${flag} value "${value}". Expected a positive integer up to 1000.`);
   }
   const limit = Number(normalized);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
-    throw new Error(`Invalid --limit value "${value}". Expected a positive integer up to 1000.`);
+    throw new Error(`Invalid ${flag} value "${value}". Expected a positive integer up to 1000.`);
   }
   return limit;
 }
@@ -340,7 +340,7 @@ export function resolveReceiptsLimit(limit: string | undefined, pageSize: string
   if (limit !== undefined && pageSize !== undefined) {
     throw new Error('Use either --limit or --page-size, not both.');
   }
-  return parseReceiptsLimit(pageSize ?? limit);
+  return pageSize === undefined ? parseReceiptsLimit(limit) : parseReceiptsLimit(pageSize, '--page-size');
 }
 
 export function parseReceiptsOffset(value: string | undefined): number {

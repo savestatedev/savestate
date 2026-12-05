@@ -22,6 +22,12 @@ describe('receipts command', () => {
     expect(() => parseReceiptsLimit('1.5')).toThrow(/positive integer/);
   });
 
+  it('names the page-size alias in validation errors', () => {
+    expect(() => resolveReceiptsLimit(undefined, 'many')).toThrow(
+      'Invalid --page-size value "many". Expected a positive integer up to 1000.',
+    );
+  });
+
   it('defaults and accepts offsets', () => {
     expect(parseReceiptsOffset(undefined)).toBe(0);
     expect(parseReceiptsOffset('25')).toBe(25);
