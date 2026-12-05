@@ -64,14 +64,19 @@ describe('savestate eval --json', () => {
     const pagination: EvalPagination = {
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       total: 3,
       shown: 1,
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
       nextOffset: 2,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     };
     const parsed = JSON.parse(formatEvalJson([recall], pagination)) as EvalJson;
 
@@ -82,14 +87,19 @@ describe('savestate eval --json', () => {
     const pagination: EvalPagination = {
       offset: 8,
       limit: 2,
+      page: 5,
+      pageSize: 2,
+      totalPages: 2,
       total: 3,
       shown: 0,
       emptyReason: 'page',
       suggestedOffset: 2,
       hasMore: false,
       nextOffset: null,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 6,
+      previousPage: 4,
     };
     const parsed = JSON.parse(formatEvalJson([], pagination)) as EvalJson;
 
@@ -101,14 +111,19 @@ describe('savestate eval --json', () => {
     expect(createEvalPagination(3, 1, { offset: '1', limit: '1' })).toEqual({
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       total: 3,
       shown: 1,
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
       nextOffset: 2,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     });
   });
 
@@ -116,14 +131,19 @@ describe('savestate eval --json', () => {
     expect(createEvalPagination(3, 1, { offset: '1', pageSize: '1' })).toEqual({
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       total: 3,
       shown: 1,
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
       nextOffset: 2,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     });
   });
 
@@ -131,14 +151,19 @@ describe('savestate eval --json', () => {
     expect(formatEvalReportPageSummary({
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       total: 3,
       shown: 1,
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
       nextOffset: 2,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     })).toBe('Showing 1 of 3 evaluation suites (offset 1, limit 1); next: --offset 2 --limit 1; previous: --offset 0 --limit 1.');
   });
 
@@ -146,14 +171,19 @@ describe('savestate eval --json', () => {
     expect(formatEvalReportPageSummary({
       offset: 8,
       limit: 2,
+      page: 5,
+      pageSize: 2,
+      totalPages: 2,
       total: 3,
       shown: 0,
       emptyReason: 'page',
       suggestedOffset: 2,
       hasMore: false,
       nextOffset: null,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 6,
+      previousPage: 4,
     })).toBe('No evaluation suites found at offset 8; rerun with --offset 2 --limit 2.');
   });
 
@@ -161,14 +191,19 @@ describe('savestate eval --json', () => {
     expect(formatEvalReportPageSummary({
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       total: 3,
       shown: 1,
       emptyReason: null,
       suggestedOffset: null,
       hasMore: true,
       nextOffset: 2,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     }, '--page-size')).toBe(
       'Showing 1 of 3 evaluation suites (offset 1, limit 1); next: --offset 2 --page-size 1; previous: --offset 0 --page-size 1.',
     );

@@ -60,14 +60,19 @@ describe('savestate eval quality --offset', () => {
     const pagination = {
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       total: 3,
       shown: 1,
       emptyReason: null as const,
       suggestedOffset: null,
       hasMore: true,
       nextOffset: 2,
+      nextPage: 3,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     };
 
     expect(JSON.parse(formatEvalJson([], pagination)).pagination).toEqual(pagination);
@@ -80,14 +85,19 @@ describe('savestate eval quality --offset', () => {
     expect(createEvalQualityPagination(1, 0, { offset: '1', limit: '1' })).toEqual({
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 1,
       total: 1,
       shown: 0,
       emptyReason: 'page',
       suggestedOffset: 0,
       hasMore: false,
       nextOffset: null,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 0,
+      previousPage: 1,
     });
   });
 
@@ -97,14 +107,19 @@ describe('savestate eval quality --offset', () => {
     expect(JSON.parse(formatEvalQualityMissingJson('recall', pagination)).pagination).toEqual({
       offset: 4,
       limit: 2,
+      page: 3,
+      pageSize: 2,
+      totalPages: 0,
       total: 0,
       shown: 0,
       emptyReason: 'collection',
       suggestedOffset: null,
       hasMore: false,
       nextOffset: null,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 2,
+      previousPage: 2,
     });
   });
 
