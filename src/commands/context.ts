@@ -673,18 +673,23 @@ export function getContextValidatePagination(
 export function formatContextValidatePaginationMessages(
   pagination: ContextValidatePagination,
 ): string[] {
+  const rerunHint = (offset: number): string => {
+    if (pagination.limit === null) return `--offset ${offset}`;
+    const page = Math.floor(offset / pagination.limit) + 1;
+    return `--page ${page} --page-size ${pagination.limit}`;
+  };
   const messages: string[] = [];
   if (pagination.hasMore && pagination.nextOffset !== null) {
-    messages.push(`More validation issues available; rerun with --offset ${pagination.nextOffset}.`);
+    messages.push(`More validation issues available; rerun with ${rerunHint(pagination.nextOffset)}.`);
   }
   if (pagination.previousOffset !== null) {
     messages.push(
-      `Earlier validation issues available; rerun with --offset ${pagination.previousOffset}.`,
+      `Earlier validation issues available; rerun with ${rerunHint(pagination.previousOffset)}.`,
     );
   }
   if (pagination.suggestedOffset !== null) {
     messages.push(
-      `No validation issues found at this offset; rerun with --offset ${pagination.suggestedOffset}.`,
+      `No validation issues found at this offset; rerun with ${rerunHint(pagination.suggestedOffset)}.`,
     );
   }
   return messages;

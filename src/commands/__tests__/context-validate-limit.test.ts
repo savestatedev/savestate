@@ -98,8 +98,8 @@ describe('savestate context validate --limit', () => {
         suggestedOffset: null,
       }),
     ).toEqual([
-      'More validation issues available; rerun with --offset 10.',
-      'Earlier validation issues available; rerun with --offset 0.',
+      'More validation issues available; rerun with --page 3 --page-size 5.',
+      'Earlier validation issues available; rerun with --page 1 --page-size 5.',
     ]);
   });
 
@@ -115,6 +115,21 @@ describe('savestate context validate --limit', () => {
         previousOffset: 6,
         suggestedOffset: 4,
       }),
-    ).toContain('No validation issues found at this offset; rerun with --offset 4.');
+    ).toContain('No validation issues found at this offset; rerun with --page 3 --page-size 2.');
+  });
+
+  it('keeps offset hints when validation is not page-sized', () => {
+    expect(
+      formatContextValidatePaginationMessages({
+        offset: 2,
+        limit: null,
+        totalErrors: 5,
+        totalWarnings: 0,
+        hasMore: false,
+        nextOffset: null,
+        previousOffset: null,
+        suggestedOffset: 0,
+      }),
+    ).toEqual(['No validation issues found at this offset; rerun with --offset 0.']);
   });
 });
