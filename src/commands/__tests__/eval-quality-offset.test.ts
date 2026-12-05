@@ -4,6 +4,7 @@ import {
   createEvalQualityPagination,
   formatEvalJson,
   formatEvalQualityMissingJson,
+  formatEvalQualityPageSummary,
   parseEvalQualityOffset,
   selectEvalQualityOffsetEntries,
 } from '../eval.js';
@@ -105,5 +106,13 @@ describe('savestate eval quality --offset', () => {
       hasPrevious: true,
       previousOffset: 2,
     });
+  });
+
+  it('makes human page navigation actionable', () => {
+    const pagination = createEvalQualityPagination(3, 1, { offset: '1', pageSize: '1' });
+
+    expect(formatEvalQualityPageSummary(pagination, '--page-size')).toBe(
+      'Showing 1 of 3 benchmark suites (offset 1, limit 1); next: --offset 2 --page-size 1; previous: --offset 0 --page-size 1.',
+    );
   });
 });
