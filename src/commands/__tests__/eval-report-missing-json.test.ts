@@ -36,14 +36,19 @@ describe('savestate eval report --json when missing', () => {
     const pagination: EvalPagination = {
       offset: 4,
       limit: 2,
+      page: 3,
+      pageSize: 2,
+      totalPages: 0,
       total: 0,
       shown: 0,
       emptyReason: 'collection',
       suggestedOffset: null,
       hasMore: false,
       nextOffset: null,
+      nextPage: null,
       hasPrevious: true,
       previousOffset: 2,
+      previousPage: 2,
     };
     const parsed = JSON.parse(formatEvalReportMissingJson(pagination)) as EvalReportMissingJson;
 

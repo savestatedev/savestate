@@ -46,14 +46,19 @@ export interface EvalJson {
 export interface EvalPagination {
   offset: number;
   limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number | null;
   total: number;
   shown: number;
   emptyReason: 'collection' | 'page' | null;
   suggestedOffset: number | null;
   hasMore: boolean;
   nextOffset: number | null;
+  nextPage: number | null;
   hasPrevious: boolean;
   previousOffset: number | null;
+  previousPage: number | null;
 }
 
 export function formatEvalJson(results: BenchmarkResult[], pagination?: EvalPagination): string {
@@ -344,18 +349,24 @@ export function createEvalPagination(
   const suggestedOffset = emptyReason === 'page' && limit !== null
     ? Math.floor((total - 1) / limit) * limit
     : null;
+  const page = limit === null ? null : Math.floor(offset / limit) + 1;
 
   return {
     offset,
     limit,
+    page,
+    pageSize: limit,
+    totalPages: limit === null ? null : Math.ceil(total / limit),
     total,
     shown,
     emptyReason,
     suggestedOffset,
     hasMore,
     nextOffset,
+    nextPage: nextOffset === null || limit === null ? null : Math.floor(nextOffset / limit) + 1,
     hasPrevious,
     previousOffset,
+    previousPage: previousOffset === null || limit === null ? null : Math.floor(previousOffset / limit) + 1,
   };
 }
 
@@ -378,10 +389,16 @@ export function createEvalQualityPagination(
   const offset = resolveEvalOffset(options.offset, options.page, limit, parseEvalQualityOffset) ?? 0;
   const hasMore = limit !== null && offset + shown < total;
   const hasPrevious = limit !== null && offset > 0;
+  const page = limit === null ? null : Math.floor(offset / limit) + 1;
+  const nextOffset = hasMore ? offset + shown : null;
+  const previousOffset = hasPrevious ? Math.max(0, offset - limit!) : null;
 
   return {
     offset,
     limit,
+    page,
+    pageSize: limit,
+    totalPages: limit === null ? null : Math.ceil(total / limit),
     total,
     shown,
     emptyReason: total === 0 ? 'collection' : shown === 0 ? 'page' : null,
@@ -389,9 +406,11 @@ export function createEvalQualityPagination(
       ? Math.floor((total - 1) / limit) * limit
       : null,
     hasMore,
-    nextOffset: hasMore ? offset + shown : null,
+    nextOffset,
+    nextPage: nextOffset === null || limit === null ? null : Math.floor(nextOffset / limit) + 1,
     hasPrevious,
-    previousOffset: hasPrevious ? Math.max(0, offset - limit!) : null,
+    previousOffset,
+    previousPage: previousOffset === null || limit === null ? null : Math.floor(previousOffset / limit) + 1,
   };
 }
 
