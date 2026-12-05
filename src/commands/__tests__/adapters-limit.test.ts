@@ -73,6 +73,18 @@ describe('savestate adapters --limit', () => {
     );
   });
 
+  it('recommends the nearest populated page after a stale offset', () => {
+    expect(formatAdaptersPageSummary(5, 0, 1000, 2)).toBe(
+      '(showing 0 of 5 after filters; offset 1000, limit 2; retry offset 4)',
+    );
+  });
+
+  it('does not invent pagination recovery for an empty collection', () => {
+    expect(formatAdaptersPageSummary(0, 0, 1000, 2)).toBe(
+      '(showing 0 of 0 after filters)',
+    );
+  });
+
   it('shows result context for a platform-only filter', () => {
     expect(shouldShowAdaptersPageSummary({ platform: 'claude-code' })).toBe(true);
     expect(shouldShowAdaptersPageSummary({ page: '2' })).toBe(true);

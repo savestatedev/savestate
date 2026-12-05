@@ -118,6 +118,31 @@ describe('savestate adapters --json', () => {
     expect(parsed.pagination.previousOffset).toBe(4);
   });
 
+  it('treats stale offsets on an empty collection as terminal', () => {
+    const parsed = JSON.parse(formatAdaptersSummaryJson({
+      entries: [],
+      total: 0,
+      offset: 1000,
+      limit: 2,
+    })) as {
+      pagination: {
+        emptyReason: string;
+        suggestedOffset: number | null;
+        hasPrevious: boolean;
+        previousOffset: number | null;
+        guidance: { action: string; offset: number | null; page: number | null };
+      };
+    };
+
+    expect(parsed.pagination).toEqual(expect.objectContaining({
+      emptyReason: 'collection',
+      suggestedOffset: null,
+      hasPrevious: false,
+      previousOffset: null,
+      guidance: { action: 'none', offset: null, page: null },
+    }));
+  });
+
   it('matches platform filters without case or whitespace surprises', () => {
     expect(selectAdaptersPlatform([adapter], ' Claude-CODE ')).toEqual([adapter]);
   });
