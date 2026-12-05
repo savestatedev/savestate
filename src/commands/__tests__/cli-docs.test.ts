@@ -5818,6 +5818,10 @@ describe('CLI docs', () => {
     expect(searchSection).toContain('<code>page</code>');
     expect(searchSection).toContain('<code>pageSize</code>');
     expect(searchSection).toContain('<code>totalPages</code>');
+    expect(searchSection).toContain('<code>lastPageOffset</code>');
+    expect(searchSection).toContain('<code>isLastPage</code>');
+    expect(searchSection).toContain('<code>nextPage</code>');
+    expect(searchSection).toContain('<code>previousPage</code>');
     expect(searchSection).toContain('<code>suggestedOffset</code>');
     expect(searchSection).toContain('nearest earlier page to retry');
     expect(searchSection).toContain('any empty later page');
