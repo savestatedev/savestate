@@ -647,7 +647,7 @@ savestate context explain <run_id>     Explain a compiled context run
   --offset <n>                         Skip candidates before --limit
   --json                               Output candidates and pagination metadata
 savestate context validate --file <f>  Validate a context brief JSON file
-  --limit <n>                          Max errors or warnings to show
+  --limit <n>, --page-size <n>         Maximum validation errors and warnings to show
   --offset <n>                         Skip issues before --limit
   --json                               Output validation and pagination metadata
 savestate context config               View scoring weights and budget allocation

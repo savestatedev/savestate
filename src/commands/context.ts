@@ -291,6 +291,24 @@ export function parseContextValidateLimit(value: string | undefined): number | u
   return limit;
 }
 
+/** Resolve context validate's readable page-size alias without silently choosing between two limits. */
+export function resolveContextValidatePageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseContextValidateLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Keep the first N scoring weight or budget allocation rows when --limit is set. */
 export function selectContextConfigEntries<T>(entries: T[], limit?: number, offset?: number): T[] {
   const start = offset ?? 0;
@@ -960,11 +978,12 @@ export function registerContextCommands(program: Command): void {
     .description('Validate a RunBrief')
     .option('-f, --file <path>', 'Path to RunBrief JSON file (single non-empty path)')
     .option('--limit <n>', 'Maximum number of validation errors and warnings to show')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N validation errors and warnings (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action((options) => {
       const filePath = parseContextFile(options.file);
-      const limit = parseContextValidateLimit(options.limit);
+      const limit = resolveContextValidatePageSize(options.limit, options.pageSize);
       const offset = parseContextValidateOffset(options.offset);
       if (!filePath) {
         console.error('Validation requires a RunBrief file (--file)');
