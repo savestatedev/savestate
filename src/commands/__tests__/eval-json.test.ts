@@ -156,4 +156,21 @@ describe('savestate eval --json', () => {
       previousOffset: 6,
     })).toBe('No evaluation suites found at offset 8; rerun with --offset 2 --limit 2.');
   });
+
+  it('preserves the page-size alias in human-readable navigation', () => {
+    expect(formatEvalReportPageSummary({
+      offset: 1,
+      limit: 1,
+      total: 3,
+      shown: 1,
+      emptyReason: null,
+      suggestedOffset: null,
+      hasMore: true,
+      nextOffset: 2,
+      hasPrevious: true,
+      previousOffset: 0,
+    }, '--page-size')).toBe(
+      'Showing 1 of 3 evaluation suites (offset 1, limit 1); next: --offset 2 --page-size 1; previous: --offset 0 --page-size 1.',
+    );
+  });
 });

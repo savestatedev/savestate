@@ -1696,6 +1696,7 @@ describe('CLI docs', () => {
     expect(evalSection).toContain('Must be a positive integer up to 1000');
     expect(evalSection).toContain('run on <code>quality</code> or show on <code>report</code>');
     expect(evalSection).toContain('savestate eval quality --limit 5');
+    expect(evalSection).toContain('savestate eval quality --page-size 5');
     expect(evalBlock).toContain(".option('--limit <n>'");
     expect(evalSource).toContain('export function parseEvalQualityLimit');
   });

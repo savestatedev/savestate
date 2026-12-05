@@ -300,7 +300,10 @@ async function showReport(options: EvalOptions): Promise<void> {
   console.log();
 
   if (pagination) {
-    console.log(chalk.dim(`  ${formatEvalReportPageSummary(pagination)}`));
+    console.log(chalk.dim(`  ${formatEvalReportPageSummary(
+      pagination,
+      options.pageSize === undefined ? '--limit' : '--page-size',
+    )}`));
     console.log();
   }
 }
@@ -380,10 +383,13 @@ function createOptionalEvalQualityPagination(
   return createEvalQualityPagination(total, shown, options);
 }
 
-export function formatEvalReportPageSummary(pagination: EvalPagination): string {
+export function formatEvalReportPageSummary(
+  pagination: EvalPagination,
+  pageSizeOption: '--limit' | '--page-size' = '--limit',
+): string {
   const pageArgs = pagination.limit === null
     ? ''
-    : ` --limit ${pagination.limit}`;
+    : ` ${pageSizeOption} ${pagination.limit}`;
   if (pagination.emptyReason === 'page' && pagination.suggestedOffset !== null) {
     return `No evaluation suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
   }
