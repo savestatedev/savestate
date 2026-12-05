@@ -179,12 +179,21 @@ export function formatAdaptersPageSummary(
   limit?: number,
   page?: number,
 ): string {
-  if (offset > 0 || (limit !== undefined && shown < total)) {
+  const isEmptyPage = shown === 0 && total > 0 && offset > 0;
+  const recoveryOffset = isEmptyPage
+    ? limit !== undefined
+      ? Math.floor((total - 1) / limit) * limit
+      : 0
+    : null;
+
+  if ((total > 0 && offset > 0) || (limit !== undefined && shown < total)) {
     const pageOptions = [
       `${page !== undefined ? `page ${page}, ` : ''}offset ${offset}${limit !== undefined ? `, limit ${limit}` : ''}`,
     ];
     const navigation: string[] = [];
-    if (offset > 0) {
+    if (recoveryOffset !== null) {
+      navigation.push(`retry offset ${recoveryOffset}`);
+    } else if (offset > 0) {
       navigation.push(`previous offset ${Math.max(0, offset - (limit ?? (shown || 1)))}`);
     }
     if (limit !== undefined && offset + shown < total) {
