@@ -269,6 +269,24 @@ export function parseContextConfigLimit(value: string | undefined): number | und
   return limit;
 }
 
+/** Resolve context config's readable page-size alias without silently choosing between two limits. */
+export function resolveContextConfigPageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseContextConfigLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 const MAX_CONTEXT_VALIDATE_LIMIT = 1000;
 const MAX_CONTEXT_VALIDATE_OFFSET = 1000;
 
@@ -1050,10 +1068,11 @@ export function registerContextCommands(program: Command): void {
     .option('--weights', 'Show scoring weights')
     .option('--budget', 'Show budget allocation')
     .option('--limit <n>', 'Maximum number of scoring weight or budget allocation rows to show')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N scoring weight or budget allocation rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action((options) => {
-      const limit = parseContextConfigLimit(options.limit);
+      const limit = resolveContextConfigPageSize(options.limit, options.pageSize);
       const offset = parseContextConfigOffset(options.offset);
       if (options.json) {
         const showWeights = options.weights || (!options.weights && !options.budget);

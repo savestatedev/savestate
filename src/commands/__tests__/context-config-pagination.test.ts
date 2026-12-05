@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatContextConfigPaginationMessages } from '../context.js';
+import {
+  formatContextConfigJson,
+  formatContextConfigPaginationMessages,
+  resolveContextConfigPageSize,
+} from '../context.js';
 
 describe('savestate context config pagination guidance', () => {
   it('points to the next page when a bounded page is partial', () => {
@@ -21,5 +25,22 @@ describe('savestate context config pagination guidance', () => {
 
   it('uses only the selected section when guiding filtered output', () => {
     expect(formatContextConfigPaginationMessages(6, 0, true, false)).toEqual([]);
+  });
+
+  it('accepts --page-size as an alias for --limit', () => {
+    expect(resolveContextConfigPageSize(undefined, '2')).toBe(2);
+    expect(JSON.parse(formatContextConfigJson(2)).pagination.pageSize).toBe(2);
+  });
+
+  it('rejects conflicting limit names', () => {
+    expect(() => resolveContextConfigPageSize('2', '3')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
+  });
+
+  it('names the alias in invalid-value errors', () => {
+    expect(() => resolveContextConfigPageSize(undefined, 'zero')).toThrow(
+      'Invalid --page-size value "zero".',
+    );
   });
 });
