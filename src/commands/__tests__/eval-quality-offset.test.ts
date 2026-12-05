@@ -115,4 +115,12 @@ describe('savestate eval quality --offset', () => {
       'Showing 1 of 3 benchmark suites (offset 1, limit 1); next: --offset 2 --page-size 1; previous: --offset 0 --page-size 1.',
     );
   });
+
+  it('explains when a human page is past the available suites', () => {
+    const pagination = createEvalQualityPagination(3, 0, { offset: '4', limit: '2' });
+
+    expect(formatEvalQualityPageSummary(pagination)).toBe(
+      'No benchmark suites found at offset 4; rerun with --offset 2 --limit 2.',
+    );
+  });
 });

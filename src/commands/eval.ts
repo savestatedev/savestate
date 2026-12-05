@@ -216,6 +216,14 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
       );
       return;
     }
+    if (pagination?.emptyReason === 'page') {
+      console.log(chalk.yellow(`  ${formatEvalQualityPageSummary(
+        pagination,
+        options.pageSize === undefined ? '--limit' : '--page-size',
+      )}`));
+      console.log();
+      return;
+    }
     console.log(chalk.red(`  Suite not found: ${suite}`));
     console.log(chalk.dim(`  Available: ${suites.map((s) => s.name).join(', ')}`));
     console.log();
