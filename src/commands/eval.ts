@@ -13,6 +13,7 @@ interface EvalOptions {
   threshold?: string;
   suite?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   verbose?: boolean;
 }
@@ -203,6 +204,7 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
     options,
   );
   const paginationTotal = suite ? suites.filter((s) => s.name === suite).length : suites.length;
+  const pagination = createOptionalEvalQualityPagination(options, paginationTotal, suitesToRun.length);
 
   if (suitesToRun.length === 0) {
     if (options.json) {
@@ -212,6 +214,14 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
           createOptionalEvalQualityPagination(options, paginationTotal, 0),
         ),
       );
+      return;
+    }
+    if (pagination?.emptyReason === 'page') {
+      console.log(chalk.yellow(`  ${formatEvalQualityPageSummary(
+        pagination,
+        options.pageSize === undefined ? '--limit' : '--page-size',
+      )}`));
+      console.log();
       return;
     }
     console.log(chalk.red(`  Suite not found: ${suite}`));
@@ -246,7 +256,7 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
     console.log(
       formatEvalJson(
         results,
-        createOptionalEvalQualityPagination(options, paginationTotal, results.length),
+        pagination,
       ),
     );
     return;
@@ -254,6 +264,14 @@ async function runQualityBenchmarks(options: EvalOptions): Promise<void> {
 
   // Print summary
   printSummary(results, threshold);
+
+  if (pagination) {
+    console.log(chalk.dim(`  ${formatEvalQualityPageSummary(
+      pagination,
+      options.pageSize === undefined ? '--limit' : '--page-size',
+    )}`));
+    console.log();
+  }
 }
 
 async function showReport(options: EvalOptions): Promise<void> {
@@ -299,7 +317,10 @@ async function showReport(options: EvalOptions): Promise<void> {
   console.log();
 
   if (pagination) {
-    console.log(chalk.dim(`  ${formatEvalReportPageSummary(pagination)}`));
+    console.log(chalk.dim(`  ${formatEvalReportPageSummary(
+      pagination,
+      options.pageSize === undefined ? '--limit' : '--page-size',
+    )}`));
     console.log();
   }
 }
@@ -307,10 +328,10 @@ async function showReport(options: EvalOptions): Promise<void> {
 export function createEvalPagination(
   total: number,
   shown: number,
-  options: Pick<EvalOptions, 'offset' | 'limit'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
 ): EvalPagination {
   const offset = parseEvalReportOffset(options.offset) ?? 0;
-  const limit = parseEvalReportLimit(options.limit) ?? null;
+  const limit = resolveEvalReportPageSize(options.limit, options.pageSize) ?? null;
   const emptyReason = total === 0 ? 'collection' : shown === 0 ? 'page' : null;
   const hasMore = limit !== null && offset + shown < total;
   const hasPrevious = limit !== null && offset > 0;
@@ -335,11 +356,11 @@ export function createEvalPagination(
 }
 
 function createOptionalEvalPagination(
-  options: Pick<EvalOptions, 'offset' | 'limit'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
   total: number,
   shown: number,
 ): EvalPagination | undefined {
-  return options.offset !== undefined || options.limit !== undefined
+  return options.offset !== undefined || options.limit !== undefined || options.pageSize !== undefined
     ? createEvalPagination(total, shown, options)
     : undefined;
 }
@@ -347,10 +368,10 @@ function createOptionalEvalPagination(
 export function createEvalQualityPagination(
   total: number,
   shown: number,
-  options: Pick<EvalOptions, 'offset' | 'limit'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
 ): EvalPagination {
   const offset = parseEvalQualityOffset(options.offset) ?? 0;
-  const limit = parseEvalQualityLimit(options.limit) ?? null;
+  const limit = resolveEvalQualityPageSize(options.limit, options.pageSize) ?? null;
   const hasMore = limit !== null && offset + shown < total;
   const hasPrevious = limit !== null && offset > 0;
 
@@ -371,18 +392,21 @@ export function createEvalQualityPagination(
 }
 
 function createOptionalEvalQualityPagination(
-  options: Pick<EvalOptions, 'offset' | 'limit'>,
+  options: Pick<EvalOptions, 'offset' | 'limit' | 'pageSize'>,
   total: number,
   shown: number,
 ): EvalPagination | undefined {
-  if (options.offset === undefined && options.limit === undefined) return undefined;
+  if (options.offset === undefined && options.limit === undefined && options.pageSize === undefined) return undefined;
   return createEvalQualityPagination(total, shown, options);
 }
 
-export function formatEvalReportPageSummary(pagination: EvalPagination): string {
+export function formatEvalReportPageSummary(
+  pagination: EvalPagination,
+  pageSizeOption: '--limit' | '--page-size' = '--limit',
+): string {
   const pageArgs = pagination.limit === null
     ? ''
-    : ` --limit ${pagination.limit}`;
+    : ` ${pageSizeOption} ${pagination.limit}`;
   if (pagination.emptyReason === 'page' && pagination.suggestedOffset !== null) {
     return `No evaluation suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
   }
@@ -396,6 +420,29 @@ export function formatEvalReportPageSummary(pagination: EvalPagination): string 
   }
 
   const summary = `Showing ${pagination.shown} of ${pagination.total} evaluation suites (offset ${pagination.offset}${pagination.limit === null ? '' : `, limit ${pagination.limit}`})`;
+  return navigation.length > 0 ? `${summary}; ${navigation.join('; ')}.` : `${summary}.`;
+}
+
+export function formatEvalQualityPageSummary(
+  pagination: EvalPagination,
+  pageSizeOption: '--limit' | '--page-size' = '--limit',
+): string {
+  const pageArgs = pagination.limit === null
+    ? ''
+    : ` ${pageSizeOption} ${pagination.limit}`;
+  if (pagination.emptyReason === 'page' && pagination.suggestedOffset !== null) {
+    return `No benchmark suites found at offset ${pagination.offset}; rerun with --offset ${pagination.suggestedOffset}${pageArgs}.`;
+  }
+
+  const navigation: string[] = [];
+  if (pagination.hasMore && pagination.nextOffset !== null) {
+    navigation.push(`next: --offset ${pagination.nextOffset}${pageArgs}`);
+  }
+  if (pagination.hasPrevious && pagination.previousOffset !== null) {
+    navigation.push(`previous: --offset ${pagination.previousOffset}${pageArgs}`);
+  }
+
+  const summary = `Showing ${pagination.shown} of ${pagination.total} benchmark suites (offset ${pagination.offset}${pagination.limit === null ? '' : `, limit ${pagination.limit}`})`;
   return navigation.length > 0 ? `${summary}; ${navigation.join('; ')}.` : `${summary}.`;
 }
 
@@ -537,6 +584,24 @@ export function parseEvalReportLimit(value: string | undefined): number | undefi
   return limit;
 }
 
+/** Resolve eval report's readable page-size alias without accepting two limits. */
+export function resolveEvalReportPageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseEvalReportLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Keep the first N report suites when --limit is set. */
 export function selectEvalReportSuites<T>(suites: T[], limit?: number): T[] {
   if (limit === undefined) return suites;
@@ -567,11 +632,11 @@ export function selectEvalReportOffsetEntries<T>(suites: T[], offset?: number): 
 /** Apply eval report --offset then --limit. */
 export function applyEvalReportFilters<T>(
   suites: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectEvalReportSuites(
     selectEvalReportOffsetEntries(suites, parseEvalReportOffset(options.offset)),
-    parseEvalReportLimit(options.limit),
+    resolveEvalReportPageSize(options.limit, options.pageSize),
   );
 }
 
@@ -594,6 +659,24 @@ export function parseEvalQualityLimit(value: string | undefined): number | undef
     );
   }
   return limit;
+}
+
+/** Resolve eval quality's readable page-size alias without accepting two limits. */
+export function resolveEvalQualityPageSize(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  try {
+    return parseEvalQualityLimit(pageSize ?? limit);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
 }
 
 /** Keep the first N quality suites when --limit is set. */
@@ -632,11 +715,11 @@ export function selectEvalQualityOffsetEntries<T>(suites: T[], offset?: number):
 /** Apply eval quality --offset then --limit. */
 export function applyEvalQualityFilters<T>(
   suites: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectEvalQualitySuites(
     selectEvalQualityOffsetEntries(suites, parseEvalQualityOffset(options.offset)),
-    parseEvalQualityLimit(options.limit),
+    resolveEvalQualityPageSize(options.limit, options.pageSize),
   );
 }
 
@@ -736,13 +819,14 @@ function createMockRetrievalFn(): (query: string) => Promise<string[]> {
 function showUsage(): void {
   console.log(chalk.bold('Memory Quality Evaluation commands:'));
   console.log();
-  console.log('  savestate eval quality [--threshold <0..1>] [--suite <name>] [--limit <n>] [--offset <n>] [--verbose] [--json]');
-  console.log('  savestate eval report [--limit <n>] [--offset <n>] [--verbose] [--json]');
+  console.log('  savestate eval quality [--threshold <0..1>] [--suite <name>] [--limit <n>] [--page-size <n>] [--offset <n>] [--verbose] [--json]');
+  console.log('  savestate eval report [--limit <n>] [--page-size <n>] [--offset <n>] [--verbose] [--json]');
   console.log();
   console.log('Options:');
   console.log('  --threshold   Confidence threshold for pass/fail (default: 0.7)');
   console.log('  --suite       Run only a specific benchmark suite');
   console.log('  --limit       Maximum number of benchmark suites to run on quality or show on report');
+  console.log('  --page-size   Readable alias for --limit (use one page-size option at a time)');
   console.log('  --offset      Skip the first N benchmark suites on quality or report');
   console.log('  --verbose     Show detailed test results');
   console.log('  --json        Output as JSON');

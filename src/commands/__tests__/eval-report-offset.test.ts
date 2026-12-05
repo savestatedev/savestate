@@ -54,4 +54,13 @@ describe('savestate eval report --offset', () => {
       ).map((suite) => suite.name),
     ).toEqual(['precision']);
   });
+
+  it('skips suites before --page-size', () => {
+    expect(
+      applyEvalReportFilters(
+        [{ name: 'recall' }, { name: 'precision' }, { name: 'stale' }],
+        { offset: '1', pageSize: '1' },
+      ).map((suite) => suite.name),
+    ).toEqual(['precision']);
+  });
 });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseEvalReportLimit, selectEvalReportSuites } from '../eval.js';
+import {
+  parseEvalReportLimit,
+  resolveEvalReportPageSize,
+  selectEvalReportSuites,
+} from '../eval.js';
 
 describe('savestate eval report --limit', () => {
   it('defaults to undefined', () => {
@@ -34,6 +38,22 @@ describe('savestate eval report --limit', () => {
         2,
       ).map((suite) => suite.name),
     ).toEqual(['recall', 'precision']);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveEvalReportPageSize(undefined, '2')).toBe(2);
+  });
+
+  it('rejects combining limit and page-size', () => {
+    expect(() => resolveEvalReportPageSize('2', '2')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
+  });
+
+  it('labels invalid page-size values with the alias', () => {
+    expect(() => resolveEvalReportPageSize(undefined, '0')).toThrow(
+      'Invalid --page-size value "0". Expected a positive integer up to 1000.',
+    );
   });
 
   it('returns all suites when --limit is omitted', () => {
