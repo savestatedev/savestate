@@ -5692,6 +5692,7 @@ describe('CLI docs', () => {
   it('explains search pagination defaults in the CLI help', () => {
     const searchBlock = cli.slice(cli.indexOf("command('search <query>')"), cli.indexOf("command('login')"));
     expect(searchBlock).toContain("Maximum results (default: 20; positive integer up to 1000)");
+    expect(searchBlock).toContain("1-based page number (requires --limit or --page-size; use instead of --offset)");
     expect(searchBlock).toContain("Output paginated JSON with navigation metadata (implies --json)");
   });
 
@@ -5818,6 +5819,10 @@ describe('CLI docs', () => {
     expect(searchSection).toContain('<code>page</code>');
     expect(searchSection).toContain('<code>pageSize</code>');
     expect(searchSection).toContain('<code>totalPages</code>');
+    expect(searchSection).toContain('<code>lastPageOffset</code>');
+    expect(searchSection).toContain('<code>isLastPage</code>');
+    expect(searchSection).toContain('<code>nextPage</code>');
+    expect(searchSection).toContain('<code>previousPage</code>');
     expect(searchSection).toContain('<code>suggestedOffset</code>');
     expect(searchSection).toContain('nearest earlier page to retry');
     expect(searchSection).toContain('any empty later page');
