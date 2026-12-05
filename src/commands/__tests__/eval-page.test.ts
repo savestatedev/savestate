@@ -26,6 +26,12 @@ describe('savestate eval --page', () => {
     expect(applyEvalReportFilters(suites, { page: '2', limit: '1' })).toEqual(['two']);
   });
 
+  it('keeps every suite when no page size is requested', () => {
+    const suites = ['one', 'two', 'three'];
+    expect(applyEvalQualityFilters(suites, {})).toEqual(suites);
+    expect(applyEvalReportFilters(suites, {})).toEqual(suites);
+  });
+
   it('requires a page size and rejects offset combinations', () => {
     expect(() => applyEvalReportFilters(['one'], { page: '2' })).toThrow(
       'Cannot use --page without --limit or --page-size.',

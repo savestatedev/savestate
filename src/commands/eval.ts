@@ -720,7 +720,7 @@ export function applyEvalReportFilters<T>(
   const limit = resolveEvalReportPageSize(options.limit, options.pageSize) ?? null;
   return selectEvalReportSuites(
     selectEvalReportOffsetEntries(suites, resolveEvalOffset(options.offset, options.page, limit, parseEvalReportOffset)),
-    limit,
+    limit ?? undefined,
   );
 }
 
@@ -804,7 +804,7 @@ export function applyEvalQualityFilters<T>(
   const limit = resolveEvalQualityPageSize(options.limit, options.pageSize) ?? null;
   return selectEvalQualitySuites(
     selectEvalQualityOffsetEntries(suites, resolveEvalOffset(options.offset, options.page, limit, parseEvalQualityOffset)),
-    limit,
+    limit ?? undefined,
   );
 }
 
