@@ -394,6 +394,45 @@ export function parseContextValidateOffset(value: string | undefined): number | 
   return offset;
 }
 
+/** Parse context validate --page as a one-based page number. */
+export function parseContextValidatePage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error(
+      `Invalid --page value "${value}". Expected a positive integer page number.`,
+    );
+  }
+  return page;
+}
+
+/** Resolve a one-based validation page into the bounded offset contract. */
+export function resolveContextValidateOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseContextValidateOffset(offsetValue);
+  const page = parseContextValidatePage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_CONTEXT_VALIDATE_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_CONTEXT_VALIDATE_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 /** Page validation errors or warnings with --offset and --limit. */
 export function selectContextValidateIssues<T>(
   issues: T[],
@@ -979,12 +1018,13 @@ export function registerContextCommands(program: Command): void {
     .option('-f, --file <path>', 'Path to RunBrief JSON file (single non-empty path)')
     .option('--limit <n>', 'Maximum number of validation errors and warnings to show')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based validation page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N validation errors and warnings (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action((options) => {
       const filePath = parseContextFile(options.file);
       const limit = resolveContextValidatePageSize(options.limit, options.pageSize);
-      const offset = parseContextValidateOffset(options.offset);
+      const offset = resolveContextValidateOffset(options.offset, options.page, limit);
       if (!filePath) {
         console.error('Validation requires a RunBrief file (--file)');
         console.error('Usage: savestate context validate --file brief.json');

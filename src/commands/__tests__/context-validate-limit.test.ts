@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   formatContextValidatePaginationMessages,
   parseContextValidateLimit,
+  parseContextValidatePage,
   parseContextValidateOffset,
+  resolveContextValidateOffset,
   selectContextValidateIssues,
 } from '../context.js';
 
@@ -59,6 +61,27 @@ describe('savestate context validate --limit', () => {
     );
     expect(() => parseContextValidateOffset('1001')).toThrow(
       'Invalid --offset value "1001". Expected a non-negative integer up to 1000.',
+    );
+  });
+
+  it('resolves a one-based page using the selected page size', () => {
+    expect(resolveContextValidateOffset(undefined, '3', 5)).toBe(10);
+    expect(resolveContextValidateOffset('10', undefined, 5)).toBe(10);
+  });
+
+  it('rejects ambiguous or unbounded page navigation', () => {
+    expect(parseContextValidatePage(undefined)).toBeUndefined();
+    expect(() => parseContextValidatePage('0')).toThrow(
+      'Invalid --page value "0". Expected a positive integer page number.',
+    );
+    expect(() => resolveContextValidateOffset('1', '2', 5)).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => resolveContextValidateOffset(undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveContextValidateOffset(undefined, '1002', 1)).toThrow(
+      'The requested page exceeds the maximum supported offset of 1000.',
     );
   });
 
