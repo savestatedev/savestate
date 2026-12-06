@@ -379,7 +379,7 @@
 <span class="code-comment"># Recover an exhausted page using the returned suggestedOffset</span>
 <span class="code-prompt">$</span> savestate receipts --json --offset 1000 --limit 50</code></pre>
 
-    <p>JSON responses include <code>found</code>, <code>contentIncluded</code>, normalized <code>filters</code>, verification and byte totals, and page navigation through <code>guidance</code>, <code>nextOffset</code>, <code>previousOffset</code>, and <code>suggestedOffset</code>. <code>emptyReason</code> is <code>collection</code> for an unfiltered empty store, <code>filter</code> for a non-ID filter with no matches, <code>receipt</code> for a missing receipt ID, and <code>page</code> for an exhausted page. JSON remains available before <code>savestate init</code> with <code>initialized: false</code>.</p>
+    <p>JSON responses include <code>found</code>, <code>contentIncluded</code>, normalized <code>filters</code>, verification and byte totals, and page navigation through <code>guidance</code>, <code>nextOffset</code>, <code>previousOffset</code>, and <code>suggestedOffset</code>. <code>emptyReason</code> is <code>collection</code> for an unfiltered empty store, <code>filter</code> for a non-ID filter with no matches, <code>receipt</code> for a missing receipt ID, and <code>page</code> for an exhausted page. JSON remains available before <code>savestate init</code> with <code>initialized: false</code> and preserves the same collection/filter/receipt reason for empty lookups.</p>
 
     <!-- stats -->
     <h2 id="stats"><code>savestate stats</code></h2>

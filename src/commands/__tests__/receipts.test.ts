@@ -114,7 +114,7 @@ describe('receipts command', () => {
       initialized: false,
       found: false,
       contentIncluded: false,
-      emptyReason: 'collection',
+      emptyReason: 'filter',
       total: 0,
       shown: 0,
       offset: 25,
@@ -131,6 +131,13 @@ describe('receipts command', () => {
       oldestFirst: true,
     });
     expect(parsed.receipts).toBeUndefined();
+  });
+
+  it('preserves a missing receipt ID reason before initialization', () => {
+    const parsed = JSON.parse(formatReceiptsMissingJson(
+      25, 0, true, undefined, undefined, undefined, undefined, undefined, false, false, false, 'missing-receipt',
+    ));
+    expect(parsed).toMatchObject({ initialized: false, emptyReason: 'receipt', receiptId: 'missing-receipt' });
   });
 
   it('exposes the exact final page for receipt collection navigation', () => {

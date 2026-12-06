@@ -330,7 +330,7 @@ export function formatReceiptsMissingJson(
     verified, unverified, resource, undefined, includeReceipts, 0, since, until,
     oldestFirst, backend, {}, [], receiptId,
   )) as ReceiptsJson;
-  return JSON.stringify({ ...output, initialized: false, emptyReason: 'collection' } satisfies ReceiptsMissingJson, null, 2);
+  return JSON.stringify({ ...output, initialized: false } satisfies ReceiptsMissingJson, null, 2);
 }
 
 export function parseReceiptsLimit(value: string | undefined, flag = '--limit'): number {
