@@ -171,6 +171,17 @@ describe('receipts command', () => {
     });
   });
 
+  it('keeps bounded guidance aligned with page offsets for uneven page sizes', () => {
+    const output = JSON.parse(formatReceiptsJson([], 5000, 0, 128));
+    expect(output).toMatchObject({
+      suggestedOffset: 896,
+      guidance: { action: 'retry', offset: 896, page: 8 },
+      totalPages: 8,
+      lastPage: 8,
+      lastPageOffset: 896,
+    });
+  });
+
   it('labels receipt ordering for machine-readable clients', () => {
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10)).order).toBe('newest-first');
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, undefined, undefined, undefined, true)).order)
