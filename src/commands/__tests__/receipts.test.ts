@@ -169,6 +169,20 @@ describe('receipts command', () => {
     expect(selectReceipts(receipts, 1, 1, 'memory').map((receipt) => receipt.receipt_id)).toEqual(['memory-1']);
   });
 
+  it('filters by unique receipt ID before applying pagination', () => {
+    const receipts = [
+      { receipt_id: 'receipt-1', resource_id: 'memory-1' },
+      { receipt_id: 'receipt-2', resource_id: 'memory-1' },
+    ] as never[];
+    expect(selectReceipts(receipts, 10, 0, undefined, false, false, undefined, false, undefined, 'receipt-1').map((receipt) => receipt.receipt_id))
+      .toEqual(['receipt-1']);
+  });
+
+  it('exposes the receipt ID filter in JSON metadata', () => {
+    const output = JSON.parse(formatReceiptsJson([], 0, 0, 10, undefined, undefined, false, false, false, undefined, undefined, undefined, 0, undefined, undefined, false, undefined, {}, [], 'receipt-1'));
+    expect(output).toMatchObject({ receiptId: 'receipt-1', filters: { receiptId: 'receipt-1' } });
+  });
+
   it('supports oldest-first pagination', () => {
     const receipts = [
       { receipt_id: 'oldest' },
@@ -525,6 +539,7 @@ describe('receipts command', () => {
 
     const output = formatReceiptsText([receipt], 1, 0, 10);
     expect(output).toContain('saved:2026-01-01T00:00:00.000Z  created:2026-01-01T00:00:01.000Z');
+    expect(output).toContain('receipt:receipt-1');
     expect(output).toContain(`content:${'a'.repeat(64)}  encrypted:${'b'.repeat(64)}`);
     expect(output).toContain('stored:local:/backups/snapshot.saf.enc');
   });
@@ -533,6 +548,11 @@ describe('receipts command', () => {
     expect(formatReceiptsText([], 0, 0, 10, '--limit', 'offset', 'checkpoint')).toBe(
       'No checkpoint save receipts found.',
     );
+  });
+
+  it('names a missing receipt ID in human output', () => {
+    expect(formatReceiptsText([], 0, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, false, '--oldest-first', undefined, { snapshot: 0, memory: 0, checkpoint: 0 }, { verified: 0, unverified: 0 }, 0, {}, {}, {}, 'missing-receipt'))
+      .toBe('No save receipt found for receipt ID missing-receipt.');
   });
 
   it('guides empty human pages to the last available page', () => {
@@ -591,7 +611,7 @@ describe('receipts command', () => {
       undefined, true, 1, '2026-01-01', '2026-01-31', true, 'r2', {},
     ));
     expect(output.filters).toEqual({
-      type: 'memory', resource: 'memory-a', backend: 'r2',
+      type: 'memory', resource: 'memory-a', receiptId: null, backend: 'r2',
       since: '2026-01-01', until: '2026-01-31', verified: true, unverified: false,
     });
   });

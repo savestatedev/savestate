@@ -239,13 +239,14 @@ savestate receipts                    Inspect proofs created by successful saves
   --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
   --limit <n>                         Show up to 1000 receipts (default: 100)
   --page-size <n>                     Readable alias for --limit
-  --page <n>                          Show the 1-based receipt page
+  --page <n>                          Show the 1-based receipt page (use with --limit or --page-size; instead of --offset)
   --offset <n>                        Skip receipts before applying --limit in the selected order (default: 0)
   --reverse                           Alias for --oldest-first
   --oldest-first                      Show receipts from oldest to newest
   --type <type>                        Only snapshot, memory, or checkpoint receipts
   --resource-type <type>               Readable alias for --type
   --resource <id>                      Only receipts for one resource ID
+  --receipt-id <id>                    Only show one receipt by its unique ID
   --backend <id>                        Only receipts for one storage backend
   --since <date>                        Only receipts saved on or after an ISO 8601 date
   --until <date>                        Only receipts saved on or before an ISO 8601 date
