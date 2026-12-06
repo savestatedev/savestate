@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSloReportLimit, selectSloReportNamespaces } from '../slo.js';
+import { formatSloReportJson, parseSloReportLimit, selectSloReportNamespaces } from '../slo.js';
 
 describe('savestate slo report --limit', () => {
   it('defaults to undefined', () => {
@@ -35,5 +35,35 @@ describe('savestate slo report --limit', () => {
   it('returns all rows when --limit is omitted', () => {
     const rows = [{ namespace: 'a' }, { namespace: 'b' }];
     expect(selectSloReportNamespaces(rows, undefined)).toEqual(rows);
+  });
+
+  it('retains total and navigation metadata after selecting a JSON page', () => {
+    const report = {
+      report_id: 'slo_page',
+      period_start: '2026-12-05T00:00:00.000Z',
+      period_end: '2026-12-06T00:00:00.000Z',
+      total_queries: 0,
+      fresh_queries: 0,
+      relevant_queries: 0,
+      successful_recalls: 0,
+      total_failures: 0,
+      avg_staleness_score: 0,
+      namespace_compliance: [{}, {}],
+    } as never;
+
+    expect(JSON.parse(formatSloReportJson(report, 5, 2, 2))).toMatchObject({
+      namespaces: 5,
+      shownNamespaces: 2,
+      offset: 2,
+      limit: 2,
+      page: 2,
+      pageSize: 2,
+      totalPages: 3,
+      remaining: 1,
+      hasPrevious: true,
+      previousOffset: 0,
+      hasMore: true,
+      nextOffset: 4,
+    });
   });
 });

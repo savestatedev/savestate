@@ -111,5 +111,8 @@ describe('savestate slo --json', () => {
     expect(parsed.totalFailures).toBe(0);
     expect(parsed.avgStalenessScore).toBe(0);
     expect(parsed.namespaces).toBe(0);
+    expect(parsed.shownNamespaces).toBe(0);
+    expect(parsed.totalPages).toBe(0);
+    expect(parsed.emptyReason).toBe('collection');
   });
 });

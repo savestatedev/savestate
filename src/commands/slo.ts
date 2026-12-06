@@ -336,6 +336,19 @@ export interface SloReportJson {
   totalFailures: number;
   avgStalenessScore: number;
   namespaces: number;
+  shownNamespaces: number;
+  offset: number;
+  limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number;
+  remaining: number;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
 }
 
 export function formatSloStatusJson(
@@ -435,7 +448,30 @@ export function formatSloConfigJson(config: SLOConfig): string {
   return JSON.stringify(record, null, 2);
 }
 
-export function formatSloReportJson(report: SLOReport): string {
+export function formatSloReportJson(
+  report: SLOReport,
+  totalNamespaces = report.namespace_compliance.length,
+  limit?: number,
+  offset = 0,
+): string {
+  const shownNamespaces = report.namespace_compliance.length;
+  const remaining = Math.max(0, totalNamespaces - offset - shownNamespaces);
+  const nextOffset = offset + shownNamespaces < totalNamespaces
+    ? offset + shownNamespaces
+    : null;
+  const emptyReason = shownNamespaces === 0
+    ? totalNamespaces === 0 ? 'collection' : 'page'
+    : null;
+  const pageSize = limit ?? null;
+  const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
+  const totalPages = pageSize === null
+    ? totalNamespaces > 0 ? 1 : 0
+    : Math.ceil(totalNamespaces / pageSize);
+  const hasPrevious = pageSize !== null && offset > 0;
+  const previousOffset = hasPrevious ? Math.max(0, offset - pageSize) : null;
+  const suggestedOffset = emptyReason === 'page' && limit !== undefined
+    ? Math.floor((totalNamespaces - 1) / limit) * limit
+    : null;
   const record: SloReportJson = {
     reportId: report.report_id,
     periodStart: report.period_start,
@@ -446,7 +482,20 @@ export function formatSloReportJson(report: SLOReport): string {
     successfulRecalls: report.successful_recalls,
     totalFailures: report.total_failures,
     avgStalenessScore: report.avg_staleness_score,
-    namespaces: report.namespace_compliance.length,
+    namespaces: totalNamespaces,
+    shownNamespaces,
+    offset,
+    limit: limit ?? null,
+    page,
+    pageSize,
+    totalPages,
+    remaining,
+    hasPrevious,
+    previousOffset,
+    hasMore: nextOffset !== null,
+    nextOffset,
+    emptyReason,
+    suggestedOffset,
   };
   return JSON.stringify(record, null, 2);
 }
@@ -618,10 +667,11 @@ async function sloReport(options: { period?: string; json?: boolean; limit?: str
     [], // Namespace compliance
     0,  // Avg drift score
   );
+  const totalNamespaces = report.namespace_compliance.length;
   report.namespace_compliance = selectSloReportNamespaces(report.namespace_compliance, limit, offset);
 
   if (options.json) {
-    console.log(formatSloReportJson(report));
+    console.log(formatSloReportJson(report, totalNamespaces, limit, offset ?? 0));
     return;
   }
 
