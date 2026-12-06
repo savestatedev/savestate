@@ -6186,4 +6186,13 @@ describe('CLI docs', () => {
     expect(receiptsBlock).toContain('ISO 8601 date');
     expect(receiptsBlock).toContain('--receipt-id');
   });
+
+  it('documents the receipts command in the public CLI reference', () => {
+    const receiptsSection = docs.slice(docs.indexOf('id="receipts"'), docs.indexOf('id="stats"'));
+    expect(docs).toContain('<span class="code-cmd">receipts</span>');
+    expect(receiptsSection).toContain('<code>--receipt-id &lt;id&gt;</code>');
+    expect(receiptsSection).toContain('<code>emptyReason: "receipt"</code>');
+    expect(receiptsSection).toContain('<code>initialized: false</code>');
+    expect(receiptsSection).toContain('suggestedOffset');
+  });
 });

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CLI Reference | SaveState Docs</title>
-<meta name="description" content="Complete reference for all SaveState CLI commands: init, snapshot, restore, list, stats, doctor, diff, search, export, import, verify, prune, antibodies, schedule, migrate, trust, team, eval, login, logout, cloud, context, memory, slo, acl, identity, trace, config, and adapters.">
+<meta name="description" content="Complete reference for all SaveState CLI commands: init, snapshot, restore, list, receipts, stats, doctor, diff, search, export, import, verify, prune, antibodies, schedule, migrate, trust, team, eval, login, logout, cloud, context, memory, slo, acl, identity, trace, config, and adapters.">
 <link rel="icon" type="image/png" href="../logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +93,7 @@
   <span class="code-cmd">snapshot</span>                <span class="code-output">Capture current AI state to encrypted archive</span>
   <span class="code-cmd">restore</span> <span class="code-flag">[snapshot-id]</span>   <span class="code-output">Restore from snapshot (default: latest)</span>
   <span class="code-cmd">list</span>                    <span class="code-output">List all snapshots with metadata</span>
+  <span class="code-cmd">receipts</span>                <span class="code-output">Inspect proofs created by successful saves</span>
   <span class="code-cmd">stats</span>                   <span class="code-output">Show usage statistics about your snapshots</span>
   <span class="code-cmd">doctor</span>                  <span class="code-output">Health-check snapshots: decrypt, unpack, verify chains</span>
   <span class="code-cmd">inspect</span> <span class="code-flag">&lt;id&gt;</span>           <span class="code-output">Decrypt and summarize a snapshot without restoring</span>
@@ -343,6 +344,42 @@
 
 <span class="code-comment"># Follow the returned guidance offset until the last page</span>
 <span class="code-prompt">$</span> offset=0; while :; do page=$(savestate list --json --offset "$offset" --limit 50); echo "$page"; next=$(printf '%s' "$page" | jq -r '.guidance | select(.action == "next") | .offset // empty'); [ -n "$next" ] || break; offset="$next"; done</code></pre>
+
+    <!-- receipts -->
+    <h2 id="receipts"><code>savestate receipts</code></h2>
+    <p>Inspect the verifiable proofs created by successful saves. Receipt listings read the local receipt index and do not decrypt snapshot archives.</p>
+    <pre><code><span class="code-prompt">$</span> savestate receipts [options]</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Flag</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>--json</code></td><td>Emit receipt records plus pagination and verification metadata. Use <code>--json-summary</code> or <code>--summary</code> to omit the receipt records.</td></tr>
+        <tr><td><code>--receipt-id &lt;id&gt;</code></td><td>Look up one receipt by its unique ID. JSON returns <code>emptyReason: "receipt"</code> when the ID is not found.</td></tr>
+        <tr><td><code>--type &lt;type&gt;</code>, <code>--resource-type &lt;type&gt;</code></td><td>Filter by <code>snapshot</code>, <code>memory</code>, or <code>checkpoint</code>. The second spelling is a readable alias.</td></tr>
+        <tr><td><code>--resource &lt;id&gt;</code></td><td>Show receipts for one saved resource ID.</td></tr>
+        <tr><td><code>--backend &lt;id&gt;</code></td><td>Show receipts written to one storage backend.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Show up to 1000 receipts (default 100). <code>--page-size</code> is a readable alias for <code>--limit</code>.</td></tr>
+        <tr><td><code>--page &lt;n&gt;</code>, <code>--offset &lt;n&gt;</code></td><td>Navigate pages or skip receipts after filters. Use one navigation flag at a time; offsets are bounded at 1000.</td></tr>
+        <tr><td><code>--since &lt;date&gt;</code>, <code>--until &lt;date&gt;</code></td><td>Filter by save timestamp using ISO 8601 dates; date-only <code>--until</code> values include the full UTC day.</td></tr>
+        <tr><td><code>--verified</code>, <code>--unverified</code></td><td>Show only receipts whose save verification passed or did not pass.</td></tr>
+      </tbody>
+    </table>
+
+    <pre><code><span class="code-comment"># Inspect the newest save proofs</span>
+<span class="code-prompt">$</span> savestate receipts --limit 20
+
+<span class="code-comment"># Look up one proof by ID</span>
+<span class="code-prompt">$</span> savestate receipts --receipt-id receipt-2026-09-13 --json
+
+<span class="code-comment"># Export collection metadata without receipt records</span>
+<span class="code-prompt">$</span> savestate receipts --json-summary --verified
+
+<span class="code-comment"># Recover an exhausted page using the returned suggestedOffset</span>
+<span class="code-prompt">$</span> savestate receipts --json --offset 1000 --limit 50</code></pre>
+
+    <p>JSON responses include <code>found</code>, <code>contentIncluded</code>, normalized <code>filters</code>, verification and byte totals, and page navigation through <code>guidance</code>, <code>nextOffset</code>, <code>previousOffset</code>, and <code>suggestedOffset</code>. <code>emptyReason</code> is <code>collection</code> for an unfiltered empty store, <code>filter</code> for a non-ID filter with no matches, <code>receipt</code> for a missing receipt ID, and <code>page</code> for an exhausted page. JSON remains available before <code>savestate init</code> with <code>initialized: false</code>.</p>
 
     <!-- stats -->
     <h2 id="stats"><code>savestate stats</code></h2>
