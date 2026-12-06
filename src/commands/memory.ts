@@ -963,10 +963,13 @@ export interface MemoryListMissingJson {
   offset: number;
   maxOffset: number;
   pageSize: number;
+  /** Missing snapshots have no page to open. */
+  page: 0;
   totalPages: 0;
   /** Missing snapshots have no pages to open. */
   lastPage: 0;
   lastPageOffset: null;
+  hasPrevious: false;
   hasMore: false;
   isLastPage: true;
   nextOffset: null;
@@ -1055,13 +1058,17 @@ export function formatMemoryListMissingJson(
       offset,
       maxOffset: MAX_MEMORY_LIST_OFFSET,
       pageSize: limit ?? 0,
+      page: 0,
       totalPages: 0,
       lastPage: 0,
       lastPageOffset: null,
+      hasPrevious: false,
       hasMore: false,
       isLastPage: true,
       nextOffset: null,
+      nextPage: null,
       previousOffset: null,
+      previousPage: null,
       suggestedOffset: null,
       guidance: { action: 'none', offset: null },
       ordering: {
