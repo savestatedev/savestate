@@ -125,7 +125,7 @@ export function resolveReceiptType(type?: string, resourceType?: string): Receip
   if (type !== undefined && resourceType !== undefined) {
     throw new Error('Cannot use --type and --resource-type together; choose one receipt type filter.');
   }
-  return parseReceiptType(type ?? resourceType);
+  return type === undefined ? parseReceiptType(resourceType, '--resource-type') : parseReceiptType(type);
 }
 
 export function countReceiptResources(receipts: SaveReceipt[]): ReceiptsJson['resourceCounts'] {
@@ -368,11 +368,11 @@ export function parseReceiptsPage(value: string): number {
   return page;
 }
 
-export function parseReceiptType(value: string | undefined): ReceiptResourceType | undefined {
+export function parseReceiptType(value: string | undefined, flag = '--type'): ReceiptResourceType | undefined {
   if (value === undefined) return undefined;
   const normalized = value.trim().toLowerCase();
   if (normalized === 'snapshot' || normalized === 'memory' || normalized === 'checkpoint') return normalized;
-  throw new Error(`Invalid --type value "${value}". Expected snapshot, memory, or checkpoint.`);
+  throw new Error(`Invalid ${flag} value "${value}". Expected snapshot, memory, or checkpoint.`);
 }
 
 /** Reject blank identifiers instead of silently dropping an audit filter. */

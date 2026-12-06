@@ -77,6 +77,12 @@ describe('receipts command', () => {
     expect(() => resolveReceiptType('memory', 'checkpoint')).toThrow(/--type and --resource-type/);
   });
 
+  it('names the resource-type alias in validation errors', () => {
+    expect(() => resolveReceiptType(undefined, 'other')).toThrow(
+      'Invalid --resource-type value "other". Expected snapshot, memory, or checkpoint.',
+    );
+  });
+
   it('formats human-readable byte counts without changing raw JSON values', () => {
     expect(formatReceiptBytes(1023)).toBe('1023 B');
     expect(formatReceiptBytes(1024)).toBe('1 KiB');
