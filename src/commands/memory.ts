@@ -1026,6 +1026,8 @@ export interface MemoryListMissingJson {
   };
   /** Stable human-readable rendering of the active filters, or null when unfiltered. */
   filterSummary: string | null;
+  /** Missing snapshots still return an empty entries array for a stable list shape. */
+  entries: MemoryListEntryJson[];
   contentIncluded: boolean;
 }
 
@@ -1143,6 +1145,7 @@ export function formatMemoryListMissingJson(
         minImportance: filters.minImportance,
         maxImportance: filters.maxImportance,
       }) ?? null,
+      entries: [],
       contentIncluded: options.includeContent !== false,
     },
     null,
