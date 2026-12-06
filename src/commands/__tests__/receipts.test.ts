@@ -539,6 +539,7 @@ describe('receipts command', () => {
 
     const output = formatReceiptsText([receipt], 1, 0, 10);
     expect(output).toContain('saved:2026-01-01T00:00:00.000Z  created:2026-01-01T00:00:01.000Z');
+    expect(output).toContain('receipt:receipt-1');
     expect(output).toContain(`content:${'a'.repeat(64)}  encrypted:${'b'.repeat(64)}`);
     expect(output).toContain('stored:local:/backups/snapshot.saf.enc');
   });
