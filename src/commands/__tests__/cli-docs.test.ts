@@ -6174,6 +6174,7 @@ describe('CLI docs', () => {
     expect(receiptsSection).toContain('--unverified');
     expect(receiptsSection).toContain('shownBytes');
     expect(receiptsSection).toContain('totalBytes');
+    expect(receiptsSection).toContain('--receipt-id');
   });
 
   it('keeps receipt CLI help aligned with its pagination bounds', () => {
@@ -6182,5 +6183,6 @@ describe('CLI docs', () => {
     expect(receiptsBlock).toContain('non-negative integer');
     expect(receiptsBlock).toContain('1-based receipt page');
     expect(receiptsBlock).toContain('ISO 8601 date');
+    expect(receiptsBlock).toContain('--receipt-id');
   });
 });

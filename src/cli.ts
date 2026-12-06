@@ -139,6 +139,7 @@ program
   .option('--type <type>', 'Only receipts for snapshot, memory, or checkpoint resources')
   .option('--resource-type <type>', 'Readable alias for --type')
   .option('--resource <id>', 'Only show receipts for one resource ID')
+  .option('--receipt-id <id>', 'Only show one receipt by its unique ID')
   .option('--backend <id>', 'Only show receipts for one storage backend')
   .option('--since <date>', 'Only receipts saved on or after an ISO 8601 date')
   .option('--until <date>', 'Only receipts saved on or before an ISO 8601 date')

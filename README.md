@@ -246,6 +246,7 @@ savestate receipts                    Inspect proofs created by successful saves
   --type <type>                        Only snapshot, memory, or checkpoint receipts
   --resource-type <type>               Readable alias for --type
   --resource <id>                      Only receipts for one resource ID
+  --receipt-id <id>                    Only show one receipt by its unique ID
   --backend <id>                        Only receipts for one storage backend
   --since <date>                        Only receipts saved on or after an ISO 8601 date
   --until <date>                        Only receipts saved on or before an ISO 8601 date
