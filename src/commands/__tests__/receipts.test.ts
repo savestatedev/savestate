@@ -98,13 +98,23 @@ describe('receipts command', () => {
     expect(output.lastPageOffset).toBeNull();
   });
 
+  it('distinguishes a missing receipt ID from an empty receipt collection', () => {
+    const output = JSON.parse(formatReceiptsJson([], 0, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, 0, undefined, undefined, false, undefined, {}, [], 'missing-receipt'));
+    expect(output).toMatchObject({ emptyReason: 'receipt', receiptId: 'missing-receipt' });
+  });
+
+  it('distinguishes an unmatched receipt filter from an empty collection', () => {
+    const output = JSON.parse(formatReceiptsJson([], 0, 0, 10, 'memory'));
+    expect(output).toMatchObject({ emptyReason: 'filter', type: 'memory', receiptId: null });
+  });
+
   it('returns a page-compatible JSON result before initialization', () => {
     const parsed = JSON.parse(formatReceiptsMissingJson(25, 25, false, 'memory', 'memory-1', 'local', '2026-01-01', undefined, true, true));
     expect(parsed).toMatchObject({
       initialized: false,
       found: false,
       contentIncluded: false,
-      emptyReason: 'collection',
+      emptyReason: 'filter',
       total: 0,
       shown: 0,
       offset: 25,
@@ -121,6 +131,13 @@ describe('receipts command', () => {
       oldestFirst: true,
     });
     expect(parsed.receipts).toBeUndefined();
+  });
+
+  it('preserves a missing receipt ID reason before initialization', () => {
+    const parsed = JSON.parse(formatReceiptsMissingJson(
+      25, 0, true, undefined, undefined, undefined, undefined, undefined, false, false, false, 'missing-receipt',
+    ));
+    expect(parsed).toMatchObject({ initialized: false, emptyReason: 'receipt', receiptId: 'missing-receipt' });
   });
 
   it('exposes the exact final page for receipt collection navigation', () => {
