@@ -963,10 +963,13 @@ export interface MemoryListMissingJson {
   offset: number;
   maxOffset: number;
   pageSize: number;
+  /** Missing snapshots have no page to open. */
+  page: 0;
   totalPages: 0;
   /** Missing snapshots have no pages to open. */
   lastPage: 0;
   lastPageOffset: null;
+  hasPrevious: false;
   hasMore: false;
   isLastPage: true;
   nextOffset: null;
@@ -1023,6 +1026,8 @@ export interface MemoryListMissingJson {
   };
   /** Stable human-readable rendering of the active filters, or null when unfiltered. */
   filterSummary: string | null;
+  /** Missing snapshots still return an empty entries array for a stable list shape. */
+  entries: MemoryListEntryJson[];
   contentIncluded: boolean;
 }
 
@@ -1055,13 +1060,17 @@ export function formatMemoryListMissingJson(
       offset,
       maxOffset: MAX_MEMORY_LIST_OFFSET,
       pageSize: limit ?? 0,
+      page: 0,
       totalPages: 0,
       lastPage: 0,
       lastPageOffset: null,
+      hasPrevious: false,
       hasMore: false,
       isLastPage: true,
       nextOffset: null,
+      nextPage: null,
       previousOffset: null,
+      previousPage: null,
       suggestedOffset: null,
       guidance: { action: 'none', offset: null },
       ordering: {
@@ -1136,6 +1145,7 @@ export function formatMemoryListMissingJson(
         minImportance: filters.minImportance,
         maxImportance: filters.maxImportance,
       }) ?? null,
+      entries: [],
       contentIncluded: options.includeContent !== false,
     },
     null,
