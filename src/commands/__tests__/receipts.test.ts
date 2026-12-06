@@ -22,6 +22,12 @@ describe('receipts command', () => {
     expect(() => parseReceiptsLimit('1.5')).toThrow(/positive integer/);
   });
 
+  it('names the page-size alias in validation errors', () => {
+    expect(() => resolveReceiptsLimit(undefined, 'many')).toThrow(
+      'Invalid --page-size value "many". Expected a positive integer up to 1000.',
+    );
+  });
+
   it('defaults and accepts offsets', () => {
     expect(parseReceiptsOffset(undefined)).toBe(0);
     expect(parseReceiptsOffset('25')).toBe(25);
@@ -69,6 +75,12 @@ describe('receipts command', () => {
   it('resolves the resource-type alias and rejects ambiguous filters', () => {
     expect(resolveReceiptType(undefined, 'checkpoint')).toBe('checkpoint');
     expect(() => resolveReceiptType('memory', 'checkpoint')).toThrow(/--type and --resource-type/);
+  });
+
+  it('names the resource-type alias in validation errors', () => {
+    expect(() => resolveReceiptType(undefined, 'other')).toThrow(
+      'Invalid --resource-type value "other". Expected snapshot, memory, or checkpoint.',
+    );
   });
 
   it('formats human-readable byte counts without changing raw JSON values', () => {
