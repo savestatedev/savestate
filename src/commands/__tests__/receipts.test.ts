@@ -550,6 +550,11 @@ describe('receipts command', () => {
     );
   });
 
+  it('names a missing receipt ID in human output', () => {
+    expect(formatReceiptsText([], 0, 0, 10, '--limit', 'offset', undefined, false, false, undefined, undefined, undefined, false, '--oldest-first', undefined, { snapshot: 0, memory: 0, checkpoint: 0 }, { verified: 0, unverified: 0 }, 0, {}, {}, {}, 'missing-receipt'))
+      .toBe('No save receipt found for receipt ID missing-receipt.');
+  });
+
   it('guides empty human pages to the last available page', () => {
     expect(formatReceiptsText([], 3, 9, 2)).toBe(
       'No save receipts found at offset 9 [newest first]. Try "savestate receipts --limit 2 --offset 2".',

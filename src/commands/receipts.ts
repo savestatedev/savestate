@@ -490,6 +490,7 @@ export function formatReceiptsText(
       if (backend === undefined && since === undefined && until === undefined && !verified && !unverified) {
         if (resource !== undefined && type === undefined && receiptId === undefined) return `No save receipts found for resource ${resource}.`;
         if (type !== undefined && resource === undefined) return `No ${type} save receipts found.`;
+        if (receiptId !== undefined && type === undefined && resource === undefined) return `No save receipt found for receipt ID ${receiptId}.`;
       }
       return `No save receipts found${receiptFilterLabel(type, resource, receiptId, backend, since, until, verified, unverified)}.`;
     }
