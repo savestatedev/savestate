@@ -132,7 +132,7 @@ program
   .option('--format <format>', 'Output format: table, pretty, text, human, json, json-summary, or summary')
   .option('--limit <n>', 'Maximum number of receipts to show (positive integer up to 1000)')
   .option('--page-size <n>', 'Readable alias for --limit')
-  .option('--page <n>', 'Show the 1-based receipt page (positive integer)')
+  .option('--page <n>', 'Show the 1-based receipt page (use with --limit or --page-size; instead of --offset)')
   .option('--offset <n>', 'Skip receipts before applying --limit in the selected order (non-negative integer)')
   .option('--reverse', 'Show receipts from oldest to newest (alias for --oldest-first)')
   .option('--oldest-first', 'Show receipts from oldest to newest')

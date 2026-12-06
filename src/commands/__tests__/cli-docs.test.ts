@@ -6182,6 +6182,7 @@ describe('CLI docs', () => {
     expect(receiptsBlock).toContain('positive integer up to 1000');
     expect(receiptsBlock).toContain('non-negative integer');
     expect(receiptsBlock).toContain('1-based receipt page');
+    expect(receiptsBlock).toContain('use with --limit or --page-size; instead of --offset');
     expect(receiptsBlock).toContain('ISO 8601 date');
     expect(receiptsBlock).toContain('--receipt-id');
   });

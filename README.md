@@ -239,7 +239,7 @@ savestate receipts                    Inspect proofs created by successful saves
   --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
   --limit <n>                         Show up to 1000 receipts (default: 100)
   --page-size <n>                     Readable alias for --limit
-  --page <n>                          Show the 1-based receipt page
+  --page <n>                          Show the 1-based receipt page (use with --limit or --page-size; instead of --offset)
   --offset <n>                        Skip receipts before applying --limit in the selected order (default: 0)
   --reverse                           Alias for --oldest-first
   --oldest-first                      Show receipts from oldest to newest
