@@ -234,13 +234,18 @@ export function formatReceiptsJson(
   const shownVerifiedPercentage = shown === 0
     ? 0
     : (receipts.filter((receipt) => receipt.verified).length / shown) * 100;
+  const maxReachableOffset = Math.floor(MAX_RECEIPTS_OFFSET / limit) * limit;
   const suggestedOffset = shown === 0 && total > 0 ? Math.floor(Math.max(0, total - 1) / limit) * limit : null;
   const boundedSuggestedOffset = suggestedOffset === null
     ? null
-    : Math.min(suggestedOffset, MAX_RECEIPTS_OFFSET);
+    : Math.min(suggestedOffset, maxReachableOffset);
   const nextOffset = offset + shown < total ? offset + shown : null;
   const hasPrevious = offset > 0 && total > 0;
-  const previousOffset = hasPrevious ? shown === 0 && boundedSuggestedOffset !== null ? boundedSuggestedOffset : Math.max(0, offset - limit) : null;
+  const previousOffset = hasPrevious
+    ? shown === 0 && boundedSuggestedOffset !== null && boundedSuggestedOffset !== offset
+      ? boundedSuggestedOffset
+      : Math.max(0, offset - limit)
+    : null;
   const page = Math.floor(offset / limit) + 1;
   const previousPage = previousOffset === null ? null : Math.floor(previousOffset / limit) + 1;
   const savedAtValues = completeSavedAtReceipts.map((receipt) => Date.parse(receipt.saved_at)).filter(Number.isFinite);
@@ -262,23 +267,20 @@ export function formatReceiptsJson(
   const lastReachablePage = Math.floor(MAX_RECEIPTS_OFFSET / limit) + 1;
   const totalPages = total === 0 ? 0 : Math.min(Math.ceil(total / limit), lastReachablePage);
   const lastPage = total === 0 ? null : totalPages;
-  const lastPageOffset = total === 0 ? null : Math.min(
-    Math.floor((total - 1) / limit) * limit,
-    MAX_RECEIPTS_OFFSET,
-  );
-  const boundedNextOffset = nextOffset === null || offset >= MAX_RECEIPTS_OFFSET
+  const lastPageOffset = total === 0 ? null : (totalPages - 1) * limit;
+  const boundedNextOffset = nextOffset === null || offset >= maxReachableOffset
     ? null
-    : Math.min(nextOffset, MAX_RECEIPTS_OFFSET);
+    : Math.min(nextOffset, maxReachableOffset);
   const boundedNextPage = boundedNextOffset === null
     ? null
     : Math.floor(boundedNextOffset / limit) + 1;
-  const guidanceOffset = shown === 0 && boundedSuggestedOffset !== null
+  const guidanceOffset = shown === 0 && boundedSuggestedOffset !== null && boundedSuggestedOffset !== offset
     ? boundedSuggestedOffset
     : boundedNextOffset !== null ? boundedNextOffset
       : previousOffset !== null ? previousOffset
         : null;
   const guidance = {
-    action: shown === 0 && suggestedOffset !== null
+    action: shown === 0 && boundedSuggestedOffset !== null && boundedSuggestedOffset !== offset
       ? 'retry' as const
       : boundedNextOffset !== null ? 'next' as const
         : previousOffset !== null ? 'previous' as const
@@ -499,9 +501,10 @@ export function formatReceiptsText(
       }
       return `No save receipts found${receiptFilterLabel(type, resource, receiptId, backend, since, until, verified, unverified)}.`;
     }
+    const maxReachableOffset = Math.floor(MAX_RECEIPTS_OFFSET / limit) * limit;
     const lastOffset = Math.min(
       Math.floor(Math.max(0, total - 1) / limit) * limit,
-      MAX_RECEIPTS_OFFSET,
+      maxReachableOffset,
     );
     const lastPage = Math.floor(lastOffset / limit) + 1;
     const location = navigation === 'page' ? `page ${page}` : `offset ${offset}`;
@@ -530,8 +533,9 @@ export function formatReceiptsText(
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${filterLabel}${orderingSummary}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
-  if (offset < MAX_RECEIPTS_OFFSET && offset + receipts.length < total) {
-    const nextOffset = offset + receipts.length;
+  const maxReachableOffset = Math.floor(MAX_RECEIPTS_OFFSET / limit) * limit;
+  if (offset < maxReachableOffset && offset + receipts.length < total) {
+    const nextOffset = Math.min(offset + receipts.length, maxReachableOffset);
     lines.push(`Next page: savestate receipts ${limitFlag} ${limit} ${pageArgument(page + 1, nextOffset)}`);
   }
   if (offset > 0) {

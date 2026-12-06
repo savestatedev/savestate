@@ -163,6 +163,36 @@ describe('receipts command', () => {
     expect(output).toMatchObject({ suggestedOffset: 1000, guidance: { action: 'retry', offset: 1000, page: 11 } });
   });
 
+  it('does not print an unreachable next page for uneven page sizes', () => {
+    const output = formatReceiptsText([{}] as never[], 5000, 896, 128);
+    expect(output).not.toContain('Next page:');
+  });
+
+  it('caps human next-page guidance for non-aligned offsets', () => {
+    const output = formatReceiptsText(Array.from({ length: 100 }, () => ({})) as never[], 5000, 950, 100);
+    expect(output).toContain('Next page: savestate receipts --limit 100 --offset 1000');
+    expect(output).not.toContain('--offset 1050');
+  });
+
+  it('does not retry an already exhausted page at the offset ceiling', () => {
+    const output = JSON.parse(formatReceiptsJson([], 5000, 1000, 100));
+    expect(output).toMatchObject({
+      suggestedOffset: 1000,
+      guidance: { action: 'previous', offset: 900, page: 10 },
+    });
+  });
+
+  it('keeps bounded guidance aligned with page offsets for uneven page sizes', () => {
+    const output = JSON.parse(formatReceiptsJson([], 5000, 0, 128));
+    expect(output).toMatchObject({
+      suggestedOffset: 896,
+      guidance: { action: 'retry', offset: 896, page: 8 },
+      totalPages: 8,
+      lastPage: 8,
+      lastPageOffset: 896,
+    });
+  });
+
   it('labels receipt ordering for machine-readable clients', () => {
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10)).order).toBe('newest-first');
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, undefined, undefined, undefined, true)).order)
