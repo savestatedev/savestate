@@ -21,6 +21,7 @@ import {
   evaluateNamespaceCompliance,
   type SLOConfig,
   type SLOComplianceStatus,
+  type SLOViolation,
   type SLOReport,
 } from '../slo/index.js';
 import { KnowledgeLane } from '../checkpoint/memory.js';
@@ -252,6 +253,28 @@ export interface SloStatusJson {
   crossSession: number;
   failures: number;
   violations: number;
+  violationDetails: SloViolationJson[];
+  shownViolations: number;
+  offset: number;
+  limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number;
+  remaining: number;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
+}
+
+export interface SloViolationJson {
+  sloType: SLOViolation['slo_type'];
+  actual: number;
+  required: number;
+  severity: SLOViolation['severity'];
+  description: string;
 }
 
 export interface SloConfigJson {
@@ -278,7 +301,32 @@ export interface SloReportJson {
   namespaces: number;
 }
 
-export function formatSloStatusJson(compliance: SLOComplianceStatus): string {
+export function formatSloStatusJson(
+  compliance: SLOComplianceStatus,
+  limit?: number,
+  offset = 0,
+): string {
+  const shownViolations = selectSloStatusViolations(compliance.violations, limit, offset);
+  const totalViolations = compliance.violations.length;
+  const remaining = Math.max(0, totalViolations - offset - shownViolations.length);
+  const nextOffset = offset + shownViolations.length < compliance.violations.length
+    ? offset + shownViolations.length
+    : null;
+  const emptyReason = shownViolations.length === 0
+    ? totalViolations === 0 ? 'collection' : 'page'
+    : null;
+  const pageSize = limit ?? null;
+  const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
+  const totalPages = pageSize === null
+    ? totalViolations > 0 ? 1 : 0
+    : Math.ceil(totalViolations / pageSize);
+  const hasPrevious = pageSize !== null && offset > 0;
+  const previousOffset = hasPrevious ? Math.max(0, offset - pageSize) : null;
+  const suggestedOffset = emptyReason === 'page'
+    ? limit === undefined
+      ? 0
+      : Math.floor((totalViolations - 1) / limit) * limit
+    : null;
   const record: SloStatusJson = {
     enabled: compliance.slo_config.enabled,
     namespace: compliance.namespace_key,
@@ -289,7 +337,27 @@ export function formatSloStatusJson(compliance: SLOComplianceStatus): string {
     recall: compliance.recall_compliance_percent,
     crossSession: compliance.cross_session_success_percent,
     failures: compliance.failure_count,
-    violations: compliance.violations.length,
+    violations: totalViolations,
+    violationDetails: shownViolations.map((violation): SloViolationJson => ({
+      sloType: violation.slo_type,
+      actual: violation.actual_value,
+      required: violation.required_value,
+      severity: violation.severity,
+      description: violation.description,
+    })),
+    shownViolations: shownViolations.length,
+    offset,
+    limit: limit ?? null,
+    page,
+    pageSize,
+    totalPages,
+    remaining,
+    hasPrevious,
+    previousOffset,
+    hasMore: nextOffset !== null,
+    nextOffset,
+    emptyReason,
+    suggestedOffset,
   };
   return JSON.stringify(record, null, 2);
 }
@@ -440,7 +508,7 @@ async function sloStatus(options: { namespace?: string; json?: boolean; limit?: 
   );
 
   if (options.json) {
-    console.log(formatSloStatusJson(compliance));
+    console.log(formatSloStatusJson(compliance, limit, offset ?? 0));
     return;
   }
 

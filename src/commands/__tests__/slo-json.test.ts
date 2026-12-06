@@ -70,6 +70,13 @@ describe('savestate slo --json', () => {
     expect(parsed.crossSession).toBe(50);
     expect(parsed.failures).toBe(2);
     expect(parsed.violations).toBe(1);
+    expect(parsed.violationDetails).toEqual([{
+      sloType: 'freshness',
+      actual: 80,
+      required: 95,
+      severity: 'warning',
+      description: 'freshness below target',
+    }]);
   });
 
   it('records empty violations as 0', () => {
@@ -79,6 +86,7 @@ describe('savestate slo --json', () => {
     expect(parsed.compliant).toBe(true);
     expect(parsed.failures).toBe(0);
     expect(parsed.violations).toBe(0);
+    expect(parsed.violationDetails).toEqual([]);
   });
 
   it('prints scoring thresholds as JSON', () => {
