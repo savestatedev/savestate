@@ -2857,6 +2857,8 @@ describe('CLI docs', () => {
     const memorySection = docs.slice(docs.indexOf('id="memory"'), docs.indexOf('id="slo"'));
     expect(memorySection).toContain('page-compatible missing summary');
     expect(memorySection).toContain('requested <code>offset</code>/<code>limit</code>');
+    expect(memorySection).toContain('empty <code>entries</code> array');
+    expect(memorySection).toContain('<code>nextPage: null</code>');
     expect(memorySection).toContain('<code>contentIncluded</code>');
   });
 
