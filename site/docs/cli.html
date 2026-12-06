@@ -1829,7 +1829,7 @@
 
     <!-- slo -->
     <h2 id="slo"><code>savestate slo</code></h2>
-    <p>Memory freshness SLO monitoring. Subcommands: <code>status</code>, <code>report</code>, and <code>config</code>. Must be a single non-empty subcommand (status, report, or config). <code>status</code> evaluates namespace compliance against freshness, relevance, recall, and cross-session targets, optionally paging and capping violations with <code>--offset</code> and <code>--limit</code> or its readable <code>--page-size</code> alias. <code>report</code> prints a period summary (default 7 days), optionally paging and capping namespace rows with <code>--offset</code> and <code>--limit</code> or <code>--page-size</code>. <code>config</code> shows or updates SLO thresholds, optionally paging and capping configuration setting rows with <code>--offset</code> and <code>--limit</code> or <code>--page-size</code>. Use only one page-size option at a time. Enable monitoring with <code>savestate slo config --set enabled=true</code>.</p>
+    <p>Memory freshness SLO monitoring. Subcommands: <code>status</code>, <code>report</code>, and <code>config</code>. Must be a single non-empty subcommand (status, report, or config). <code>status</code> evaluates namespace compliance against freshness, relevance, recall, and cross-session targets, optionally paging and capping violations with <code>--page</code> plus <code>--limit</code> or <code>--page-size</code>, or with <code>--offset</code>. <code>report</code> prints a period summary (default 7 days), optionally paging and capping namespace rows with the same options. <code>config</code> shows or updates SLO thresholds, optionally paging and capping configuration setting rows with the same options. Use only one page-size option at a time. Enable monitoring with <code>savestate slo config --set enabled=true</code>.</p>
     <pre><code><span class="code-prompt">$</span> savestate slo &lt;subcommand&gt; [options]</code></pre>
 
     <table>
@@ -1856,6 +1856,7 @@
 <span class="code-prompt">$</span> savestate slo config --limit 5
 <span class="code-prompt">$</span> savestate slo report --offset 10 --limit 5
 <span class="code-prompt">$</span> savestate slo report --offset 10 --page-size 5
+<span class="code-prompt">$</span> savestate slo status --page 2 --page-size 5
 
 <span class="code-comment"># Enable monitoring and raise max age</span>
 <span class="code-prompt">$</span> savestate slo config --set enabled=true

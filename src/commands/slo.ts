@@ -80,6 +80,43 @@ export function parseSloOffset(value: string | undefined): number | undefined {
   return offset;
 }
 
+/** Parse slo --page as a 1-based page number. */
+export function parseSloPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error('Invalid --page value. Expected a positive 1-based page number.');
+  }
+  return page;
+}
+
+/** Resolve page navigation while keeping --offset and --page unambiguous. */
+export function resolveSloOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseSloOffset(offsetValue);
+  const page = parseSloPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_SLO_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_SLO_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 /** Parse slo report --limit without turning user input errors into an empty namespace list. */
 export function parseSloReportLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
@@ -448,6 +485,7 @@ export async function sloCommand(
     period?: string;
     limit?: string;
     pageSize?: string;
+    page?: string;
     offset?: string;
   },
 ): Promise<void> {
@@ -468,9 +506,9 @@ export async function sloCommand(
 /**
  * Show SLO compliance status for a namespace.
  */
-async function sloStatus(options: { namespace?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+async function sloStatus(options: { namespace?: string; json?: boolean; limit?: string; pageSize?: string; page?: string; offset?: string }): Promise<void> {
   const limit = resolveSloLimit(options.limit, options.pageSize, parseSloStatusLimit);
-  const offset = parseSloOffset(options.offset);
+  const offset = resolveSloOffset(options.offset, options.page, limit);
   const nsString = parseSloNamespace(options.namespace) ?? 'default:default:default';
   const sloConfig = await loadSLOConfig();
 
@@ -556,10 +594,10 @@ async function sloStatus(options: { namespace?: string; json?: boolean; limit?: 
 /**
  * Generate and display SLO report.
  */
-async function sloReport(options: { period?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+async function sloReport(options: { period?: string; json?: boolean; limit?: string; pageSize?: string; page?: string; offset?: string }): Promise<void> {
   const periodDays = parseSloPeriod(options.period);
   const limit = resolveSloLimit(options.limit, options.pageSize, parseSloReportLimit);
-  const offset = parseSloOffset(options.offset);
+  const offset = resolveSloOffset(options.offset, options.page, limit);
   const sloConfig = await loadSLOConfig();
 
   if (!sloConfig.enabled && options.json) {
@@ -593,9 +631,9 @@ async function sloReport(options: { period?: string; json?: boolean; limit?: str
 /**
  * View or modify SLO configuration.
  */
-async function sloConfig(options: { set?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+async function sloConfig(options: { set?: string; json?: boolean; limit?: string; pageSize?: string; page?: string; offset?: string }): Promise<void> {
   const limit = resolveSloLimit(options.limit, options.pageSize, parseSloConfigLimit);
-  const offset = parseSloOffset(options.offset);
+  const offset = resolveSloOffset(options.offset, options.page, limit);
   let config = await loadSLOConfig();
 
   const assignment = parseSloSet(options.set);
@@ -680,6 +718,7 @@ export function registerSLOCommands(program: import('commander').Command): void 
     .option('-p, --period <duration>', 'Report period (e.g., 7d, 30d)')
     .option('--limit <n>', 'Maximum number of namespace compliance rows to show on report, or status violations, or configuration setting rows on config')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit or --page-size')
     .action(sloCommand);
 }
