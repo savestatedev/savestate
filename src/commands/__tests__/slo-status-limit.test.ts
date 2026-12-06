@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSloStatusLimit, selectSloStatusViolations } from '../slo.js';
+import { formatSloStatusJson, parseSloStatusLimit, selectSloStatusViolations } from '../slo.js';
 
 describe('savestate slo status --limit', () => {
   it('defaults to undefined', () => {
@@ -35,5 +35,30 @@ describe('savestate slo status --limit', () => {
   it('returns all violations when --limit is omitted', () => {
     const violations = [{ id: 'freshness' }, { id: 'relevance' }];
     expect(selectSloStatusViolations(violations, undefined)).toEqual(violations);
+  });
+
+  it('reports the selected JSON violation page separately from the total', () => {
+    const compliance = {
+      slo_config: { enabled: true },
+      namespace_key: 'default:default:default',
+      is_compliant: false,
+      evaluated_at: '2026-12-06T00:00:00.000Z',
+      freshness_compliance_percent: 80,
+      relevance_compliance_percent: 90,
+      recall_compliance_percent: 95,
+      cross_session_success_percent: 100,
+      failure_count: 2,
+      violations: [{}, {}, {}],
+    } as never;
+
+    expect(JSON.parse(formatSloStatusJson(compliance, 1, 1))).toMatchObject({
+      violations: 3,
+      shownViolations: 1,
+      offset: 1,
+      limit: 1,
+      remaining: 1,
+      hasMore: true,
+      nextOffset: 2,
+    });
   });
 });

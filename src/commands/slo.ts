@@ -252,6 +252,12 @@ export interface SloStatusJson {
   crossSession: number;
   failures: number;
   violations: number;
+  shownViolations: number;
+  offset: number;
+  limit: number | null;
+  remaining: number;
+  hasMore: boolean;
+  nextOffset: number | null;
 }
 
 export interface SloConfigJson {
@@ -278,7 +284,16 @@ export interface SloReportJson {
   namespaces: number;
 }
 
-export function formatSloStatusJson(compliance: SLOComplianceStatus): string {
+export function formatSloStatusJson(
+  compliance: SLOComplianceStatus,
+  limit?: number,
+  offset = 0,
+): string {
+  const shownViolations = selectSloStatusViolations(compliance.violations, limit, offset);
+  const remaining = Math.max(0, compliance.violations.length - offset - shownViolations.length);
+  const nextOffset = offset + shownViolations.length < compliance.violations.length
+    ? offset + shownViolations.length
+    : null;
   const record: SloStatusJson = {
     enabled: compliance.slo_config.enabled,
     namespace: compliance.namespace_key,
@@ -290,6 +305,12 @@ export function formatSloStatusJson(compliance: SLOComplianceStatus): string {
     crossSession: compliance.cross_session_success_percent,
     failures: compliance.failure_count,
     violations: compliance.violations.length,
+    shownViolations: shownViolations.length,
+    offset,
+    limit: limit ?? null,
+    remaining,
+    hasMore: nextOffset !== null,
+    nextOffset,
   };
   return JSON.stringify(record, null, 2);
 }
@@ -440,7 +461,7 @@ async function sloStatus(options: { namespace?: string; json?: boolean; limit?: 
   );
 
   if (options.json) {
-    console.log(formatSloStatusJson(compliance));
+    console.log(formatSloStatusJson(compliance, limit, offset ?? 0));
     return;
   }
 
