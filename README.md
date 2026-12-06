@@ -284,7 +284,8 @@ so consumers can distinguish an empty collection from an uninitialized workspace
 `contentIncluded` is `true` for `--json` and `false` for `--json-summary`, so consumers can
 distinguish an intentionally omitted `receipts` array from an empty result.
 When `--receipt-id` matches nothing, `emptyReason` is `"receipt"`; an unfiltered empty
-collection remains `"collection"`, and an out-of-range page is `"page"`.
+collection remains `"collection"`, a non-ID filter with no matches is `"filter"`, and an
+out-of-range page is `"page"`.
 Human-readable receipt lines include both hashes and the storage backend/location for manual verification.
 Receipt listings also summarize encrypted bytes for the visible page and the filtered collection.
 Human-readable listings include encrypted-byte totals grouped by storage backend.

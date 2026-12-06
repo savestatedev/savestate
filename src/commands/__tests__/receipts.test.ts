@@ -103,6 +103,11 @@ describe('receipts command', () => {
     expect(output).toMatchObject({ emptyReason: 'receipt', receiptId: 'missing-receipt' });
   });
 
+  it('distinguishes an unmatched receipt filter from an empty collection', () => {
+    const output = JSON.parse(formatReceiptsJson([], 0, 0, 10, 'memory'));
+    expect(output).toMatchObject({ emptyReason: 'filter', type: 'memory', receiptId: null });
+  });
+
   it('returns a page-compatible JSON result before initialization', () => {
     const parsed = JSON.parse(formatReceiptsMissingJson(25, 25, false, 'memory', 'memory-1', 'local', '2026-01-01', undefined, true, true));
     expect(parsed).toMatchObject({
