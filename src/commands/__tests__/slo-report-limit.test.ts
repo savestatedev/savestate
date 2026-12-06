@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatSloReportJson, parseSloReportLimit, selectSloReportNamespaces } from '../slo.js';
+import {
+  formatSloReportJson,
+  formatSloReportPaginationHint,
+  parseSloReportLimit,
+  selectSloReportNamespaces,
+} from '../slo.js';
 
 describe('savestate slo report --limit', () => {
   it('defaults to undefined', () => {
@@ -35,6 +40,18 @@ describe('savestate slo report --limit', () => {
   it('returns all rows when --limit is omitted', () => {
     const rows = [{ namespace: 'a' }, { namespace: 'b' }];
     expect(selectSloReportNamespaces(rows, undefined)).toEqual(rows);
+  });
+
+  it('gives human-readable next and previous page guidance', () => {
+    expect(formatSloReportPaginationHint(7, 2, 2, 2)).toBe(
+      'Showing namespace compliance rows 3-4 of 7. Next page: --offset 4 --limit 2. Previous page: --offset 0 --limit 2.',
+    );
+  });
+
+  it('suggests the nearest populated page when the offset is exhausted', () => {
+    expect(formatSloReportPaginationHint(5, 0, 2, 8)).toBe(
+      'No namespace compliance rows found at offset 8; rerun with --offset 4 --limit 2.',
+    );
   });
 
   it('retains total and navigation metadata after selecting a JSON page', () => {

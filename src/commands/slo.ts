@@ -142,6 +142,31 @@ export function selectSloReportNamespaces<T>(rows: T[], limit?: number, offset?:
   return rows.slice(start, limit === undefined ? undefined : start + limit);
 }
 
+/** Explain how to continue a human-readable SLO report page. */
+export function formatSloReportPaginationHint(
+  total: number,
+  shown: number,
+  limit?: number,
+  offset = 0,
+): string | undefined {
+  if (limit === undefined) return undefined;
+  if (shown === 0) {
+    if (total === 0) return 'No namespace compliance rows found.';
+    const suggestedOffset = Math.floor((total - 1) / limit) * limit;
+    return `No namespace compliance rows found at offset ${offset}; rerun with --offset ${suggestedOffset} --limit ${limit}.`;
+  }
+
+  const lastShown = offset + shown;
+  const range = `Showing namespace compliance rows ${offset + 1}-${lastShown} of ${total}.`;
+  const next = lastShown < total
+    ? ` Next page: --offset ${lastShown} --limit ${limit}.`
+    : '';
+  const previous = offset > 0
+    ? ` Previous page: --offset ${Math.max(0, offset - limit)} --limit ${limit}.`
+    : '';
+  return `${range}${next}${previous}`;
+}
+
 const MAX_SLO_STATUS_LIMIT = 1000;
 
 /** Parse slo status --limit without turning user input errors into an empty violation list. */
@@ -676,6 +701,13 @@ async function sloReport(options: { period?: string; json?: boolean; limit?: str
   }
 
   console.log(formatSLOReport(report));
+  const paginationHint = formatSloReportPaginationHint(
+    totalNamespaces,
+    report.namespace_compliance.length,
+    limit,
+    offset ?? 0,
+  );
+  if (paginationHint) console.log(`\n${paginationHint}`);
 }
 
 /**
