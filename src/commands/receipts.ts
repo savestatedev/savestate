@@ -533,7 +533,8 @@ export function formatReceiptsText(
   const lines = [`Save receipts (${receipts.length} of ${total}, page ${page}/${totalPages})${filterLabel}${orderingSummary}${resourceSummary}${verificationSummary}${backendSummary}${backendByteSummary}${shownBackendByteSummary}${byteSummary}${remainingSummary}`];
   lines.push(...receipts.map(formatReceipt));
 
-  if (offset < MAX_RECEIPTS_OFFSET && offset + receipts.length < total) {
+  const maxReachableOffset = Math.floor(MAX_RECEIPTS_OFFSET / limit) * limit;
+  if (offset < maxReachableOffset && offset + receipts.length < total) {
     const nextOffset = offset + receipts.length;
     lines.push(`Next page: savestate receipts ${limitFlag} ${limit} ${pageArgument(page + 1, nextOffset)}`);
   }

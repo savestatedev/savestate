@@ -163,6 +163,11 @@ describe('receipts command', () => {
     expect(output).toMatchObject({ suggestedOffset: 1000, guidance: { action: 'retry', offset: 1000, page: 11 } });
   });
 
+  it('does not print an unreachable next page for uneven page sizes', () => {
+    const output = formatReceiptsText([{}] as never[], 5000, 896, 128);
+    expect(output).not.toContain('Next page:');
+  });
+
   it('does not retry an already exhausted page at the offset ceiling', () => {
     const output = JSON.parse(formatReceiptsJson([], 5000, 1000, 100));
     expect(output).toMatchObject({
