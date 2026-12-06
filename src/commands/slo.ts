@@ -21,6 +21,7 @@ import {
   evaluateNamespaceCompliance,
   type SLOConfig,
   type SLOComplianceStatus,
+  type SLOViolation,
   type SLOReport,
 } from '../slo/index.js';
 import { KnowledgeLane } from '../checkpoint/memory.js';
@@ -252,12 +253,21 @@ export interface SloStatusJson {
   crossSession: number;
   failures: number;
   violations: number;
+  violationDetails: SloViolationJson[];
   shownViolations: number;
   offset: number;
   limit: number | null;
   remaining: number;
   hasMore: boolean;
   nextOffset: number | null;
+}
+
+export interface SloViolationJson {
+  sloType: SLOViolation['slo_type'];
+  actual: number;
+  required: number;
+  severity: SLOViolation['severity'];
+  description: string;
 }
 
 export interface SloConfigJson {
@@ -305,6 +315,13 @@ export function formatSloStatusJson(
     crossSession: compliance.cross_session_success_percent,
     failures: compliance.failure_count,
     violations: compliance.violations.length,
+    violationDetails: shownViolations.map((violation): SloViolationJson => ({
+      sloType: violation.slo_type,
+      actual: violation.actual_value,
+      required: violation.required_value,
+      severity: violation.severity,
+      description: violation.description,
+    })),
     shownViolations: shownViolations.length,
     offset,
     limit: limit ?? null,

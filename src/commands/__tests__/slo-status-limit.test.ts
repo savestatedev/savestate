@@ -48,17 +48,57 @@ describe('savestate slo status --limit', () => {
       recall_compliance_percent: 95,
       cross_session_success_percent: 100,
       failure_count: 2,
-      violations: [{}, {}, {}],
+      violations: [
+        { slo_type: 'freshness', actual_value: 80, required_value: 95, severity: 'warning', description: 'freshness below target' },
+        { slo_type: 'relevance', actual_value: 20, required_value: 30, severity: 'critical', description: 'relevance below target' },
+        { slo_type: 'recall', actual_value: 70, required_value: 95, severity: 'warning', description: 'recall below target' },
+      ],
     } as never;
 
     expect(JSON.parse(formatSloStatusJson(compliance, 1, 1))).toMatchObject({
       violations: 3,
+      violationDetails: [{
+        sloType: 'relevance',
+        actual: 20,
+        required: 30,
+        severity: 'critical',
+        description: 'relevance below target',
+      }],
       shownViolations: 1,
       offset: 1,
       limit: 1,
       remaining: 1,
       hasMore: true,
       nextOffset: 2,
+    });
+  });
+
+  it('includes only the selected violation details in JSON', () => {
+    const compliance = {
+      slo_config: { enabled: true },
+      namespace_key: 'default:default:default',
+      is_compliant: false,
+      evaluated_at: '2026-12-06T00:00:00.000Z',
+      freshness_compliance_percent: 80,
+      relevance_compliance_percent: 90,
+      recall_compliance_percent: 95,
+      cross_session_success_percent: 100,
+      failure_count: 2,
+      violations: [
+        { slo_type: 'freshness', actual_value: 80, required_value: 95, severity: 'warning', description: 'freshness below target' },
+        { slo_type: 'relevance', actual_value: 20, required_value: 30, severity: 'critical', description: 'relevance below target' },
+      ],
+    } as never;
+
+    expect(JSON.parse(formatSloStatusJson(compliance, 1))).toMatchObject({
+      violationDetails: [{
+        sloType: 'freshness',
+        actual: 80,
+        required: 95,
+        severity: 'warning',
+        description: 'freshness below target',
+      }],
+      shownViolations: 1,
     });
   });
 });
