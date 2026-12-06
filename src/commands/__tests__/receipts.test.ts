@@ -168,6 +168,12 @@ describe('receipts command', () => {
     expect(output).not.toContain('Next page:');
   });
 
+  it('caps human next-page guidance for non-aligned offsets', () => {
+    const output = formatReceiptsText(Array.from({ length: 100 }, () => ({})) as never[], 5000, 950, 100);
+    expect(output).toContain('Next page: savestate receipts --limit 100 --offset 1000');
+    expect(output).not.toContain('--offset 1050');
+  });
+
   it('does not retry an already exhausted page at the offset ceiling', () => {
     const output = JSON.parse(formatReceiptsJson([], 5000, 1000, 100));
     expect(output).toMatchObject({

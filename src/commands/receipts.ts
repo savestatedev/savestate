@@ -535,7 +535,7 @@ export function formatReceiptsText(
 
   const maxReachableOffset = Math.floor(MAX_RECEIPTS_OFFSET / limit) * limit;
   if (offset < maxReachableOffset && offset + receipts.length < total) {
-    const nextOffset = offset + receipts.length;
+    const nextOffset = Math.min(offset + receipts.length, maxReachableOffset);
     lines.push(`Next page: savestate receipts ${limitFlag} ${limit} ${pageArgument(page + 1, nextOffset)}`);
   }
   if (offset > 0) {
