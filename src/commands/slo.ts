@@ -257,7 +257,12 @@ export interface SloStatusJson {
   shownViolations: number;
   offset: number;
   limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number;
   remaining: number;
+  hasPrevious: boolean;
+  previousOffset: number | null;
   hasMore: boolean;
   nextOffset: number | null;
   emptyReason: 'collection' | 'page' | null;
@@ -310,6 +315,13 @@ export function formatSloStatusJson(
   const emptyReason = shownViolations.length === 0
     ? totalViolations === 0 ? 'collection' : 'page'
     : null;
+  const pageSize = limit ?? null;
+  const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
+  const totalPages = pageSize === null
+    ? totalViolations > 0 ? 1 : 0
+    : Math.ceil(totalViolations / pageSize);
+  const hasPrevious = pageSize !== null && offset > 0;
+  const previousOffset = hasPrevious ? Math.max(0, offset - pageSize) : null;
   const suggestedOffset = emptyReason === 'page'
     ? limit === undefined
       ? 0
@@ -336,7 +348,12 @@ export function formatSloStatusJson(
     shownViolations: shownViolations.length,
     offset,
     limit: limit ?? null,
+    page,
+    pageSize,
+    totalPages,
     remaining,
+    hasPrevious,
+    previousOffset,
     hasMore: nextOffset !== null,
     nextOffset,
     emptyReason,

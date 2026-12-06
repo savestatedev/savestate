@@ -67,7 +67,12 @@ describe('savestate slo status --limit', () => {
       shownViolations: 1,
       offset: 1,
       limit: 1,
+      page: 2,
+      pageSize: 1,
+      totalPages: 3,
       remaining: 1,
+      hasPrevious: true,
+      previousOffset: 0,
       hasMore: true,
       nextOffset: 2,
     });
