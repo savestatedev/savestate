@@ -43,7 +43,7 @@ export interface ReceiptsJson {
   unverified: boolean;
   total: number;
   shown: number;
-  emptyReason: 'collection' | 'page' | null;
+  emptyReason: 'collection' | 'page' | 'receipt' | null;
   offset: number;
   maxOffset: number;
   limit: number;
@@ -288,7 +288,7 @@ export function formatReceiptsJson(
   };
   const output = { initialized: true as const, found: shown > 0, contentIncluded: includeReceipts, type: type ?? null, resource: resource ?? null, receiptId: receiptId ?? null, since: since ?? null, until: until ?? null, backend: backend ?? null, oldestFirst, order: oldestFirst ? 'oldest-first' as const : 'newest-first' as const, verified, unverified: selectedUnverified,
     filters: { type: type ?? null, resource: resource ?? null, receiptId: receiptId ?? null, backend: backend ?? null, since: since ?? null, until: until ?? null, verified, unverified: selectedUnverified },
-    total, shown, emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
+    total, shown, emptyReason: shown > 0 ? null : total === 0 ? receiptId === undefined ? 'collection' : 'receipt' : 'page', offset, maxOffset: MAX_RECEIPTS_OFFSET, limit, pageSize: limit,
     page, totalPages,
     lastPage, lastPageOffset,
     suggestedOffset: boundedSuggestedOffset,
