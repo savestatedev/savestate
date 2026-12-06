@@ -163,6 +163,14 @@ describe('receipts command', () => {
     expect(output).toMatchObject({ suggestedOffset: 1000, guidance: { action: 'retry', offset: 1000, page: 11 } });
   });
 
+  it('does not retry an already exhausted page at the offset ceiling', () => {
+    const output = JSON.parse(formatReceiptsJson([], 5000, 1000, 100));
+    expect(output).toMatchObject({
+      suggestedOffset: 1000,
+      guidance: { action: 'previous', offset: 900, page: 10 },
+    });
+  });
+
   it('labels receipt ordering for machine-readable clients', () => {
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10)).order).toBe('newest-first');
     expect(JSON.parse(formatReceiptsJson([{}] as never[], 1, 0, 10, undefined, undefined, false, false, false, undefined, undefined, true, undefined, undefined, undefined, true)).order)

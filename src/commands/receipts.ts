@@ -240,7 +240,11 @@ export function formatReceiptsJson(
     : Math.min(suggestedOffset, MAX_RECEIPTS_OFFSET);
   const nextOffset = offset + shown < total ? offset + shown : null;
   const hasPrevious = offset > 0 && total > 0;
-  const previousOffset = hasPrevious ? shown === 0 && boundedSuggestedOffset !== null ? boundedSuggestedOffset : Math.max(0, offset - limit) : null;
+  const previousOffset = hasPrevious
+    ? shown === 0 && boundedSuggestedOffset !== null && boundedSuggestedOffset !== offset
+      ? boundedSuggestedOffset
+      : Math.max(0, offset - limit)
+    : null;
   const page = Math.floor(offset / limit) + 1;
   const previousPage = previousOffset === null ? null : Math.floor(previousOffset / limit) + 1;
   const savedAtValues = completeSavedAtReceipts.map((receipt) => Date.parse(receipt.saved_at)).filter(Number.isFinite);
@@ -272,13 +276,13 @@ export function formatReceiptsJson(
   const boundedNextPage = boundedNextOffset === null
     ? null
     : Math.floor(boundedNextOffset / limit) + 1;
-  const guidanceOffset = shown === 0 && boundedSuggestedOffset !== null
+  const guidanceOffset = shown === 0 && boundedSuggestedOffset !== null && boundedSuggestedOffset !== offset
     ? boundedSuggestedOffset
     : boundedNextOffset !== null ? boundedNextOffset
       : previousOffset !== null ? previousOffset
         : null;
   const guidance = {
-    action: shown === 0 && suggestedOffset !== null
+    action: shown === 0 && boundedSuggestedOffset !== null && boundedSuggestedOffset !== offset
       ? 'retry' as const
       : boundedNextOffset !== null ? 'next' as const
         : previousOffset !== null ? 'previous' as const
