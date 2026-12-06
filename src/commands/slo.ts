@@ -260,6 +260,8 @@ export interface SloStatusJson {
   remaining: number;
   hasMore: boolean;
   nextOffset: number | null;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
 }
 
 export interface SloViolationJson {
@@ -300,9 +302,18 @@ export function formatSloStatusJson(
   offset = 0,
 ): string {
   const shownViolations = selectSloStatusViolations(compliance.violations, limit, offset);
-  const remaining = Math.max(0, compliance.violations.length - offset - shownViolations.length);
+  const totalViolations = compliance.violations.length;
+  const remaining = Math.max(0, totalViolations - offset - shownViolations.length);
   const nextOffset = offset + shownViolations.length < compliance.violations.length
     ? offset + shownViolations.length
+    : null;
+  const emptyReason = shownViolations.length === 0
+    ? totalViolations === 0 ? 'collection' : 'page'
+    : null;
+  const suggestedOffset = emptyReason === 'page'
+    ? limit === undefined
+      ? 0
+      : Math.floor((totalViolations - 1) / limit) * limit
     : null;
   const record: SloStatusJson = {
     enabled: compliance.slo_config.enabled,
@@ -314,7 +325,7 @@ export function formatSloStatusJson(
     recall: compliance.recall_compliance_percent,
     crossSession: compliance.cross_session_success_percent,
     failures: compliance.failure_count,
-    violations: compliance.violations.length,
+    violations: totalViolations,
     violationDetails: shownViolations.map((violation): SloViolationJson => ({
       sloType: violation.slo_type,
       actual: violation.actual_value,
@@ -328,6 +339,8 @@ export function formatSloStatusJson(
     remaining,
     hasMore: nextOffset !== null,
     nextOffset,
+    emptyReason,
+    suggestedOffset,
   };
   return JSON.stringify(record, null, 2);
 }
