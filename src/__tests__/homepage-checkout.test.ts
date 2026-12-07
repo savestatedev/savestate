@@ -69,9 +69,10 @@ describe('homepage checkout CTAs', () => {
   });
 
   it('surfaces the memory explain workflow in the CLI reference', () => {
-    expect(homepage).toContain('Ten commands. Full control.');
+    expect(homepage).toContain('Thirteen commands. Full control.');
     expect(homepage).toMatch(/savestate memory<\/span> <span class="desc">explain<\/span>/);
     expect(homepage).toContain('Explain ranked memory matches and their freshness');
+    expect(homepage).toMatch(/savestate migrate/);
   });
 
   it('points the Get Started footer CTAs at the live Payment Links', () => {
@@ -80,11 +81,9 @@ describe('homepage checkout CTAs', () => {
   });
 
   it('tells a paying stranger how fulfillment works after checkout', () => {
-    expect(homepage).toMatch(/claim the API key yourself/);
-    expect(homepage).toMatch(/POST \/v1\/keys returns 402 with pay_url and claim_url; poll claim_url/);
+    expect(homepage).toMatch(/After you pay, your API key is emailed/);
     expect(homepage).toMatch(/savestate login/);
-    expect(homepage).not.toMatch(/API key is emailed/);
-    expect(homepage).not.toMatch(/API key by email/);
+    expect(homepage).toMatch(/Card today\. No waitlist\./);
   });
 
   it('does not keep a Pro waitlist on the homepage', () => {
@@ -96,7 +95,7 @@ describe('homepage checkout CTAs', () => {
   });
 
   it('shows the current release and supported AI clients in the hero', () => {
-    expect(homepage).toMatch(/v0\.9\.0: cross-snapshot search/);
+    expect(homepage).toMatch(/v0\.9\.1: cross-snapshot search/);
     expect(homepage).toMatch(/across ChatGPT, Claude, Gemini, Claude Code, Cursor, and Clawdbot\./);
   });
 

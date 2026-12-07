@@ -622,9 +622,9 @@ describe('public marketing checkout CTAs', () => {
       expect(hasOg(html, 'twitter:title')).toBe(true);
     }
     expect(homepage).toMatch(/When the chat dies, your agent still knows/i);
-    expect(homepage).toContain('"softwareVersion": "0.9.0"');
-    expect(homepage).toContain('v0.9.0: cross-snapshot search, MCP memory tools, fitness scoring');
-    expect(homepage).not.toContain('0.9.1');
+    expect(homepage).toContain('"softwareVersion": "0.9.1"');
+    expect(homepage).toContain('v0.9.1: cross-snapshot search, MCP memory tools, fitness scoring');
+    expect(homepage).not.toContain('0.9.0');
     expect(post).toMatch(/Claude Code/);
     expect(post).toMatch(/Cursor/);
     expect(post).toMatch(/Clawdbot/);
@@ -644,7 +644,8 @@ describe('public marketing checkout CTAs', () => {
     expect(pricing).toMatch(/HTTP 402/);
     expect(pricing).toMatch(/pay_url/);
     expect(pricing).toMatch(/claim_url/);
-    expect(pricing).not.toMatch(/API key is emailed/);
+    expect(pricing).toMatch(/After you pay, your API key is emailed/);
+    expect(pricing).toMatch(/savestate login/);
     expect(pricing).not.toMatch(/—/);
   });
 

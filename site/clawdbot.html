@@ -428,7 +428,7 @@ footer a { color: var(--text-muted); }
       <p>Full Clawdbot support. Scheduled snapshots. Cloud storage you can search. The next process is the same agent — SOUL.md, MEMORY.md, skills, gateway — not a stranger.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="clawdbot-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="clawdbot-team-checkout">Team is $29/month</a>
-      <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
+      <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
     </div>
 
     <h2>A restart is not a restore</h2>
@@ -444,7 +444,7 @@ footer a { color: var(--text-muted); }
       <li><strong>Gateway config</strong> <code>openclaw.json</code> / <code>clawdbot.json</code> under <code>~/.openclaw</code> (or the legacy <code>~/.clawdbot</code> / <code>~/.moltbot</code> dirs). Secrets redacted by default.</li>
       <li><strong>Conversations</strong> Session JSONL under the gateway agents directory. Metadata always; content when the file fits.</li>
     </ul>
-    <p class="note">Credentials stay out unless you opt in. Channel tokens are a re-auth after restore, not something we silently copy. That is the honest first-party path — not the same as Cursor’s community adapter, and we do not pretend it is.</p>
+    <p class="note">Credentials stay out unless you opt in. Channel tokens are a re-auth after restore, not something we silently copy. Clawdbot restore rewrites workspace files. Cursor is also a built-in adapter; it restores MCP config and rules, and does not write chat history back into the live IDE SQLite.</p>
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
     <h2>Pro is the path a stranger can take</h2>
@@ -472,7 +472,7 @@ footer a { color: var(--text-muted); }
       <p>Subscribe to Pro. The Clawdbot that knew you this morning still knows you after the gateway comes back.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="clawdbot-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="clawdbot-footer-team-checkout">Team is $29/month</a>
-      <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
+      <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
       <a href="https://www.npmjs.com/package/@savestate/cli" class="cta-secondary" target="_blank" rel="noopener" data-cta="clawdbot-npm-secondary">Prefer the CLI first? Install from npm</a>
     </div>
   </div>
