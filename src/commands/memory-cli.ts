@@ -636,6 +636,17 @@ export function resolveMemoryListLimit(
   return parseMemoryLimit(pageSizeValue ?? limitValue, 20);
 }
 
+/** Resolve the readable page-size alias shared by memory status commands. */
+export function resolveMemoryPageSize(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): string | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue ?? limitValue;
+}
+
 /** Resolve a page number into the existing bounded offset contract. */
 export function resolveMemoryListOffset(
   offsetValue: string | undefined,
@@ -829,11 +840,13 @@ export function registerMemoryCommands(program: Command): void {
     .option('-t, --to <tier>', 'Target tier (L1 or L2)', 'L1')
     .option('-s, --snapshot <id>', 'Snapshot to modify (default: latest)')
     .option('--limit <n>', 'Maximum number of status field rows to show')
+    .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--offset <n>', 'Skip the first N status field rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -842,7 +855,7 @@ export function registerMemoryCommands(program: Command): void {
           to: parseMemoryPromoteTo(options.to),
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           offset: options.offset,
         });
       } catch (err) {
@@ -858,11 +871,13 @@ export function registerMemoryCommands(program: Command): void {
     .option('-t, --to <tier>', 'Target tier (L2 or L3)', 'L3')
     .option('-s, --snapshot <id>', 'Snapshot to modify (default: latest)')
     .option('--limit <n>', 'Maximum number of status field rows to show')
+    .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--offset <n>', 'Skip the first N status field rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -871,7 +886,7 @@ export function registerMemoryCommands(program: Command): void {
           to: parseMemoryDemoteTo(options.to),
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           offset: options.offset,
         });
       } catch (err) {
@@ -886,11 +901,13 @@ export function registerMemoryCommands(program: Command): void {
     .description('Pin a memory (prevents automatic demotion; single non-empty memory id)')
     .option('-s, --snapshot <id>', 'Snapshot to modify (default: latest)')
     .option('--limit <n>', 'Maximum number of status field rows to show')
+    .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--offset <n>', 'Skip the first N status field rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -898,7 +915,7 @@ export function registerMemoryCommands(program: Command): void {
         await pinMemoryCommand(storage, passphrase, id, {
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           offset: options.offset,
         });
       } catch (err) {
@@ -913,11 +930,13 @@ export function registerMemoryCommands(program: Command): void {
     .description('Unpin a memory (allows automatic demotion; single non-empty memory id)')
     .option('-s, --snapshot <id>', 'Snapshot to modify (default: latest)')
     .option('--limit <n>', 'Maximum number of status field rows to show')
+    .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--offset <n>', 'Skip the first N status field rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -925,7 +944,7 @@ export function registerMemoryCommands(program: Command): void {
         await unpinMemoryCommand(storage, passphrase, id, {
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           offset: options.offset,
         });
       } catch (err) {
@@ -941,10 +960,12 @@ export function registerMemoryCommands(program: Command): void {
     .option('-s, --snapshot <id>', 'Snapshot to modify (default: latest)')
     .option('--dry-run', 'Show what would change without applying')
     .option('--limit <n>', 'Maximum number of tier changes to show')
+    .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--offset <n>', 'Skip the first N tier changes (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (options) => {
       try {
+        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -953,7 +974,7 @@ export function registerMemoryCommands(program: Command): void {
           snapshotId: parseMemorySnapshot(options.snapshot),
           dryRun: options.dryRun,
           format: options.json ? 'json' : 'pretty',
-          limit: options.limit,
+          limit,
           offset: options.offset,
         });
       } catch (err) {
@@ -968,10 +989,12 @@ export function registerMemoryCommands(program: Command): void {
     .description('Show tier configuration')
     .option('-s, --snapshot <id>', 'Snapshot to inspect (default: latest)')
     .option('--limit <n>', 'Maximum number of configuration setting rows to show')
+    .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--offset <n>', 'Skip the first N configuration setting rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (options) => {
       try {
+        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -979,7 +1002,7 @@ export function registerMemoryCommands(program: Command): void {
         await showTierConfig(storage, passphrase, {
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
-          limit: parseMemoryConfigLimit(options.limit),
+          limit: parseMemoryConfigLimit(limit),
           offset: parseMemoryConfigOffset(options.offset),
         });
       } catch (err) {
