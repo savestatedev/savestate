@@ -367,6 +367,8 @@ export function validateMemoryEntry(
     return rejectionResult(input, 'Memory source identifier must not be empty');
   }
 
+  const sourceId = input.sourceId.trim();
+
   if (typeof input.content !== 'string') {
     return rejectionResult(input, 'Memory content must be a string');
   }
@@ -440,7 +442,7 @@ export function validateMemoryEntry(
     accepted: true,
     quarantined,
     sourceType,
-    sourceId: input.sourceId,
+    sourceId,
     normalizedContent: content,
     normalizedContentType,
     detectedFormat,

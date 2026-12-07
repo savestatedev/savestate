@@ -54,6 +54,17 @@ describe('memory validation', () => {
       expect(result.rejectionReason).toContain('source identifier');
     });
 
+    it('trims accepted provenance identifiers', () => {
+      const result = validateMemoryEntry({
+        content: 'Remember this preference',
+        sourceType: 'user_input',
+        sourceId: '  chat:preferences  ',
+      });
+
+      expect(result.accepted).toBe(true);
+      expect(result.sourceId).toBe('chat:preferences');
+    });
+
     it('rejects null bytes and control chars', () => {
       const result = validateMemoryEntry({
         content: 'hello\u0000world',
