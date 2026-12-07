@@ -81,6 +81,28 @@ describe('savestate slo report --limit', () => {
       previousOffset: 0,
       hasMore: true,
       nextOffset: 4,
+      guidance: { action: 'next', offset: 4, page: 3 },
+    });
+  });
+
+  it('suggests the nearest populated page when JSON starts past the end', () => {
+    const report = {
+      report_id: 'slo_page',
+      period_start: '2026-12-05T00:00:00.000Z',
+      period_end: '2026-12-06T00:00:00.000Z',
+      total_queries: 0,
+      fresh_queries: 0,
+      relevant_queries: 0,
+      successful_recalls: 0,
+      total_failures: 0,
+      avg_staleness_score: 0,
+      namespace_compliance: [],
+    } as never;
+
+    expect(JSON.parse(formatSloReportJson(report, 5, 2, 8))).toMatchObject({
+      emptyReason: 'page',
+      suggestedOffset: 4,
+      guidance: { action: 'retry', offset: 4, page: 3 },
     });
   });
 });

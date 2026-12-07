@@ -421,6 +421,13 @@ export interface SloReportJson {
   nextOffset: number | null;
   emptyReason: 'collection' | 'page' | null;
   suggestedOffset: number | null;
+  guidance: SloReportPaginationGuidance;
+}
+
+export interface SloReportPaginationGuidance {
+  action: 'none' | 'next' | 'previous' | 'retry';
+  offset: number | null;
+  page: number | null;
 }
 
 export function formatSloStatusJson(
@@ -599,6 +606,20 @@ export function formatSloReportJson(
   const suggestedOffset = emptyReason === 'page' && limit !== undefined
     ? Math.floor((totalNamespaces - 1) / limit) * limit
     : null;
+  const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+  const guidance: SloReportPaginationGuidance = {
+    action: suggestedOffset !== null
+      ? 'retry'
+      : nextOffset !== null
+        ? 'next'
+        : previousOffset !== null
+          ? 'previous'
+          : 'none',
+    offset: guidanceOffset,
+    page: guidanceOffset === null || pageSize === null
+      ? null
+      : Math.floor(guidanceOffset / pageSize) + 1,
+  };
   const record: SloReportJson = {
     reportId: report.report_id,
     periodStart: report.period_start,
@@ -623,6 +644,7 @@ export function formatSloReportJson(
     nextOffset,
     emptyReason,
     suggestedOffset,
+    guidance,
   };
   return JSON.stringify(record, null, 2);
 }
