@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapshotIndexEntry } from '../../index-file.js';
-import { parsePruneLimit, planPrune } from '../prune.js';
+import { parsePruneLimit, planPrune, resolvePruneLimit } from '../prune.js';
 
 function entry(
   partial: Pick<SnapshotIndexEntry, 'id' | 'adapter'> & Partial<SnapshotIndexEntry>,
@@ -21,6 +21,16 @@ describe('savestate prune --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parsePruneLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolvePruneLimit(undefined, '12')).toBe(12);
+  });
+
+  it('rejects combining --limit with --page-size', () => {
+    expect(() => resolvePruneLimit('10', '12')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', '1e2', '0x10', 'nope'])('rejects invalid value %s', (value) => {

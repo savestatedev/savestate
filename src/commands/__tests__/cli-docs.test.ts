@@ -633,6 +633,16 @@ describe('CLI docs', () => {
     expect(prune).toContain('export function parsePruneLimit');
   });
 
+  it('documents prune --page-size as the readable limit alias', () => {
+    const pruneSection = docs.slice(docs.indexOf('id="prune"'), docs.indexOf('id="antibodies"'));
+    const pruneBlock = cli.slice(cli.indexOf("command('prune')"), cli.indexOf("command('diff <a> <b>')"));
+    expect(pruneSection).toContain('--page-size');
+    expect(pruneSection).toContain('readable alias for <code>--limit</code>');
+    expect(pruneSection).toContain('savestate prune --keep-last 1 --offset 10 --page-size 5');
+    expect(pruneBlock).toContain(".option('--page-size <n>'");
+    expect(prune).toContain('export function resolvePruneLimit');
+  });
+
   it('documents prune --offset as a bounded non-negative integer', () => {
     const pruneSection = docs.slice(docs.indexOf('id="prune"'), docs.indexOf('id="antibodies"'));
     const pruneBlock = cli.slice(cli.indexOf("command('prune')"), cli.indexOf("command('diff <a> <b>')"));

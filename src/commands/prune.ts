@@ -27,6 +27,7 @@ interface PruneOptions {
   tag?: string;
   label?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   apply?: boolean;
   json?: boolean;
@@ -201,6 +202,17 @@ export function parsePruneLimit(value: string | undefined): number | undefined {
   return limit;
 }
 
+/** Resolve prune --limit and its readable alias without allowing ambiguity. */
+export function resolvePruneLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return parsePruneLimit(pageSizeValue ?? limitValue);
+}
+
 /** Parse prune --offset without treating invalid skips as an empty prune plan. */
 export function parsePruneOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -304,7 +316,7 @@ export async function pruneCommand(options: PruneOptions): Promise<void> {
   parsePruneSnapshot(options.snapshot);
   parsePruneTag(options.tag);
   parsePruneLabel(options.label);
-  parsePruneLimit(options.limit);
+  resolvePruneLimit(options.limit, options.pageSize);
   parsePruneOffset(options.offset);
 
   if (!options.json) {
@@ -340,7 +352,7 @@ export async function pruneCommand(options: PruneOptions): Promise<void> {
     snapshot: parsePruneSnapshot(options.snapshot),
     tag: parsePruneTag(options.tag),
       label: parsePruneLabel(options.label),
-      limit: parsePruneLimit(options.limit),
+      limit: resolvePruneLimit(options.limit, options.pageSize),
       offset: parsePruneOffset(options.offset),
     });
 
