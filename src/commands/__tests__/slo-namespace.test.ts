@@ -12,7 +12,17 @@ describe('savestate slo --namespace', () => {
     expect(parseSloNamespace(' org:app:agent ')).toBe('org:app:agent');
   });
 
-  it.each(['', ' ', ',', 'org:app:agent,other', 'org app:agent'])(
+  it.each([
+    '',
+    ' ',
+    ',',
+    'org:app',
+    'org:app:agent:user:extra',
+    ':app:agent',
+    'org::agent',
+    'org:app:agent,other',
+    'org app:agent',
+  ])(
     'rejects invalid value %s',
     (value) => {
       expect(() => parseSloNamespace(value)).toThrow(
