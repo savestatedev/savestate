@@ -501,13 +501,13 @@ const MAX_ACL_LIMIT = 1000;
 const MAX_ACL_OFFSET = 1000;
 
 /** Parse acl list --limit without turning user input errors into an empty commitment list. */
-export function parseAclLimit(value: string | undefined): number | undefined {
+export function parseAclLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_LIMIT}.`,
     );
   }
   return limit;
@@ -521,7 +521,7 @@ export function resolveAclLimit(
   if (limit !== undefined && pageSize !== undefined) {
     throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
   }
-  return parseAclLimit(pageSize ?? limit);
+  return pageSize === undefined ? parseAclLimit(limit) : parseAclLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N commitments when --limit is set. */
@@ -552,13 +552,13 @@ export function applyAclOffset<T>(commitments: T[], offset: number | undefined):
 const MAX_ACL_VERIFY_LIMIT = 1000;
 
 /** Parse acl verify --limit without turning user input errors into an empty verify. */
-export function parseAclVerifyLimit(value: string | undefined): number | undefined {
+export function parseAclVerifyLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_VERIFY_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_VERIFY_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_VERIFY_LIMIT}.`,
     );
   }
   return limit;
@@ -572,7 +572,7 @@ export function resolveAclVerifyLimit(
   if (limit !== undefined && pageSize !== undefined) {
     throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
   }
-  return parseAclVerifyLimit(pageSize ?? limit);
+  return pageSize === undefined ? parseAclVerifyLimit(limit) : parseAclVerifyLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N verify status field rows when --limit is set. */
@@ -584,13 +584,13 @@ export function selectAclVerifyEntries<T>(entries: T[], limit?: number): T[] {
 const MAX_ACL_GATE_LIMIT = 1000;
 
 /** Parse acl gate --limit without turning user input errors into an empty gate. */
-export function parseAclGateLimit(value: string | undefined): number | undefined {
+export function parseAclGateLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_GATE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_GATE_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_GATE_LIMIT}.`,
     );
   }
   return limit;
@@ -604,7 +604,7 @@ export function resolveAclGateLimit(
   if (limit !== undefined && pageSize !== undefined) {
     throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
   }
-  return parseAclGateLimit(pageSize ?? limit);
+  return pageSize === undefined ? parseAclGateLimit(limit) : parseAclGateLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N gate status field rows when --limit is set. */
@@ -616,13 +616,13 @@ export function selectAclGateEntries<T>(entries: T[], limit?: number): T[] {
 const MAX_ACL_PROPOSE_LIMIT = 1000;
 
 /** Parse acl propose --limit without turning user input errors into an empty propose. */
-export function parseAclProposeLimit(value: string | undefined): number | undefined {
+export function parseAclProposeLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_PROPOSE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_PROPOSE_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_PROPOSE_LIMIT}.`,
     );
   }
   return limit;
@@ -636,7 +636,7 @@ export function resolveAclProposeLimit(
   if (limit !== undefined && pageSize !== undefined) {
     throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
   }
-  return parseAclProposeLimit(pageSize ?? limit);
+  return pageSize === undefined ? parseAclProposeLimit(limit) : parseAclProposeLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N propose status field rows when --limit is set. */

@@ -14,6 +14,12 @@ describe('savestate acl --limit', () => {
     expect(resolveAclLimit(undefined, '12')).toBe(12);
   });
 
+  it('names the alias when its value is invalid', () => {
+    expect(() => resolveAclLimit(undefined, 'many')).toThrow(
+      'Invalid --page-size value "many". Expected a positive integer up to 1000.',
+    );
+  });
+
   it('rejects combining limit and page-size', () => {
     expect(() => resolveAclLimit('5', '10')).toThrow(
       'Cannot use --limit and --page-size together; choose one page-size option.',
