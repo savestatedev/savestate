@@ -440,7 +440,8 @@ footer a:hover { color: var(--blue); }
 
 <footer>
   <div class="container">
-    <p>© 2025 <a href="https://savestate.dev">SaveState.dev</a> · <a href="https://github.com/savestatedev/savestate">GitHub</a> · <a href="/docs/">Documentation</a></p>
+    <p>© <span id="footer-year">2026</span> <a href="https://savestate.dev">SaveState.dev</a> · <a href="https://github.com/savestatedev/savestate">GitHub</a> · <a href="/docs/">Documentation</a></p>
+    <script>document.getElementById('footer-year').textContent = String(new Date().getFullYear());</script>
   </div>
 </footer>
 

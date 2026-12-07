@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Pricing | SaveState</title>
-<meta name="description" content="SaveState pricing: the CLI is free. Pro is $9/mo. Team is $29/mo. After you pay, claim the API key from claim_url.">
+<meta name="description" content="SaveState pricing: the CLI is free. Pro is $9/mo. Team is $29/mo. After you pay, your API key is emailed.">
 <link rel="canonical" href="https://savestate.dev/pricing">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://savestate.dev/pricing">
 <meta property="og:title" content="Pricing | SaveState">
-<meta property="og:description" content="The CLI is free. Pro is $9/mo. Team is $29/mo. After you pay, claim the API key from claim_url.">
+<meta property="og:description" content="The CLI is free. Pro is $9/mo. Team is $29/mo. After you pay, your API key is emailed.">
 <meta property="og:image" content="https://savestate.dev/og-image.png">
 <meta property="og:site_name" content="SaveState">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://savestate.dev/pricing">
 <meta name="twitter:title" content="Pricing | SaveState">
-<meta name="twitter:description" content="The CLI is free. Pro is $9/mo. Team is $29/mo. After you pay, claim the API key from claim_url.">
+<meta name="twitter:description" content="The CLI is free. Pro is $9/mo. Team is $29/mo. After you pay, your API key is emailed.">
 <meta name="twitter:image" content="https://savestate.dev/og-image.png">
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +61,7 @@
     <span class="sidebar-label">Plans</span>
     <ul class="sidebar-nav">
       <li><a href="#plans" class="active">Free, Pro, Team</a></li>
-      <li><a href="#claim">Claim the API key</a></li>
+      <li><a href="#claim">Get the API key</a></li>
     </ul>
   </div>
   <div class="sidebar-section">
@@ -104,7 +104,7 @@
           <li><strong>Everything in Free</strong></li>
           <li>Scheduled auto-backups</li>
           <li>Cloud storage (10 GB)</li>
-          <li>All 6 platform adapters</li>
+          <li>All 8 platform adapters</li>
           <li>Search across snapshots</li>
           <li>Web dashboard</li>
           <li>Email alerts on failures</li>
@@ -129,8 +129,9 @@
       </div>
     </div>
 
-    <h2 id="claim">Claim the API key</h2>
-    <p>After you pay, claim the API key yourself from the claim URL. Then <code>savestate login</code>. Card today. No waitlist.</p>
+    <h2 id="claim">Get the API key</h2>
+    <p>After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
+    <p>Agents can also start checkout via the keys API:</p>
     <ol>
       <li>POST <code>https://savestate.dev/v1/keys</code> with an empty JSON body. The response is HTTP 402 and always includes <code>pay_url</code> and <code>claim_url</code>.</li>
       <li>Open <code>pay_url</code> to pay for Pro ($9/mo) in Stripe Checkout. For Team ($29/mo), use the Subscribe to Team button above.</li>

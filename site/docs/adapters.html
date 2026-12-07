@@ -81,7 +81,7 @@
 <main class="docs-main">
   <div class="docs-content">
     <h1>Platform Adapters</h1>
-    <p class="subtitle">SaveState ships with 6 built-in adapters. Each knows how to extract and restore state for a specific AI platform.</p>
+    <p class="subtitle">SaveState ships with 8 built-in adapters. Each knows how to extract and restore state for a specific AI platform.</p>
 
     <h2 id="overview">Overview</h2>
     <p>Adapters are checked in priority order during auto-detection. The first adapter whose <code>detect()</code> method returns true is used. You can override this with <code>--adapter &lt;id&gt;</code>.</p>
@@ -93,24 +93,28 @@
       <tbody>
         <tr><td><code>clawdbot</code></td><td>Clawdbot / Moltbot</td><td>✅ Full</td><td>✅ Full</td><td>Direct file access</td></tr>
         <tr><td><code>claude-code</code></td><td>Claude Code</td><td>✅ Full</td><td>✅ Full</td><td>Direct file access</td></tr>
-        <tr><td><code>openai-assistants</code></td><td>OpenAI Assistants API</td><td>✅ Full</td><td>✅ Full</td><td>API (v2)</td></tr>
         <tr><td><code>claude-web</code></td><td>Claude (claude.ai)</td><td>✅ Full</td><td>⚠️ Partial</td><td>Data export</td></tr>
+        <tr><td><code>openai-assistants</code></td><td>OpenAI Assistants API</td><td>✅ Full</td><td>✅ Full</td><td>API (v2)</td></tr>
         <tr><td><code>chatgpt</code></td><td>ChatGPT</td><td>✅ Full</td><td>⚠️ Partial</td><td>Data export</td></tr>
         <tr><td><code>gemini</code></td><td>Google Gemini</td><td>✅ Full</td><td>⚠️ Partial</td><td>Takeout + API</td></tr>
+        <tr><td><code>cursor</code></td><td>Cursor</td><td>✅ Full</td><td>⚠️ Partial</td><td>Direct file access</td></tr>
+        <tr><td><code>windsurf</code></td><td>Windsurf</td><td>✅ Full</td><td>⚠️ Partial</td><td>Direct file access</td></tr>
       </tbody>
     </table>
 
-    <p><strong>Full restore</strong> means SaveState can programmatically recreate your AI state. <strong>Partial restore</strong> means a restore guide is generated for manual re-entry (the platforms don't provide import APIs).</p>
+    <p><strong>Full restore</strong> means SaveState can programmatically recreate your AI state. <strong>Partial restore</strong> means a restore guide is generated for manual re-entry, or that some live IDE state (for example chat SQLite) is left untouched on purpose.</p>
 
     <h2 id="detection">Detection Order</h2>
     <p>When you run <code>savestate snapshot</code> without <code>--adapter</code>, adapters are tried in this order:</p>
     <ol>
-      <li><strong>Clawdbot</strong> — looks for <code>SOUL.md</code>, <code>memory.md</code>, <code>AGENTS.md</code>, or <code>memory/</code> directory</li>
-      <li><strong>Claude Code</strong> — looks for <code>CLAUDE.md</code> or <code>.claude/</code> directory</li>
-      <li><strong>Claude Web</strong> — checks <code>SAVESTATE_CLAUDE_EXPORT</code> env var, or <code>claude-export/</code>, or <code>.savestate/imports/claude/</code></li>
-      <li><strong>OpenAI Assistants</strong> — checks for <code>OPENAI_API_KEY</code> env var or <code>.openai/</code> directory</li>
-      <li><strong>ChatGPT</strong> — checks <code>SAVESTATE_CHATGPT_EXPORT</code> env var, or <code>chatgpt-export/</code>, or <code>conversations.json</code></li>
-      <li><strong>Gemini</strong> — checks <code>SAVESTATE_GEMINI_EXPORT</code> env var, <code>Gemini Apps/</code> directory, or <code>GOOGLE_API_KEY</code></li>
+      <li><strong>Clawdbot</strong>. Looks for <code>SOUL.md</code>, <code>memory.md</code>, <code>AGENTS.md</code>, or <code>memory/</code> directory</li>
+      <li><strong>Claude Code</strong>. Looks for <code>CLAUDE.md</code> or <code>.claude/</code> directory</li>
+      <li><strong>Claude Web</strong>. Checks <code>SAVESTATE_CLAUDE_EXPORT</code> env var, or <code>claude-export/</code>, or <code>.savestate/imports/claude/</code></li>
+      <li><strong>OpenAI Assistants</strong>. Checks for <code>OPENAI_API_KEY</code> env var or <code>.openai/</code> directory</li>
+      <li><strong>ChatGPT</strong>. Checks <code>SAVESTATE_CHATGPT_EXPORT</code> env var, or <code>chatgpt-export/</code>, or <code>conversations.json</code></li>
+      <li><strong>Gemini</strong>. Checks <code>SAVESTATE_GEMINI_EXPORT</code> env var, <code>Gemini Apps/</code> directory, or <code>GOOGLE_API_KEY</code></li>
+      <li><strong>Cursor</strong>. Looks for <code>~/.cursor</code> or project <code>.cursor/</code></li>
+      <li><strong>Windsurf</strong>. Looks for <code>~/.codeium/windsurf</code>, project <code>.windsurf/</code>, or <code>.windsurfrules</code></li>
     </ol>
 
     <hr>
@@ -283,13 +287,56 @@
       </ul>
     </div>
 
+    <!-- Cursor -->
+    <div class="adapter-card">
+      <h3>🖱️ Cursor <span class="adapter-badge badge-partial">Extract + Partial Restore</span></h3>
+      <p>Built-in adapter for the Cursor IDE. Captures global and project MCP config plus rules. Chat history is extracted for search; restore does not write back into Cursor's live SQLite.</p>
+
+      <h4>What it captures</h4>
+      <ul>
+        <li><strong>Tools:</strong> <code>~/.cursor/mcp.json</code> and project <code>.cursor/mcp.json</code></li>
+        <li><strong>Identity:</strong> <code>~/.cursor/composer-rules</code></li>
+        <li><strong>Skills:</strong> project <code>.cursor/rules/*.mdc</code></li>
+        <li><strong>Conversations:</strong> Composer / AI chat rows from workspace <code>state.vscdb</code> (extract for search)</li>
+        <li><strong>File manifest:</strong> Project file tree (paths + sizes)</li>
+      </ul>
+
+      <h4>Detection</h4>
+      <p>Looks for <code>~/.cursor</code> or a project <code>.cursor/</code> directory.</p>
+
+      <h4>Restore capabilities</h4>
+      <p>Partial. Restores MCP config, composer-rules, and project rules. Does not write chat history back into the live IDE SQLite.</p>
+    </div>
+
+    <!-- Windsurf -->
+    <div class="adapter-card">
+      <h3>🌊 Windsurf <span class="adapter-badge badge-partial">Extract + Partial Restore</span></h3>
+      <p>Built-in adapter for the Windsurf IDE. Captures global MCP config and rules plus project rules. Chat history is extracted for search; restore does not write back into Windsurf's live SQLite.</p>
+
+      <h4>What it captures</h4>
+      <ul>
+        <li><strong>Tools:</strong> <code>~/.codeium/windsurf/mcp_config.json</code></li>
+        <li><strong>Identity:</strong> <code>~/.codeium/windsurf/memories/global_rules.md</code></li>
+        <li><strong>Skills:</strong> project <code>.windsurf/rules/*.md</code></li>
+        <li><strong>Scripts:</strong> legacy project <code>.windsurfrules</code></li>
+        <li><strong>Conversations:</strong> Cascade / Codeium chat rows from globalStorage SQLite (extract for search)</li>
+        <li><strong>File manifest:</strong> Project file tree (paths + sizes)</li>
+      </ul>
+
+      <h4>Detection</h4>
+      <p>Looks for <code>~/.codeium/windsurf</code>, project <code>.windsurf/</code>, or <code>.windsurfrules</code>.</p>
+
+      <h4>Restore capabilities</h4>
+      <p>Partial. Restores MCP config, global rules, and project rules. Does not write chat history back into the live IDE SQLite.</p>
+    </div>
+
     <h2 id="pro">Subscribe</h2>
     <p>Pro is $9/month. Encrypted portable memory you can snapshot, restore, search, and migrate from the CLI. Card today. No waitlist.</p>
     <p>
-      <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn btn-primary" data-cta="docs-adapters-pro-checkout">Subscribe to Pro — $9/mo</a>
+      <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn btn-primary" data-cta="docs-adapters-pro-checkout">Subscribe to Pro. $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="btn btn-secondary" data-cta="docs-adapters-team-checkout">Team is $29/month</a>
     </p>
-    <p>After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
+    <p>After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
 
     <!-- Page Nav -->
     <div class="page-nav">

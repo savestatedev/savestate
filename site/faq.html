@@ -51,7 +51,7 @@
       "name": "How do I export AI conversation history?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "SaveState CLI exports AI conversation history from ChatGPT, Claude, Gemini, Copilot, and other platforms. Run 'savestate snapshot' to export all conversations to an encrypted archive. Use 'savestate list' to view your backup history."
+        "text": "SaveState CLI exports AI conversation history from ChatGPT, Claude, Gemini, Cursor, Windsurf, and other supported platforms. Run 'savestate snapshot' to export all conversations to an encrypted archive. Use 'savestate list' to view your backup history."
       }
     },
     {
@@ -75,7 +75,7 @@
       "name": "How do I subscribe to SaveState Pro?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Pro is $9/month. Open the live Stripe Payment Link on savestate.dev — there is no waitlist. Team is $29/month for shared snapshots and audit export."
+        "text": "Pro is $9/month. Open the live Stripe Payment Link on savestate.dev. There is no waitlist. Team is $29/month for shared snapshots and audit export."
       }
     },
     {
@@ -386,7 +386,7 @@ footer a:hover { color: var(--blue); }
 <main>
   <div class="container">
     <h1>Frequently Asked Questions</h1>
-    <p class="subtitle">When the chat dies, your agent still knows. Encrypted portable memory for Claude Code, Cursor, and Clawdbot — plus the CLI path for developers.</p>
+    <p class="subtitle">When the chat dies, your agent still knows. Encrypted portable memory for Claude Code, Cursor, and Clawdbot, plus the CLI path for developers.</p>
 
     <section class="faq-section">
 
@@ -425,14 +425,14 @@ footer a:hover { color: var(--blue); }
           <li>Automatic format conversion between platforms</li>
           <li>Preserves conversation context and history</li>
           <li>Migrates custom instructions and preferences</li>
-          <li>Supports ChatGPT, Claude, Gemini, Copilot, and more</li>
+          <li>Supports ChatGPT, Claude, Gemini, Cursor, Windsurf, and more</li>
         </ul>
       </article>
 
       <!-- Q3: How to export AI conversation history -->
       <article class="faq-item" id="export-ai-history">
         <h2>How do I export AI conversation history?</h2>
-        <p><span class="answer-lead">SaveState CLI exports AI conversation history from ChatGPT, Claude, Gemini, GitHub Copilot, and other AI platforms.</span> Run the <code>savestate snapshot</code> command to create a complete export of all your conversations in an encrypted, portable archive format.</p>
+        <p><span class="answer-lead">SaveState CLI exports AI conversation history from ChatGPT, Claude, Gemini, Cursor, Windsurf, and other supported AI platforms.</span> Run the <code>savestate snapshot</code> command to create a complete export of all your conversations in an encrypted, portable archive format.</p>
         
         <div class="command-block">
           <code><span class="prompt">$ </span>savestate snapshot</code><br>
@@ -442,7 +442,7 @@ footer a:hover { color: var(--blue); }
         <p>The snapshot command exports your complete AI conversation history. Use <code>savestate list</code> to view all your backups and <code>savestate restore</code> to recover any previous state.</p>
         
         <ul class="features">
-          <li>Export from 6+ AI platforms (ChatGPT, Claude, Gemini, etc.)</li>
+          <li>Export from 8 built-in adapters (ChatGPT, Claude, Gemini, Cursor, Windsurf, and more)</li>
           <li>Portable SAF archive format</li>
           <li>Version history with incremental snapshots</li>
           <li>Works on macOS, Linux, and Windows</li>
@@ -459,7 +459,7 @@ footer a:hover { color: var(--blue); }
           <code><span class="prompt">$ </span>savestate restore --snapshot latest</code>
         </div>
         
-        <p>ChatGPT memories, Claude Projects context, and custom instructions are all included in SaveState snapshots. If you ever need to restore your AI to a previous state — or migrate to a new account — your memories come with you.</p>
+        <p>ChatGPT memories, Claude Projects context, and custom instructions are all included in SaveState snapshots. If you ever need to restore your AI to a previous state, or migrate to a new account, your memories come with you.</p>
         
         <ul class="features">
           <li>Captures ChatGPT memories and custom instructions</li>
@@ -472,7 +472,7 @@ footer a:hover { color: var(--blue); }
       <!-- Q5: When the chat dies -->
       <article class="faq-item" id="when-the-chat-dies">
         <h2>What happens to my agent memory when the chat dies?</h2>
-        <p><span class="answer-lead">The next session starts blank — unless the memory is yours.</span> Claude Code, Cursor, and Clawdbot already store rules, MCP config, and threads on disk. Close the window and you cannot search last Tuesday. Switch machines and you start over.</p>
+        <p><span class="answer-lead">The next session starts blank, unless the memory is yours.</span> Claude Code, Cursor, and Clawdbot already store rules, MCP config, and threads on disk. Close the window and you cannot search last Tuesday. Switch machines and you start over.</p>
         <p>SaveState snapshots identity, memories, conversations, and tools into an encrypted archive. Restore it and the agent still knows you. Read <a href="/blog/when-the-chat-dies">When the Chat Dies, Your Agent Still Knows</a>.</p>
       </article>
 
@@ -500,11 +500,11 @@ footer a:hover { color: var(--blue); }
           <code><span class="prompt">$ </span>savestate snapshot --adapter cursor</code>
         </div>
         
-        <p>SaveState.dev provides the infrastructure developers need: AES-256 encryption, incremental snapshots that save bandwidth, and cloud storage integration with S3 and Cloudflare R2. The CLI runs locally — your data never touches our servers unless you choose cloud backup.</p>
+        <p>SaveState.dev provides the infrastructure developers need: AES-256 encryption, incremental snapshots that save bandwidth, and cloud storage integration with S3 and Cloudflare R2. The CLI runs locally. Your data never touches our servers unless you choose cloud backup.</p>
         
         <ul class="features">
           <li>Purpose-built for AI coding agents</li>
-          <li>Supports Claude Code, Cursor, Windsurf, Copilot</li>
+          <li>Supports Claude Code, Cursor, Windsurf, Clawdbot</li>
           <li>AES-256 encryption with local key storage</li>
           <li>Incremental snapshots capture only what changed</li>
           <li>Self-hosted or cloud storage options</li>
@@ -540,7 +540,7 @@ footer a:hover { color: var(--blue); }
         Subscribe to Pro →
       </a>
       <p style="margin-top: 16px; font-size: 14px;"><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" data-cta="faq-footer-team-checkout">Team is $29/month</a></p>
-      <p style="margin-top: 12px; font-size: 13px; color: var(--text-dim, #64748b);">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
+      <p style="margin-top: 12px; font-size: 13px; color: var(--text-dim, #64748b);">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
       <p style="margin-top: 16px; font-size: 14px;"><a href="https://www.npmjs.com/package/@savestate/cli" target="_blank" rel="noopener" data-cta="faq-npm-secondary">Prefer the CLI first? Install from npm</a></p>
     </section>
 
@@ -549,7 +549,8 @@ footer a:hover { color: var(--blue); }
 
 <footer>
   <div class="container">
-    <p>© 2025 <a href="https://savestate.dev">SaveState.dev</a> · <a href="https://github.com/savestatedev/savestate">GitHub</a> · <a href="/docs/">Documentation</a></p>
+    <p>© <span id="faq-year">2026</span> <a href="https://savestate.dev">SaveState.dev</a> · <a href="https://github.com/savestatedev/savestate">GitHub</a> · <a href="/docs/">Documentation</a></p>
+    <script>document.getElementById('faq-year').textContent = String(new Date().getFullYear());</script>
   </div>
 </footer>
 
