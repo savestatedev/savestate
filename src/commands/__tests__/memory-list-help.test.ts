@@ -4,7 +4,9 @@ import {
   parseMemoryFreshness,
   parseMemoryListFormat,
   registerMemoryCommands,
+  resolveMemoryPageSize,
   resolveMemoryListFormat,
+  validateMemoryLogPagination,
 } from '../memory-cli.js';
 
 describe('savestate memory list help', () => {
@@ -79,6 +81,32 @@ describe('savestate memory list help', () => {
     const explain = memory?.commands.find((command) => command.name() === 'explain');
     expect(explain?.options.some((option) => option.long === '--format')).toBe(true);
     expect(parseMemoryListFormat(' json-summary ')).toBe('json-summary');
+  });
+
+  it('exposes the documented page-size alias on memory status commands', () => {
+    const program = new Command();
+    registerMemoryCommands(program);
+    const memory = program.commands.find((command) => command.name() === 'memory');
+
+    for (const name of ['promote', 'demote', 'pin', 'unpin', 'apply-policies', 'config']) {
+      const command = memory?.commands.find((candidate) => candidate.name() === name);
+      expect(command?.options.some((option) => option.long === '--page-size')).toBe(true);
+    }
+
+    expect(resolveMemoryPageSize(undefined, ' 12 ')).toBe(' 12 ');
+    expect(() => resolveMemoryPageSize('10', '20')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
+  });
+
+  it('preflights memory log pagination before storage access', () => {
+    expect(() => validateMemoryLogPagination('nope', undefined, undefined, undefined)).toThrow(
+      'Invalid --limit value "nope"',
+    );
+    expect(() => validateMemoryLogPagination(undefined, undefined, '20', '2')).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => validateMemoryLogPagination(undefined, undefined, undefined, '2')).not.toThrow();
   });
 
   it('normalizes the hyphenated confirmation state for CLI users', () => {
