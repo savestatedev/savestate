@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAclLimit, parseAclLimit } from '../acl.js';
+import { applyAclLimit, parseAclLimit, resolveAclLimit } from '../acl.js';
 
 describe('savestate acl --limit', () => {
   it('defaults to undefined', () => {
@@ -8,6 +8,16 @@ describe('savestate acl --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseAclLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveAclLimit(undefined, '12')).toBe(12);
+  });
+
+  it('rejects combining limit and page-size', () => {
+    expect(() => resolveAclLimit('5', '10')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', 'nope'])('rejects invalid value %s', (value) => {
