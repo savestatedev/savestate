@@ -21,6 +21,7 @@ interface ScheduleOptions {
   status?: boolean;
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -74,6 +75,17 @@ export function parseScheduleLimit(value: string | undefined): number | undefine
   return limit;
 }
 
+/** Resolve schedule --limit and its readable alias without allowing ambiguity. */
+export function resolveScheduleLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return parseScheduleLimit(pageSizeValue ?? limitValue);
+}
+
 /** Keep the first N schedule status field rows when --limit is set. */
 export function selectScheduleStatusEntries<T>(entries: T[], limit?: number): T[] {
   if (limit === undefined) return entries;
@@ -110,11 +122,11 @@ export function selectScheduleOffsetEntries<T>(entries: T[], offset?: number): T
 /** Apply schedule --offset then --limit. */
 export function applyScheduleFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectScheduleStatusEntries(
     selectScheduleOffsetEntries(entries, parseScheduleOffset(options.offset)),
-    parseScheduleLimit(options.limit),
+    resolveScheduleLimit(options.limit, options.pageSize),
   );
 }
 
@@ -201,7 +213,7 @@ async function verifySubscription(): Promise<{ valid: boolean; tier?: string; er
 }
 
 export async function scheduleCommand(options: ScheduleOptions): Promise<void> {
-  parseScheduleLimit(options.limit);
+  resolveScheduleLimit(options.limit, options.pageSize);
   parseScheduleOffset(options.offset);
 
   if (!options.json) {
@@ -316,7 +328,7 @@ function getScheduleStatus(): ScheduleStatus {
 
 function printScheduleStatusEntries(
   rows: string[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): void {
   for (const row of applyScheduleFilters(rows, options)) {
     console.log(row);
@@ -325,7 +337,7 @@ function printScheduleStatusEntries(
 
 async function showStatus(
   asJson?: boolean,
-  options: { offset?: string; limit?: string } = {},
+  options: { offset?: string; limit?: string; pageSize?: string } = {},
 ): Promise<void> {
   const status = getScheduleStatus();
   if (asJson) {
