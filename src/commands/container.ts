@@ -670,6 +670,17 @@ export function parseExportLimit(value: string | undefined): number | undefined 
   return limit;
 }
 
+/** Resolve the readable export page-size alias without silently choosing between limits. */
+export function resolveExportLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): string | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue ?? limitValue;
+}
+
 /** Keep the first N packed components when --limit is set. */
 export function selectExportComponents<T>(components: T[], limit?: number): T[] {
   if (limit === undefined) return components;
@@ -1045,6 +1056,7 @@ export interface ExportOptions {
   description?: string;
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -1093,7 +1105,7 @@ export async function exportState(options: ExportOptions): Promise<ExportResult>
 
     let limit: number | undefined;
     try {
-      limit = parseExportLimit(options.limit);
+      limit = parseExportLimit(resolveExportLimit(options.limit, options.pageSize));
       parseExportOffset(options.offset);
     } catch (error: any) {
       console.error(`Error: ${error.message}`);
@@ -2107,6 +2119,7 @@ export function registerContainerCommands(program: Command) {
     .option('--dry-run', 'Show what would be exported without writing')
     .option('--description <text>', 'Optional human-readable description for the export (non-empty)')
     .option('--limit <n>', 'Maximum number of packed components to show')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N packed components (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (opts) => {
@@ -2127,6 +2140,7 @@ export function registerContainerCommands(program: Command) {
         description: opts.description,
         json: opts.json,
         limit: opts.limit,
+        pageSize: opts.pageSize,
         offset: opts.offset,
       });
       if (!result.written && !result.dryRun) {

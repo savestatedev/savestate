@@ -284,7 +284,9 @@ describe('CLI docs', () => {
     expect(exportSection).toContain('Must be a positive integer up to 1000');
     expect(exportSection).toContain('savestate export -a my-agent -o agent.savestate --limit 5');
     expect(exportBlock).toContain(".option('--limit <n>'");
+    expect(exportBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
     expect(container).toContain('export function parseExportLimit');
+    expect(container).toContain('export function resolveExportLimit');
   });
 
   it('documents export --offset as a bounded non-negative integer', () => {

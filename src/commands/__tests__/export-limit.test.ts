@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseExportLimit, selectExportComponents } from '../container.js';
+import { parseExportLimit, resolveExportLimit, selectExportComponents } from '../container.js';
 
 describe('savestate export --limit', () => {
   it('defaults to undefined', () => {
@@ -8,6 +8,13 @@ describe('savestate export --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseExportLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias and rejects ambiguous limits', () => {
+    expect(resolveExportLimit(undefined, '12')).toBe('12');
+    expect(() => resolveExportLimit('10', '20')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', 'nope'])('rejects invalid value %s', (value) => {
