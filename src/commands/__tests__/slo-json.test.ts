@@ -99,6 +99,24 @@ describe('savestate slo --json', () => {
     expect(parsed.freshness.recallTargetPercent).toBe(95);
   });
 
+  it('pages configuration entries for JSON consumers', () => {
+    const parsed = JSON.parse(formatSloConfigJson(DEFAULT_SLO_CONFIG, 2, 2)) as SloConfigJson;
+    expect(parsed.entries).toEqual([
+      { key: 'evaluationIntervalMinutes', value: 60 },
+      { key: 'freshness.maxAgeHours', value: 2160 },
+    ]);
+    expect(parsed.total).toBe(6);
+    expect(parsed.shown).toBe(2);
+    expect(parsed.offset).toBe(2);
+    expect(parsed.limit).toBe(2);
+    expect(parsed.page).toBe(2);
+    expect(parsed.totalPages).toBe(3);
+    expect(parsed.hasPrevious).toBe(true);
+    expect(parsed.previousOffset).toBe(0);
+    expect(parsed.hasMore).toBe(true);
+    expect(parsed.nextOffset).toBe(4);
+  });
+
   it('records empty reports with zero counts', () => {
     const parsed = JSON.parse(formatSloReportJson(emptyReport)) as SloReportJson;
     expect(parsed.reportId).toBe('slo_empty');

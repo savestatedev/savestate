@@ -348,6 +348,21 @@ export interface SloConfigJson {
     relevanceThreshold: number;
     recallTargetPercent: number;
   };
+  entries: Array<{ key: string; value: boolean | number }>;
+  total: number;
+  shown: number;
+  offset: number;
+  limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number;
+  remaining: number;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
 }
 
 export interface SloReportJson {
@@ -459,7 +474,30 @@ export function formatSloStatusMissingJson(namespace: string): string {
   );
 }
 
-export function formatSloConfigJson(config: SLOConfig): string {
+export function formatSloConfigJson(
+  config: SLOConfig,
+  limit?: number,
+  offset = 0,
+): string {
+  const entries: Array<{ key: string; value: boolean | number }> = [
+    { key: 'enabled', value: config.enabled },
+    { key: 'alertThresholdPercent', value: config.alert_threshold_percent },
+    { key: 'evaluationIntervalMinutes', value: config.evaluation_interval_minutes },
+    { key: 'freshness.maxAgeHours', value: config.freshness.max_age_hours },
+    { key: 'freshness.relevanceThreshold', value: config.freshness.relevance_threshold },
+    { key: 'freshness.recallTargetPercent', value: config.freshness.recall_target_percent },
+  ];
+  const visibleEntries = selectSloConfigEntries(entries, limit, offset);
+  const total = entries.length;
+  const shown = visibleEntries.length;
+  const remaining = Math.max(0, total - offset - shown);
+  const nextOffset = offset + shown < total ? offset + shown : null;
+  const emptyReason = shown === 0 ? (total === 0 ? 'collection' : 'page') : null;
+  const pageSize = limit ?? null;
+  const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
+  const totalPages = pageSize === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageSize);
+  const hasPrevious = pageSize !== null && offset > 0;
+
   const record: SloConfigJson = {
     enabled: config.enabled,
     alertThresholdPercent: config.alert_threshold_percent,
@@ -469,6 +507,23 @@ export function formatSloConfigJson(config: SLOConfig): string {
       relevanceThreshold: config.freshness.relevance_threshold,
       recallTargetPercent: config.freshness.recall_target_percent,
     },
+    entries: visibleEntries,
+    total,
+    shown,
+    offset,
+    limit: limit ?? null,
+    page,
+    pageSize,
+    totalPages,
+    remaining,
+    hasPrevious,
+    previousOffset: limit === undefined || offset === 0 ? null : Math.max(0, offset - limit),
+    hasMore: nextOffset !== null,
+    nextOffset,
+    emptyReason,
+    suggestedOffset: emptyReason === 'page' && limit !== undefined
+      ? Math.floor((total - 1) / limit) * limit
+      : null,
   };
   return JSON.stringify(record, null, 2);
 }
@@ -754,7 +809,7 @@ async function sloConfig(options: { set?: string; json?: boolean; limit?: string
   }
 
   if (options.json) {
-    console.log(formatSloConfigJson(config));
+    console.log(formatSloConfigJson(config, limit, offset ?? 0));
     return;
   }
 
