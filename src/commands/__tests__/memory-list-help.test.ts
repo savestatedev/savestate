@@ -6,6 +6,7 @@ import {
   registerMemoryCommands,
   resolveMemoryPageSize,
   resolveMemoryListFormat,
+  validateMemoryLogPagination,
 } from '../memory-cli.js';
 
 describe('savestate memory list help', () => {
@@ -96,6 +97,16 @@ describe('savestate memory list help', () => {
     expect(() => resolveMemoryPageSize('10', '20')).toThrow(
       'Cannot use --limit with --page-size; choose one page-size option.',
     );
+  });
+
+  it('preflights memory log pagination before storage access', () => {
+    expect(() => validateMemoryLogPagination('nope', undefined, undefined, undefined)).toThrow(
+      'Invalid --limit value "nope"',
+    );
+    expect(() => validateMemoryLogPagination(undefined, undefined, '20', '2')).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => validateMemoryLogPagination(undefined, undefined, undefined, '2')).not.toThrow();
   });
 
   it('normalizes the hyphenated confirmation state for CLI users', () => {

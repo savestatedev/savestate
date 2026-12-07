@@ -29,6 +29,8 @@ import {
   parseMemoryExpireLimit,
   parseMemoryExpireOffset,
   resolveMemoryExpireLimit,
+  resolveMemoryLogPageLimit,
+  resolveMemoryLogOffset,
 } from './memory-lifecycle.js';
 import { loadConfig } from '../config.js';
 import { resolveStorage } from '../storage/index.js';
@@ -645,6 +647,17 @@ export function resolveMemoryPageSize(
     throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
   }
   return pageSizeValue ?? limitValue;
+}
+
+/** Validate audit-log pagination before loading storage or prompting for a passphrase. */
+export function validateMemoryLogPagination(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+): void {
+  const limit = resolveMemoryLogPageLimit(limitValue, pageSizeValue, pageValue);
+  resolveMemoryLogOffset(offsetValue, pageValue, limit ?? undefined);
 }
 
 /** Resolve a page number into the existing bounded offset contract. */
@@ -1271,6 +1284,12 @@ export function registerMemoryCommands(program: Command): void {
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        validateMemoryLogPagination(
+          options.limit,
+          options.pageSize,
+          options.offset,
+          options.page,
+        );
         const format = resolveMemoryListFormat(
           parseMemoryListFormat(options.format),
           options.json,
