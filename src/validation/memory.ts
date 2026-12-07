@@ -18,6 +18,7 @@ export type MemoryContentFormat = 'text' | 'json' | 'html' | 'markdown';
 
 export interface MemoryValidationConfig {
   maxEntryLength: number;
+  maxSourceIdLength: number;
   quarantineThreshold: number;
   maxJsonDepth: number;
   maxJsonNodes: number;
@@ -49,6 +50,7 @@ export interface MemoryValidationResult {
 
 export const DEFAULT_MEMORY_VALIDATION_CONFIG: MemoryValidationConfig = {
   maxEntryLength: 16_000,
+  maxSourceIdLength: 512,
   quarantineThreshold: 0.45,
   maxJsonDepth: 12,
   maxJsonNodes: 5_000,
@@ -371,6 +373,13 @@ export function validateMemoryEntry(
 
   if (hasEncodingArtifacts(sourceId)) {
     return rejectionResult(input, 'Memory source identifier contains encoding artifacts');
+  }
+
+  if (sourceId.length > config.maxSourceIdLength) {
+    return rejectionResult(
+      input,
+      `Memory source identifier exceeds max length (${config.maxSourceIdLength})`,
+    );
   }
 
   if (typeof input.content !== 'string') {

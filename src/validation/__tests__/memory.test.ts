@@ -77,6 +77,18 @@ describe('memory validation', () => {
       expect(result.rejectionReason).toContain('encoding artifacts');
     });
 
+    it('rejects oversized provenance identifiers', () => {
+      const result = validateMemoryEntry({
+        content: 'Remember this preference',
+        sourceType: 'user_input',
+        sourceId: 'x'.repeat(DEFAULT_MEMORY_VALIDATION_CONFIG.maxSourceIdLength + 1),
+      });
+
+      expect(result.accepted).toBe(false);
+      expect(result.rejectionReason).toContain('source identifier');
+      expect(result.rejectionReason).toContain('max length');
+    });
+
     it('rejects null bytes and control chars', () => {
       const result = validateMemoryEntry({
         content: 'hello\u0000world',
