@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseScheduleLimit, selectScheduleStatusEntries } from '../schedule.js';
+import {
+  parseScheduleLimit,
+  resolveScheduleLimit,
+  selectScheduleStatusEntries,
+} from '../schedule.js';
 
 describe('savestate schedule --limit', () => {
   it('defaults to undefined', () => {
@@ -39,5 +43,15 @@ describe('savestate schedule --limit', () => {
   it('returns all rows when --limit is omitted', () => {
     const entries = [{ id: 'enabled' }, { id: 'interval' }];
     expect(selectScheduleStatusEntries(entries, undefined)).toEqual(entries);
+  });
+
+  it('accepts --page-size as a readable alias', () => {
+    expect(resolveScheduleLimit(undefined, '2')).toBe(2);
+  });
+
+  it('rejects ambiguous page-size options', () => {
+    expect(() => resolveScheduleLimit('2', '2')).toThrow(
+      'Cannot use --limit and --page-size together; choose one page-size option.',
+    );
   });
 });
