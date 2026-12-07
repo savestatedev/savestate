@@ -75,6 +75,7 @@ describe('savestate slo status --limit', () => {
       previousOffset: 0,
       hasMore: true,
       nextOffset: 2,
+      guidance: { action: 'next', offset: 2, page: 3 },
     });
   });
 
@@ -131,6 +132,29 @@ describe('savestate slo status --limit', () => {
       suggestedOffset: 2,
       hasMore: false,
       nextOffset: null,
+      guidance: { action: 'retry', offset: 2, page: 2 },
+    });
+  });
+
+  it('does not advertise navigation for an empty collection at a stale offset', () => {
+    const compliance = {
+      slo_config: { enabled: true },
+      namespace_key: 'default:default:default',
+      is_compliant: true,
+      evaluated_at: '2026-12-06T00:00:00.000Z',
+      freshness_compliance_percent: 100,
+      relevance_compliance_percent: 100,
+      recall_compliance_percent: 100,
+      cross_session_success_percent: 100,
+      failure_count: 0,
+      violations: [],
+    } as never;
+
+    expect(JSON.parse(formatSloStatusJson(compliance, 2, 8))).toMatchObject({
+      emptyReason: 'collection',
+      hasPrevious: false,
+      previousOffset: null,
+      guidance: { action: 'none', offset: null, page: null },
     });
   });
 });

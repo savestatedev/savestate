@@ -354,6 +354,13 @@ export interface SloStatusJson {
   nextOffset: number | null;
   emptyReason: 'collection' | 'page' | null;
   suggestedOffset: number | null;
+  guidance: SloStatusPaginationGuidance;
+}
+
+export interface SloStatusPaginationGuidance {
+  action: 'none' | 'next' | 'previous' | 'retry';
+  offset: number | null;
+  page: number | null;
 }
 
 export interface SloViolationJson {
@@ -435,13 +442,27 @@ export function formatSloStatusJson(
   const totalPages = pageSize === null
     ? totalViolations > 0 ? 1 : 0
     : Math.ceil(totalViolations / pageSize);
-  const hasPrevious = pageSize !== null && offset > 0;
+  const hasPrevious = pageSize !== null && offset > 0 && totalViolations > 0;
   const previousOffset = hasPrevious ? Math.max(0, offset - pageSize) : null;
   const suggestedOffset = emptyReason === 'page'
     ? limit === undefined
       ? 0
       : Math.floor((totalViolations - 1) / limit) * limit
     : null;
+  const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+  const guidance: SloStatusPaginationGuidance = {
+    action: suggestedOffset !== null
+      ? 'retry'
+      : nextOffset !== null
+        ? 'next'
+        : previousOffset !== null
+          ? 'previous'
+          : 'none',
+    offset: guidanceOffset,
+    page: guidanceOffset === null || pageSize === null
+      ? null
+      : Math.floor(guidanceOffset / pageSize) + 1,
+  };
   const record: SloStatusJson = {
     enabled: compliance.slo_config.enabled,
     namespace: compliance.namespace_key,
@@ -473,6 +494,7 @@ export function formatSloStatusJson(
     nextOffset,
     emptyReason,
     suggestedOffset,
+    guidance,
   };
   return JSON.stringify(record, null, 2);
 }
