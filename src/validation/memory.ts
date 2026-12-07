@@ -369,6 +369,10 @@ export function validateMemoryEntry(
 
   const sourceId = input.sourceId.trim();
 
+  if (hasEncodingArtifacts(sourceId)) {
+    return rejectionResult(input, 'Memory source identifier contains encoding artifacts');
+  }
+
   if (typeof input.content !== 'string') {
     return rejectionResult(input, 'Memory content must be a string');
   }
