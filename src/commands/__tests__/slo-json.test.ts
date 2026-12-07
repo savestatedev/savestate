@@ -115,6 +115,14 @@ describe('savestate slo --json', () => {
     expect(parsed.previousOffset).toBe(0);
     expect(parsed.hasMore).toBe(true);
     expect(parsed.nextOffset).toBe(4);
+    expect(parsed.guidance).toEqual({ action: 'next', offset: 4, page: 3 });
+  });
+
+  it('guides config consumers back from an exhausted page', () => {
+    const parsed = JSON.parse(formatSloConfigJson(DEFAULT_SLO_CONFIG, 2, 8)) as SloConfigJson;
+    expect(parsed.emptyReason).toBe('page');
+    expect(parsed.suggestedOffset).toBe(4);
+    expect(parsed.guidance).toEqual({ action: 'retry', offset: 4, page: 3 });
   });
 
   it('records empty reports with zero counts', () => {

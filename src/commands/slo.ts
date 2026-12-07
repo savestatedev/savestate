@@ -395,6 +395,13 @@ export interface SloConfigJson {
   nextOffset: number | null;
   emptyReason: 'collection' | 'page' | null;
   suggestedOffset: number | null;
+  guidance: SloConfigPaginationGuidance;
+}
+
+export interface SloConfigPaginationGuidance {
+  action: 'none' | 'next' | 'previous' | 'retry';
+  offset: number | null;
+  page: number | null;
 }
 
 export interface SloReportJson {
@@ -551,6 +558,24 @@ export function formatSloConfigJson(
   const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
   const totalPages = pageSize === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageSize);
   const hasPrevious = pageSize !== null && offset > 0;
+  const previousOffset = hasPrevious ? Math.max(0, offset - pageSize) : null;
+  const suggestedOffset = emptyReason === 'page' && limit !== undefined
+    ? Math.floor((total - 1) / limit) * limit
+    : null;
+  const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+  const guidance: SloConfigPaginationGuidance = {
+    action: suggestedOffset !== null
+      ? 'retry'
+      : nextOffset !== null
+        ? 'next'
+        : previousOffset !== null
+          ? 'previous'
+          : 'none',
+    offset: guidanceOffset,
+    page: guidanceOffset === null || pageSize === null
+      ? null
+      : Math.floor(guidanceOffset / pageSize) + 1,
+  };
 
   const record: SloConfigJson = {
     enabled: config.enabled,
@@ -571,13 +596,12 @@ export function formatSloConfigJson(
     totalPages,
     remaining,
     hasPrevious,
-    previousOffset: limit === undefined || offset === 0 ? null : Math.max(0, offset - limit),
+    previousOffset,
     hasMore: nextOffset !== null,
     nextOffset,
     emptyReason,
-    suggestedOffset: emptyReason === 'page' && limit !== undefined
-      ? Math.floor((total - 1) / limit) * limit
-      : null,
+    suggestedOffset,
+    guidance,
   };
   return JSON.stringify(record, null, 2);
 }
