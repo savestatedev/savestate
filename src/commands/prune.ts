@@ -245,6 +245,13 @@ export function selectPruneOffsetEntries<T>(entries: T[], offset?: number): T[] 
   return entries.slice(offset);
 }
 
+/** Keep pagination and retention decisions stable when snapshots share a timestamp. */
+function comparePruneSnapshots(a: SnapshotIndexEntry, b: SnapshotIndexEntry): number {
+  const timestampOrder = new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
+  if (timestampOrder !== 0) return timestampOrder;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 export interface PrunePlan {
   keep: SnapshotIndexEntry[];
   drop: SnapshotIndexEntry[];
@@ -446,7 +453,7 @@ export function planPrune(
   let scoped = snapshots.filter(inScope);
   if (limit !== undefined || offset !== undefined) {
     scoped = selectPruneOffsetEntries(
-      [...scoped].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
+      [...scoped].sort(comparePruneSnapshots),
       offset,
     );
     if (limit !== undefined) {
@@ -458,9 +465,7 @@ export function planPrune(
     adapter !== undefined || exclude !== undefined || sinceMs !== undefined || untilMs !== undefined || snapshotId !== undefined || tag !== undefined || label !== undefined || limit !== undefined || offset !== undefined
       ? snapshots.filter((snapshot) => !scopedSet.has(snapshot))
       : [];
-  const sorted = [...scoped].sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-  );
+  const sorted = [...scoped].sort(comparePruneSnapshots);
 
   const keepSet = new Set<string>();
   const dropSet = new Set<string>();

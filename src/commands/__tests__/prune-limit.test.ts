@@ -72,6 +72,19 @@ describe('savestate prune --limit', () => {
     expect(plan.keep.map((snapshot) => snapshot.id).sort()).toEqual(['new', 'old']);
   });
 
+  it('uses snapshot id as a stable tie-breaker for equal timestamps', () => {
+    const plan = planPrune(
+      [
+        entry({ id: 'zeta', adapter: 'chatgpt', timestamp: '2026-08-01T00:00:00Z' }),
+        entry({ id: 'alpha', adapter: 'chatgpt', timestamp: '2026-08-01T00:00:00Z' }),
+        entry({ id: 'beta', adapter: 'chatgpt', timestamp: '2026-08-01T00:00:00Z' }),
+      ],
+      { keepLast: 1 },
+    );
+    expect(plan.keep.map((snapshot) => snapshot.id)).toEqual(['alpha']);
+    expect(plan.drop.map((snapshot) => snapshot.id)).toEqual(['beta', 'zeta']);
+  });
+
   it('ANDs --adapter with --limit', () => {
     const plan = planPrune(
       [
