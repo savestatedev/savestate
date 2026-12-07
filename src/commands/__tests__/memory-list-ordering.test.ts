@@ -20,16 +20,23 @@ describe('savestate memory list ordering', () => {
     expect(resolveMemoryListOrdering('oldest', undefined, undefined, undefined)).toEqual({
       oldestFirst: true,
       importantFirst: false,
+      freshnessFirst: false,
     });
     expect(resolveMemoryListOrdering(undefined, false, false, true)).toEqual({
       oldestFirst: false,
       importantFirst: true,
+      freshnessFirst: false,
+    });
+    expect(resolveMemoryListOrdering('freshness', undefined, undefined, undefined)).toEqual({
+      oldestFirst: false,
+      importantFirst: false,
+      freshnessFirst: true,
     });
   });
 
   it('rejects invalid or ambiguous sort selectors', () => {
     expect(() => parseMemoryListSort('latest')).toThrow(
-      'Expected one of newest (recent), oldest, or important.',
+      'Expected one of newest (recent), oldest, important, or freshness (needs confirmation first).',
     );
     expect(() => resolveMemoryListOrdering('newest', false, false, true)).toThrow(
       'Cannot use --sort with ordering flags',

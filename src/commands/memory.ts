@@ -1781,8 +1781,21 @@ export function sortMemoryListEntries(
   entries: MemoryEntry[],
   oldestFirst = false,
   importantFirst = false,
+  freshnessFirst = false,
+  now = new Date(),
 ): MemoryEntry[] {
   return [...entries].sort((a, b) => {
+    if (freshnessFirst) {
+      const freshnessRank = (entry: MemoryEntry): number => {
+        const state = getMemoryFreshness(entry, now).state;
+        return state === 'needs_confirmation' ? 3 : state === 'stale' ? 2 : 1;
+      };
+      const freshnessDifference = freshnessRank(b) - freshnessRank(a);
+      if (freshnessDifference !== 0) return freshnessDifference;
+
+      const importanceDifference = getMemoryListImportance(b) - getMemoryListImportance(a);
+      if (importanceDifference !== 0) return importanceDifference;
+    }
     if (importantFirst) {
       const importanceDifference = getMemoryListImportance(b) - getMemoryListImportance(a);
       if (importanceDifference !== 0) return importanceDifference;
@@ -1822,7 +1835,11 @@ export function formatMemoryListImportance(entry: MemoryEntry): string {
 export function formatMemoryListOrderingSummary(
   oldestFirst = false,
   importantFirst = false,
+  freshnessFirst = false,
 ): string {
+  if (freshnessFirst) {
+    return 'Ordering: needs confirmation first, then stale, then active (ties by importance, newest first)';
+  }
   if (importantFirst) {
     return `Ordering: highest importance first (ties ${oldestFirst ? 'oldest first' : 'newest first'}, then id)`;
   }
@@ -2088,6 +2105,7 @@ export async function listMemories(
     minImportance?: number;
     maxImportance?: number;
     importantFirst?: boolean;
+    freshnessFirst?: boolean;
     oldestFirst?: boolean;
     limit?: number;
     offset?: number;
@@ -2158,6 +2176,7 @@ export async function listMemories(
     normalized.core,
     options?.oldestFirst,
     options?.importantFirst,
+    options?.freshnessFirst,
   );
 
   // Filter by tier
@@ -2242,7 +2261,7 @@ export async function listMemories(
     maxImportance: options?.maxImportance,
   });
   if (filterSummary) console.log(`Filters: ${filterSummary}\n`);
-  console.log(formatMemoryListOrderingSummary(options?.oldestFirst, options?.importantFirst));
+  console.log(formatMemoryListOrderingSummary(options?.oldestFirst, options?.importantFirst, options?.freshnessFirst));
 
   const pageSummary = formatMemoryListPageSummary(total, entries.length, offset, options?.limit);
   if (pageSummary) {
