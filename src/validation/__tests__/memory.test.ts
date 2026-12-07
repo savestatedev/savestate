@@ -65,6 +65,17 @@ describe('memory validation', () => {
       expect(result.sourceId).toBe('chat:preferences');
     });
 
+    it('normalizes canonically equivalent provenance identifiers', () => {
+      const result = validateMemoryEntry({
+        content: 'Remember this preference',
+        sourceType: 'user_input',
+        sourceId: 'cafe\u0301:preferences',
+      });
+
+      expect(result.accepted).toBe(true);
+      expect(result.sourceId).toBe('café:preferences');
+    });
+
     it('rejects provenance identifiers with control characters', () => {
       const result = validateMemoryEntry({
         content: 'Remember this preference',

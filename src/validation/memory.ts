@@ -369,7 +369,8 @@ export function validateMemoryEntry(
     return rejectionResult(input, 'Memory source identifier must not be empty');
   }
 
-  const sourceId = input.sourceId.trim();
+  // Canonically equivalent Unicode identifiers must address the same source.
+  const sourceId = input.sourceId.trim().normalize('NFC');
 
   if (hasEncodingArtifacts(sourceId)) {
     return rejectionResult(input, 'Memory source identifier contains encoding artifacts');
