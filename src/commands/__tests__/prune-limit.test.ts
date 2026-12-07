@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapshotIndexEntry } from '../../index-file.js';
-import { parsePruneLimit, parsePruneOffset, planPrune, resolvePruneLimit } from '../prune.js';
+import { parseKeepLast, parsePruneLimit, parsePruneOffset, planPrune, resolvePruneLimit } from '../prune.js';
 
 function entry(
   partial: Pick<SnapshotIndexEntry, 'id' | 'adapter'> & Partial<SnapshotIndexEntry>,
@@ -15,6 +15,10 @@ function entry(
 }
 
 describe('savestate prune --limit', () => {
+  it('accepts surrounding whitespace for keep-last', () => {
+    expect(parseKeepLast(' 12 ')).toBe(12);
+  });
+
   it('leaves the snapshot set uncapped when omitted', () => {
     expect(parsePruneLimit(undefined)).toBeUndefined();
   });

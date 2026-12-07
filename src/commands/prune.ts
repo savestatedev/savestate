@@ -52,13 +52,14 @@ const PRUNE_ADAPTER_LIST = PRUNE_ADAPTERS.join(', ');
 export function parseKeepLast(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
       `Invalid --keep-last value "${value}". Expected a positive integer up to ${MAX_KEEP_LAST}.`,
     );
   }
 
-  const keepLast = Number(value);
+  const keepLast = Number(normalized);
   if (!Number.isInteger(keepLast) || keepLast < 1 || keepLast > MAX_KEEP_LAST) {
     throw new Error(
       `Invalid --keep-last value "${value}". Expected a positive integer up to ${MAX_KEEP_LAST}.`,
