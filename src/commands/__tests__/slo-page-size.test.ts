@@ -15,6 +15,12 @@ describe('savestate slo --page-size', () => {
     expect(resolveSloLimit(undefined, '12', parse)).toBe(12);
   });
 
+  it('trims surrounding whitespace for every page-size parser', () => {
+    expect(parseSloStatusLimit(' 12 ')).toBe(12);
+    expect(parseSloReportLimit(' 12 ')).toBe(12);
+    expect(parseSloConfigLimit(' 12 ')).toBe(12);
+  });
+
   it('rejects ambiguous limit options', () => {
     expect(() => resolveSloLimit('10', '12', parseSloReportLimit)).toThrow(
       'Cannot use --limit and --page-size together; choose one page-size option.',

@@ -65,13 +65,14 @@ const MAX_SLO_OFFSET = 1000;
 export function parseSloOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
       `Invalid --offset value "${value}". Expected a non-negative integer up to ${MAX_SLO_OFFSET}.`,
     );
   }
 
-  const offset = Number(value);
+  const offset = Number(normalized);
   if (!Number.isInteger(offset) || offset < 0 || offset > MAX_SLO_OFFSET) {
     throw new Error(
       `Invalid --offset value "${value}". Expected a non-negative integer up to ${MAX_SLO_OFFSET}.`,
@@ -121,13 +122,14 @@ export function resolveSloOffset(
 export function parseSloReportLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_REPORT_LIMIT}.`,
     );
   }
 
-  const limit = Number(value);
+  const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SLO_REPORT_LIMIT) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_REPORT_LIMIT}.`,
@@ -198,13 +200,14 @@ const MAX_SLO_STATUS_LIMIT = 1000;
 export function parseSloStatusLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_STATUS_LIMIT}.`,
     );
   }
 
-  const limit = Number(value);
+  const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SLO_STATUS_LIMIT) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_STATUS_LIMIT}.`,
@@ -225,13 +228,14 @@ const MAX_SLO_CONFIG_LIMIT = 1000;
 export function parseSloConfigLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_CONFIG_LIMIT}.`,
     );
   }
 
-  const limit = Number(value);
+  const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SLO_CONFIG_LIMIT) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_SLO_CONFIG_LIMIT}.`,
