@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapshotIndexEntry } from '../../index-file.js';
-import { parsePruneLimit, planPrune, resolvePruneLimit } from '../prune.js';
+import { parsePruneLimit, parsePruneOffset, planPrune, resolvePruneLimit } from '../prune.js';
 
 function entry(
   partial: Pick<SnapshotIndexEntry, 'id' | 'adapter'> & Partial<SnapshotIndexEntry>,
@@ -21,6 +21,11 @@ describe('savestate prune --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parsePruneLimit('12')).toBe(12);
+  });
+
+  it('accepts surrounding whitespace from scripted callers', () => {
+    expect(parsePruneLimit(' 12 ')).toBe(12);
+    expect(resolvePruneLimit(undefined, ' 12 ')).toBe(12);
   });
 
   it('accepts the readable page-size alias', () => {
@@ -44,6 +49,10 @@ describe('savestate prune --limit', () => {
     expect(() => parsePruneLimit('1001')).toThrow(
       'Invalid --limit value "1001". Expected a positive integer up to 1000.',
     );
+  });
+
+  it('accepts surrounding whitespace for offsets', () => {
+    expect(parsePruneOffset(' 12 ')).toBe(12);
   });
 
   it('only considers the N most recent snapshots', () => {
