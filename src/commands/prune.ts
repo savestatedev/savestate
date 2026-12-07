@@ -133,7 +133,11 @@ export function parsePruneSince(value: string | undefined): number | undefined {
 export function parsePruneUntil(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
 
-  const ms = new Date(value).getTime();
+  const normalized = value.trim();
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.test(normalized);
+  const ms = dateOnly
+    ? new Date(`${normalized}T23:59:59.999Z`).getTime()
+    : new Date(normalized).getTime();
   if (Number.isNaN(ms)) {
     throw new Error(
       `Invalid --until value "${value}". Expected an ISO 8601 date.`,

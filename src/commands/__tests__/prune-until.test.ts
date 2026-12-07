@@ -20,7 +20,9 @@ describe('savestate prune --until', () => {
   });
 
   it('accepts ISO 8601 dates', () => {
-    expect(parsePruneUntil('2026-06-01')).toBe(new Date('2026-06-01').getTime());
+    expect(parsePruneUntil('2026-06-01')).toBe(
+      new Date('2026-06-01T23:59:59.999Z').getTime(),
+    );
     expect(parsePruneUntil('2026-06-01T00:00:00Z')).toBe(
       new Date('2026-06-01T00:00:00Z').getTime(),
     );
@@ -46,6 +48,19 @@ describe('savestate prune --until', () => {
     );
     expect(plan.drop.map((snapshot) => snapshot.id)).toEqual(['old']);
     expect(plan.keep.map((snapshot) => snapshot.id)).toEqual(['mid', 'new']);
+  });
+
+  it('includes the full UTC day for a date-only cutoff', () => {
+    const plan = planPrune(
+      [
+        entry({ id: 'old', adapter: 'chatgpt', timestamp: '2026-01-01T00:00:00Z' }),
+        entry({ id: 'on-day', adapter: 'chatgpt', timestamp: '2026-06-01T23:00:00Z' }),
+        entry({ id: 'next-day', adapter: 'chatgpt', timestamp: '2026-06-02T00:00:00Z' }),
+      ],
+      { keepLast: 1, untilMs: parsePruneUntil('2026-06-01') },
+    );
+    expect(plan.drop.map((snapshot) => snapshot.id)).toEqual(['old']);
+    expect(plan.keep.map((snapshot) => snapshot.id)).toEqual(['on-day', 'next-day']);
   });
 
   it('ANDs --adapter with --until', () => {
