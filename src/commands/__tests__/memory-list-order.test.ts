@@ -60,4 +60,15 @@ describe('savestate memory list ordering', () => {
       'high-new', 'high-old', 'low-new',
     ]);
   });
+
+  it('prioritizes memories needing freshness review', () => {
+    const now = new Date('2026-12-07T00:00:00.000Z');
+    const review = { ...entry('review', '2026-01-01T00:00:00.000Z'), freshnessClass: 'fast' as const };
+    const stale = { ...entry('stale', '2026-11-20T00:00:00.000Z'), freshnessClass: 'medium' as const };
+    const active = { ...entry('active', '2026-12-06T00:00:00.000Z'), freshnessClass: 'static' as const };
+
+    expect(sortMemoryListEntries([active, stale, review], false, false, true, now).map(({ id }) => id)).toEqual([
+      'review', 'stale', 'active',
+    ]);
+  });
 });

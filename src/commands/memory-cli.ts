@@ -39,7 +39,7 @@ const MAX_MEMORY_VERSION = 1000;
 const MEMORY_TIERS = ['L1', 'L2', 'L3'] as const;
 const MEMORY_FRESHNESS_STATES = ['active', 'stale', 'needs_confirmation'] as const;
 const MEMORY_LIST_FORMATS = ['table', 'json', 'json-summary'] as const;
-const MEMORY_LIST_SORTS = ['newest', 'oldest', 'important'] as const;
+const MEMORY_LIST_SORTS = ['newest', 'oldest', 'important', 'freshness'] as const;
 type MemoryListFormat = (typeof MEMORY_LIST_FORMATS)[number];
 export type MemoryListSort = (typeof MEMORY_LIST_SORTS)[number];
 
@@ -100,7 +100,7 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
   }
 
   throw new Error(
-    `Invalid --sort value "${value}". Expected one of newest (recent), oldest, or important.`,
+    `Invalid --sort value "${value}". Expected one of newest (recent), oldest, important, or freshness (needs confirmation first).`,
   );
 }
 
@@ -674,16 +674,18 @@ export function resolveMemoryListOrdering(
   oldestFirst: boolean | undefined,
   reverse: boolean | undefined,
   importantFirst: boolean | undefined,
-): { oldestFirst: boolean; importantFirst: boolean } {
+): { oldestFirst: boolean; importantFirst: boolean; freshnessFirst: boolean } {
   validateMemoryListOrdering(oldestFirst, reverse);
   if (sort !== undefined && (oldestFirst || reverse || importantFirst)) {
     throw new Error('Cannot use --sort with ordering flags; choose one ordering option.');
   }
-  if (sort === 'oldest') return { oldestFirst: true, importantFirst: false };
-  if (sort === 'important') return { oldestFirst: false, importantFirst: true };
+  if (sort === 'oldest') return { oldestFirst: true, importantFirst: false, freshnessFirst: false };
+  if (sort === 'important') return { oldestFirst: false, importantFirst: true, freshnessFirst: false };
+  if (sort === 'freshness') return { oldestFirst: false, importantFirst: false, freshnessFirst: true };
   return {
     oldestFirst: Boolean(oldestFirst || reverse),
     importantFirst: Boolean(importantFirst),
+    freshnessFirst: false,
   };
 }
 
@@ -753,7 +755,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
     .option('--oldest-first', 'Show oldest memories first (default: newest first)')
     .option('--reverse', 'Alias for --oldest-first')
-    .option('--sort <order>', 'Sort by newest (recent), oldest, or important (use instead of ordering flags)')
+    .option('--sort <order>', 'Sort by newest (recent), oldest, important, or freshness (needs confirmation first; use instead of ordering flags)')
     .option('-l, --limit <n>', 'Entries per page (positive integer up to 1000; default: 20)')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--page <n>', '1-based page number (use instead of --offset)')
@@ -807,6 +809,7 @@ export function registerMemoryCommands(program: Command): void {
           minImportance,
           maxImportance,
           importantFirst: ordering.importantFirst,
+          freshnessFirst: ordering.freshnessFirst,
           oldestFirst: ordering.oldestFirst,
           limit,
           offset,
