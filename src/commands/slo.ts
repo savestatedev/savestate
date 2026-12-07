@@ -80,6 +80,43 @@ export function parseSloOffset(value: string | undefined): number | undefined {
   return offset;
 }
 
+/** Parse slo --page as a 1-based page number. */
+export function parseSloPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error('Invalid --page value. Expected a positive 1-based page number.');
+  }
+  return page;
+}
+
+/** Resolve page navigation while keeping --offset and --page unambiguous. */
+export function resolveSloOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseSloOffset(offsetValue);
+  const page = parseSloPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_SLO_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_SLO_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 /** Parse slo report --limit without turning user input errors into an empty namespace list. */
 export function parseSloReportLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
@@ -103,6 +140,31 @@ export function parseSloReportLimit(value: string | undefined, flag = '--limit')
 export function selectSloReportNamespaces<T>(rows: T[], limit?: number, offset?: number): T[] {
   const start = offset ?? 0;
   return rows.slice(start, limit === undefined ? undefined : start + limit);
+}
+
+/** Explain how to continue a human-readable SLO report page. */
+export function formatSloReportPaginationHint(
+  total: number,
+  shown: number,
+  limit?: number,
+  offset = 0,
+): string | undefined {
+  if (limit === undefined) return undefined;
+  if (shown === 0) {
+    if (total === 0) return 'No namespace compliance rows found.';
+    const suggestedOffset = Math.floor((total - 1) / limit) * limit;
+    return `No namespace compliance rows found at offset ${offset}; rerun with --offset ${suggestedOffset} --limit ${limit}.`;
+  }
+
+  const lastShown = offset + shown;
+  const range = `Showing namespace compliance rows ${offset + 1}-${lastShown} of ${total}.`;
+  const next = lastShown < total
+    ? ` Next page: --offset ${lastShown} --limit ${limit}.`
+    : '';
+  const previous = offset > 0
+    ? ` Previous page: --offset ${Math.max(0, offset - limit)} --limit ${limit}.`
+    : '';
+  return `${range}${next}${previous}`;
 }
 
 const MAX_SLO_STATUS_LIMIT = 1000;
@@ -286,6 +348,21 @@ export interface SloConfigJson {
     relevanceThreshold: number;
     recallTargetPercent: number;
   };
+  entries: Array<{ key: string; value: boolean | number }>;
+  total: number;
+  shown: number;
+  offset: number;
+  limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number;
+  remaining: number;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
 }
 
 export interface SloReportJson {
@@ -299,6 +376,19 @@ export interface SloReportJson {
   totalFailures: number;
   avgStalenessScore: number;
   namespaces: number;
+  shownNamespaces: number;
+  offset: number;
+  limit: number | null;
+  page: number | null;
+  pageSize: number | null;
+  totalPages: number;
+  remaining: number;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
 }
 
 export function formatSloStatusJson(
@@ -384,7 +474,30 @@ export function formatSloStatusMissingJson(namespace: string): string {
   );
 }
 
-export function formatSloConfigJson(config: SLOConfig): string {
+export function formatSloConfigJson(
+  config: SLOConfig,
+  limit?: number,
+  offset = 0,
+): string {
+  const entries: Array<{ key: string; value: boolean | number }> = [
+    { key: 'enabled', value: config.enabled },
+    { key: 'alertThresholdPercent', value: config.alert_threshold_percent },
+    { key: 'evaluationIntervalMinutes', value: config.evaluation_interval_minutes },
+    { key: 'freshness.maxAgeHours', value: config.freshness.max_age_hours },
+    { key: 'freshness.relevanceThreshold', value: config.freshness.relevance_threshold },
+    { key: 'freshness.recallTargetPercent', value: config.freshness.recall_target_percent },
+  ];
+  const visibleEntries = selectSloConfigEntries(entries, limit, offset);
+  const total = entries.length;
+  const shown = visibleEntries.length;
+  const remaining = Math.max(0, total - offset - shown);
+  const nextOffset = offset + shown < total ? offset + shown : null;
+  const emptyReason = shown === 0 ? (total === 0 ? 'collection' : 'page') : null;
+  const pageSize = limit ?? null;
+  const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
+  const totalPages = pageSize === null ? (total > 0 ? 1 : 0) : Math.ceil(total / pageSize);
+  const hasPrevious = pageSize !== null && offset > 0;
+
   const record: SloConfigJson = {
     enabled: config.enabled,
     alertThresholdPercent: config.alert_threshold_percent,
@@ -394,11 +507,51 @@ export function formatSloConfigJson(config: SLOConfig): string {
       relevanceThreshold: config.freshness.relevance_threshold,
       recallTargetPercent: config.freshness.recall_target_percent,
     },
+    entries: visibleEntries,
+    total,
+    shown,
+    offset,
+    limit: limit ?? null,
+    page,
+    pageSize,
+    totalPages,
+    remaining,
+    hasPrevious,
+    previousOffset: limit === undefined || offset === 0 ? null : Math.max(0, offset - limit),
+    hasMore: nextOffset !== null,
+    nextOffset,
+    emptyReason,
+    suggestedOffset: emptyReason === 'page' && limit !== undefined
+      ? Math.floor((total - 1) / limit) * limit
+      : null,
   };
   return JSON.stringify(record, null, 2);
 }
 
-export function formatSloReportJson(report: SLOReport): string {
+export function formatSloReportJson(
+  report: SLOReport,
+  totalNamespaces = report.namespace_compliance.length,
+  limit?: number,
+  offset = 0,
+): string {
+  const shownNamespaces = report.namespace_compliance.length;
+  const remaining = Math.max(0, totalNamespaces - offset - shownNamespaces);
+  const nextOffset = offset + shownNamespaces < totalNamespaces
+    ? offset + shownNamespaces
+    : null;
+  const emptyReason = shownNamespaces === 0
+    ? totalNamespaces === 0 ? 'collection' : 'page'
+    : null;
+  const pageSize = limit ?? null;
+  const page = pageSize === null ? null : Math.floor(offset / pageSize) + 1;
+  const totalPages = pageSize === null
+    ? totalNamespaces > 0 ? 1 : 0
+    : Math.ceil(totalNamespaces / pageSize);
+  const hasPrevious = pageSize !== null && offset > 0;
+  const previousOffset = hasPrevious ? Math.max(0, offset - pageSize) : null;
+  const suggestedOffset = emptyReason === 'page' && limit !== undefined
+    ? Math.floor((totalNamespaces - 1) / limit) * limit
+    : null;
   const record: SloReportJson = {
     reportId: report.report_id,
     periodStart: report.period_start,
@@ -409,7 +562,20 @@ export function formatSloReportJson(report: SLOReport): string {
     successfulRecalls: report.successful_recalls,
     totalFailures: report.total_failures,
     avgStalenessScore: report.avg_staleness_score,
-    namespaces: report.namespace_compliance.length,
+    namespaces: totalNamespaces,
+    shownNamespaces,
+    offset,
+    limit: limit ?? null,
+    page,
+    pageSize,
+    totalPages,
+    remaining,
+    hasPrevious,
+    previousOffset,
+    hasMore: nextOffset !== null,
+    nextOffset,
+    emptyReason,
+    suggestedOffset,
   };
   return JSON.stringify(record, null, 2);
 }
@@ -448,6 +614,7 @@ export async function sloCommand(
     period?: string;
     limit?: string;
     pageSize?: string;
+    page?: string;
     offset?: string;
   },
 ): Promise<void> {
@@ -468,9 +635,9 @@ export async function sloCommand(
 /**
  * Show SLO compliance status for a namespace.
  */
-async function sloStatus(options: { namespace?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+async function sloStatus(options: { namespace?: string; json?: boolean; limit?: string; pageSize?: string; page?: string; offset?: string }): Promise<void> {
   const limit = resolveSloLimit(options.limit, options.pageSize, parseSloStatusLimit);
-  const offset = parseSloOffset(options.offset);
+  const offset = resolveSloOffset(options.offset, options.page, limit);
   const nsString = parseSloNamespace(options.namespace) ?? 'default:default:default';
   const sloConfig = await loadSLOConfig();
 
@@ -556,10 +723,10 @@ async function sloStatus(options: { namespace?: string; json?: boolean; limit?: 
 /**
  * Generate and display SLO report.
  */
-async function sloReport(options: { period?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+async function sloReport(options: { period?: string; json?: boolean; limit?: string; pageSize?: string; page?: string; offset?: string }): Promise<void> {
   const periodDays = parseSloPeriod(options.period);
   const limit = resolveSloLimit(options.limit, options.pageSize, parseSloReportLimit);
-  const offset = parseSloOffset(options.offset);
+  const offset = resolveSloOffset(options.offset, options.page, limit);
   const sloConfig = await loadSLOConfig();
 
   if (!sloConfig.enabled && options.json) {
@@ -580,22 +747,30 @@ async function sloReport(options: { period?: string; json?: boolean; limit?: str
     [], // Namespace compliance
     0,  // Avg drift score
   );
+  const totalNamespaces = report.namespace_compliance.length;
   report.namespace_compliance = selectSloReportNamespaces(report.namespace_compliance, limit, offset);
 
   if (options.json) {
-    console.log(formatSloReportJson(report));
+    console.log(formatSloReportJson(report, totalNamespaces, limit, offset ?? 0));
     return;
   }
 
   console.log(formatSLOReport(report));
+  const paginationHint = formatSloReportPaginationHint(
+    totalNamespaces,
+    report.namespace_compliance.length,
+    limit,
+    offset ?? 0,
+  );
+  if (paginationHint) console.log(`\n${paginationHint}`);
 }
 
 /**
  * View or modify SLO configuration.
  */
-async function sloConfig(options: { set?: string; json?: boolean; limit?: string; pageSize?: string; offset?: string }): Promise<void> {
+async function sloConfig(options: { set?: string; json?: boolean; limit?: string; pageSize?: string; page?: string; offset?: string }): Promise<void> {
   const limit = resolveSloLimit(options.limit, options.pageSize, parseSloConfigLimit);
-  const offset = parseSloOffset(options.offset);
+  const offset = resolveSloOffset(options.offset, options.page, limit);
   let config = await loadSLOConfig();
 
   const assignment = parseSloSet(options.set);
@@ -634,7 +809,7 @@ async function sloConfig(options: { set?: string; json?: boolean; limit?: string
   }
 
   if (options.json) {
-    console.log(formatSloConfigJson(config));
+    console.log(formatSloConfigJson(config, limit, offset ?? 0));
     return;
   }
 
@@ -680,6 +855,7 @@ export function registerSLOCommands(program: import('commander').Command): void 
     .option('-p, --period <duration>', 'Report period (e.g., 7d, 30d)')
     .option('--limit <n>', 'Maximum number of namespace compliance rows to show on report, or status violations, or configuration setting rows on config')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip namespace rows, status violations, or configuration setting rows before applying --limit or --page-size')
     .action(sloCommand);
 }
