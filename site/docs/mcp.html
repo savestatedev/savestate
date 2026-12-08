@@ -102,6 +102,7 @@
   }
 }</code></pre>
     <p>Then restart Claude Code. The new tools (<code>savestate_search_snapshots</code>, <code>savestate_stats</code>, plus the memory + snapshot toolset) are now available to the model.</p>
+    <p>For a readable CLI page-size flag when inspecting or moving through MCP data, use <code>savestate mcp status --page-size 5</code> (or <code>export</code>/<code>import</code> with the same flag). <code>--page-size</code> is an alias for <code>--limit</code>; use only one of them, and combine it with <code>--offset</code> to continue through a page. See the <a href="/docs/cli.html#mcp">MCP CLI reference</a> for the full command surface.</p>
 
     <h2 id="cursor">Cursor</h2>
     <p>Add to <code>.cursor/mcp.json</code> or <code>~/.cursor/mcp.json</code>:</p>
