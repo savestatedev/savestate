@@ -189,14 +189,17 @@ export function parseRestoreLabel(value: string | undefined): string | undefined
 const MAX_RESTORE_LIMIT = 1000;
 const MAX_RESTORE_OFFSET = 1000;
 
-/** Parse restore --limit without treating invalid counts as a missing snapshot. */
-export function parseRestoreLimit(value: string | undefined): number | undefined {
+/** Parse restore result counts without treating invalid values as a missing snapshot. */
+export function parseRestoreLimit(
+  value: string | undefined,
+  optionName = '--limit',
+): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_RESTORE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_RESTORE_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_RESTORE_LIMIT}.`,
     );
   }
   return limit;
@@ -210,7 +213,9 @@ export function resolveRestoreLimit(
   if (limitValue !== undefined && pageSizeValue !== undefined) {
     throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
   }
-  return parseRestoreLimit(pageSizeValue ?? limitValue);
+  return pageSizeValue !== undefined
+    ? parseRestoreLimit(pageSizeValue, '--page-size')
+    : parseRestoreLimit(limitValue);
 }
 
 /** Parse restore --offset without treating invalid skips as a missing snapshot. */

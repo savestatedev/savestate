@@ -33,6 +33,12 @@ describe('savestate restore --limit', () => {
     );
   });
 
+  it('names the page-size alias when its value is invalid', () => {
+    expect(() => resolveRestoreLimit(undefined, 'nope')).toThrow(
+      'Invalid --page-size value "nope". Expected a positive integer up to 1000.',
+    );
+  });
+
   it('rejects values above the bounded result count', () => {
     expect(parseRestoreLimit('1000')).toBe(1000);
     expect(() => parseRestoreLimit('1001')).toThrow(
