@@ -490,7 +490,9 @@ interface AclCommandOptions {
   approve?: boolean;
   action?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
+  page?: string;
   state?: string;
   json?: boolean;
   jsonSummary?: boolean;
@@ -500,16 +502,27 @@ const MAX_ACL_LIMIT = 1000;
 const MAX_ACL_OFFSET = 1000;
 
 /** Parse acl list --limit without turning user input errors into an empty commitment list. */
-export function parseAclLimit(value: string | undefined): number | undefined {
+export function parseAclLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+export function resolveAclLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseAclLimit(limit) : parseAclLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N commitments when --limit is set. */
@@ -531,6 +544,48 @@ export function parseAclOffset(value: string | undefined): number | undefined {
   return offset;
 }
 
+/** Parse acl list --page as a 1-based page number before converting it to an offset. */
+export function parseAclPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+
+  const page = Number(normalized);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  return page;
+}
+
+/** Resolve page-oriented input while keeping --offset and --page unambiguous. */
+export function resolveAclOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseAclOffset(offsetValue);
+  const page = parseAclPage(pageValue);
+
+  if (page === undefined) return offset;
+  if (offsetValue !== undefined) {
+    throw new Error('Cannot combine --page with --offset; choose one pagination mode.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_ACL_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_ACL_OFFSET}.`,
+    );
+  }
+  return resolvedOffset;
+}
+
 /** Skip the first N commitments before applying --limit. */
 export function applyAclOffset<T>(commitments: T[], offset: number | undefined): T[] {
   if (offset === undefined) return commitments;
@@ -540,16 +595,27 @@ export function applyAclOffset<T>(commitments: T[], offset: number | undefined):
 const MAX_ACL_VERIFY_LIMIT = 1000;
 
 /** Parse acl verify --limit without turning user input errors into an empty verify. */
-export function parseAclVerifyLimit(value: string | undefined): number | undefined {
+export function parseAclVerifyLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_VERIFY_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_VERIFY_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_VERIFY_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias for verify status rows. */
+export function resolveAclVerifyLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseAclVerifyLimit(limit) : parseAclVerifyLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N verify status field rows when --limit is set. */
@@ -561,16 +627,27 @@ export function selectAclVerifyEntries<T>(entries: T[], limit?: number): T[] {
 const MAX_ACL_GATE_LIMIT = 1000;
 
 /** Parse acl gate --limit without turning user input errors into an empty gate. */
-export function parseAclGateLimit(value: string | undefined): number | undefined {
+export function parseAclGateLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_GATE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_GATE_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_GATE_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias for gate status rows. */
+export function resolveAclGateLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseAclGateLimit(limit) : parseAclGateLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N gate status field rows when --limit is set. */
@@ -582,16 +659,27 @@ export function selectAclGateEntries<T>(entries: T[], limit?: number): T[] {
 const MAX_ACL_PROPOSE_LIMIT = 1000;
 
 /** Parse acl propose --limit without turning user input errors into an empty propose. */
-export function parseAclProposeLimit(value: string | undefined): number | undefined {
+export function parseAclProposeLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ACL_PROPOSE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_ACL_PROPOSE_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_ACL_PROPOSE_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias for propose status rows. */
+export function resolveAclProposeLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseAclProposeLimit(limit) : parseAclProposeLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N propose status field rows when --limit is set. */
@@ -602,7 +690,7 @@ export function selectAclProposeEntries<T>(entries: T[], limit?: number): T[] {
 
 async function aclPropose(options: AclCommandOptions) {
   try {
-    const limit = parseAclProposeLimit(options.limit);
+    const limit = resolveAclProposeLimit(options.limit, options.pageSize);
     let expiresAt: string | undefined;
     const minutes = parseAclExpiresIn(options.expiresIn);
     if (minutes !== undefined) {
@@ -633,7 +721,7 @@ async function aclPropose(options: AclCommandOptions) {
 
 async function aclVerify(options: AclCommandOptions) {
   try {
-    const limit = parseAclVerifyLimit(options.limit);
+    const limit = resolveAclVerifyLimit(options.limit, options.pageSize);
     const id = parseAclId(options.id);
     const verifier = parseAclVerifier(options.verifier);
     const commitment = verifyCommitment(id, verifier, options.approve === true);
@@ -664,7 +752,7 @@ async function aclVerify(options: AclCommandOptions) {
 
 async function aclGate(options: AclCommandOptions) {
   try {
-    const limit = parseAclGateLimit(options.limit);
+    const limit = resolveAclGateLimit(options.limit, options.pageSize);
     const action = parseAclAction(options.action);
     const result = gateAction(action);
     if (options.json) {
@@ -692,8 +780,8 @@ async function aclGate(options: AclCommandOptions) {
 
 async function aclList(options: AclCommandOptions = {}) {
   try {
-    const offset = parseAclOffset(options.offset);
-    const limit = parseAclLimit(options.limit);
+    const limit = resolveAclLimit(options.limit, options.pageSize);
+    const offset = resolveAclOffset(options.offset, options.page, limit);
     const state = parseAclState(options.state);
     const type = options.type === undefined ? undefined : parseAclType(options.type);
     const criticality = options.criticality === undefined
@@ -796,7 +884,9 @@ export function registerACLCommands(program: Command) {
     .option('--approve', 'Approve the commitment (default is reject)')
     .option('-a, --action <type>', 'Action type to check (customer_promise, ticket_status_change, escalation_closure, account_tool_write)')
     .option('--limit <n>', 'Maximum number of commitments to show on list, or status field rows on verify, gate, or propose')
-    .option('--offset <n>', 'Skip the first N commitments on list before applying --limit (non-negative integer up to 1000)')
+    .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--offset <n>', 'Skip the first N commitments on list before applying --limit or --page-size (non-negative integer up to 1000)')
+    .option('--page <n>', 'Show a 1-based commitment page (requires --limit or --page-size; use instead of --offset)')
     .option('--state <state>', 'Only show commitments in a lifecycle state (proposed, verified, active, fulfilled, rejected, expired)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output list pagination metadata and entries as JSON (the --summary alias implies JSON)')

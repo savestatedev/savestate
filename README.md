@@ -309,6 +309,23 @@ filters so an audit command can be corrected without reconstructing its argument
 Use `--since` and `--until` to scope receipts by their saved timestamp; date-only values
 use UTC day boundaries and are preserved in pagination guidance and JSON metadata.
 
+### ACL pagination
+
+Bound Active Commitment Layer (ACL) output with the same readable page-size alias:
+
+```bash
+savestate acl list --state active --page-size 20 --json-summary
+savestate acl verify --id <commitment-id> --verifier reviewer-1 --approve --page-size 5
+```
+
+`--page-size` is an alias for `--limit` on `acl propose`, `acl verify`, `acl gate`,
+and `acl list`. Use one page-size option at a time; combining `--limit` and
+`--page-size` is rejected. ACL list pages can also use `--page` for 1-based
+navigation (with `--limit` or `--page-size`), or `--offset` for raw-offset
+navigation. These modes are mutually exclusive. The `--json-summary` (or
+`--summary`) pagination envelope reports the resolved offset and next-page
+metadata.
+
 ### Identity pagination
 
 Inspect or script the agent identity with bounded pages:
