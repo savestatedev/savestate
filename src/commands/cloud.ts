@@ -170,19 +170,19 @@ export function resolveCloudLimit(options: Pick<CloudOptions, 'limit' | 'pageSiz
 }
 
 /** Parse cloud --limit without treating invalid counts as the latest snapshot. */
-export function parseCloudLimit(value: string | undefined): number | undefined {
+export function parseCloudLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CLOUD_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
     );
   }
   return limit;
@@ -1449,7 +1449,7 @@ export async function cloudCommand(rawSubcommand: string, options: CloudOptions)
   parseCloudLabel(options.label);
   parseCloudTag(options.tag);
   const limit = resolveCloudLimit(options);
-  parseCloudLimit(limit);
+  parseCloudLimit(limit, options.pageSize === undefined ? '--limit' : '--page-size');
   parseCloudOffset(options.offset);
   const resolvedOptions = { ...options, limit };
   switch (subcommand) {
