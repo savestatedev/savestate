@@ -634,10 +634,13 @@ export interface MemoryListGuidance {
 }
 
 export interface MemoryListOrdering {
-  primary: 'importance' | 'createdAt';
+  primary: 'importance' | 'freshness' | 'createdAt';
   direction: 'asc' | 'desc';
-  tieBreaker: 'createdAt' | 'id';
+  tieBreaker: 'importance' | 'createdAt' | 'id';
   tieDirection: 'asc' | 'desc';
+  /** Additional tie-break used by freshness ordering before the final id key. */
+  secondaryTieBreaker?: 'createdAt';
+  secondaryTieDirection?: 'asc' | 'desc';
   /** Final deterministic tie-break used when the primary keys are equal. */
   finalTieBreaker: 'id';
 }
@@ -691,6 +694,7 @@ export interface MemoryListJson {
     since: string | null;
     importantFirst: boolean;
     oldestFirst: boolean;
+    freshnessFirst?: boolean;
     minImportance?: number;
     maxImportance?: number;
   };
@@ -806,6 +810,7 @@ export function formatMemoryListJson(
         : { action: 'none', offset: null };
   const importantFirst = pagination.filters?.importantFirst ?? false;
   const oldestFirst = pagination.filters?.oldestFirst ?? false;
+  const freshnessFirst = pagination.filters?.freshnessFirst ?? false;
   const record: MemoryListJson = {
     found: true,
     snapshot: pagination.snapshot ?? 'latest',
@@ -832,10 +837,17 @@ export function formatMemoryListJson(
     suggestedOffset,
     guidance,
     ordering: {
-      primary: importantFirst ? 'importance' : 'createdAt',
-      direction: importantFirst || !oldestFirst ? 'desc' : 'asc',
-      tieBreaker: importantFirst ? 'createdAt' : 'id',
-      tieDirection: importantFirst ? (oldestFirst ? 'asc' : 'desc') : 'asc',
+      primary: freshnessFirst ? 'freshness' : importantFirst ? 'importance' : 'createdAt',
+      direction: freshnessFirst || importantFirst || !oldestFirst ? 'desc' : 'asc',
+      tieBreaker: freshnessFirst ? 'importance' : importantFirst ? 'createdAt' : 'id',
+      tieDirection: freshnessFirst
+        ? 'desc'
+        : importantFirst
+          ? (oldestFirst ? 'asc' : 'desc')
+          : 'asc',
+      ...(freshnessFirst
+        ? { secondaryTieBreaker: 'createdAt' as const, secondaryTieDirection: 'desc' as const }
+        : {}),
       finalTieBreaker: 'id',
     },
     filters: {
@@ -862,6 +874,7 @@ export function formatMemoryListJson(
       since: normalizeMemoryListDateFilter(pagination.filters?.since),
       importantFirst,
       oldestFirst,
+      ...(freshnessFirst ? { freshnessFirst: true } : {}),
       ...(pagination.filters?.minImportance !== undefined
         ? { minImportance: pagination.filters.minImportance }
         : {}),
@@ -1021,6 +1034,7 @@ export interface MemoryListMissingJson {
     since: string | null;
     importantFirst: boolean;
     oldestFirst: boolean;
+    freshnessFirst?: boolean;
     minImportance?: number;
     maxImportance?: number;
   };
@@ -1074,12 +1088,23 @@ export function formatMemoryListMissingJson(
       suggestedOffset: null,
       guidance: { action: 'none', offset: null },
       ordering: {
-        primary: filters.importantFirst ? 'importance' : 'createdAt',
-        direction: filters.importantFirst || !filters.oldestFirst ? 'desc' : 'asc',
-        tieBreaker: filters.importantFirst ? 'createdAt' : 'id',
-        tieDirection: filters.importantFirst
-          ? (filters.oldestFirst ? 'asc' : 'desc')
+        primary: filters.freshnessFirst
+          ? 'freshness'
+          : filters.importantFirst ? 'importance' : 'createdAt',
+        direction: filters.freshnessFirst || filters.importantFirst || !filters.oldestFirst
+          ? 'desc'
           : 'asc',
+        tieBreaker: filters.freshnessFirst
+          ? 'importance'
+          : filters.importantFirst ? 'createdAt' : 'id',
+        tieDirection: filters.freshnessFirst
+          ? 'desc'
+          : filters.importantFirst
+            ? (filters.oldestFirst ? 'asc' : 'desc')
+            : 'asc',
+        ...(filters.freshnessFirst
+          ? { secondaryTieBreaker: 'createdAt' as const, secondaryTieDirection: 'desc' as const }
+          : {}),
         finalTieBreaker: 'id',
       },
       importance: { min: null, max: null, average: null },
@@ -1128,6 +1153,7 @@ export function formatMemoryListMissingJson(
         since: filters.since ?? null,
         importantFirst: filters.importantFirst ?? false,
         oldestFirst: filters.oldestFirst ?? false,
+        ...(filters.freshnessFirst ? { freshnessFirst: true } : {}),
         ...(filters.minImportance === undefined ? {} : { minImportance: filters.minImportance }),
         ...(filters.maxImportance === undefined ? {} : { maxImportance: filters.maxImportance }),
       },
@@ -1838,7 +1864,7 @@ export function formatMemoryListOrderingSummary(
   freshnessFirst = false,
 ): string {
   if (freshnessFirst) {
-    return 'Ordering: needs confirmation first, then stale, then active (ties by importance, newest first)';
+    return 'Ordering: needs confirmation first, then stale, then active (ties by importance, newest first, then id)';
   }
   if (importantFirst) {
     return `Ordering: highest importance first (ties ${oldestFirst ? 'oldest first' : 'newest first'}, then id)`;
@@ -2133,6 +2159,7 @@ export async function listMemories(
             until: options.until,
             since: options.since,
             importantFirst: options.importantFirst,
+            freshnessFirst: options.freshnessFirst,
             oldestFirst: options.oldestFirst,
             minImportance: options.minImportance,
             maxImportance: options.maxImportance,
@@ -2159,6 +2186,7 @@ export async function listMemories(
             until: options.until,
             since: options.since,
             importantFirst: options.importantFirst,
+            freshnessFirst: options.freshnessFirst,
             oldestFirst: options.oldestFirst,
             minImportance: options.minImportance,
             maxImportance: options.maxImportance,
@@ -2227,6 +2255,7 @@ export async function listMemories(
         since: options?.since,
         until: options?.until,
         importantFirst: options?.importantFirst,
+        freshnessFirst: options?.freshnessFirst,
         oldestFirst: options?.oldestFirst,
         minImportance: options?.minImportance,
         maxImportance: options?.maxImportance,

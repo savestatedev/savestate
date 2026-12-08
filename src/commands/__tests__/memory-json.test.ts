@@ -62,6 +62,8 @@ describe('savestate memory --json', () => {
       .toBe('Ordering: highest importance first (ties newest first, then id)');
     expect(formatMemoryListOrderingSummary(true, true))
       .toBe('Ordering: highest importance first (ties oldest first, then id)');
+    expect(formatMemoryListOrderingSummary(false, false, true))
+      .toBe('Ordering: needs confirmation first, then stale, then active (ties by importance, newest first, then id)');
   });
 
   it('reports important-first ordering in the normalized filter envelope', () => {
@@ -71,6 +73,24 @@ describe('savestate memory --json', () => {
     })) as MemoryListJson;
 
     expect(parsed.filters.importantFirst).toBe(true);
+  });
+
+  it('reports freshness-first ordering for JSON consumers', () => {
+    const memory = entry({ id: 'mem-stale', content: 'stale' });
+    const parsed = JSON.parse(formatMemoryListJson([memory], [memory], {
+      filters: { freshnessFirst: true },
+    })) as MemoryListJson;
+
+    expect(parsed.ordering).toEqual({
+      primary: 'freshness',
+      direction: 'desc',
+      tieBreaker: 'importance',
+      tieDirection: 'desc',
+      secondaryTieBreaker: 'createdAt',
+      secondaryTieDirection: 'desc',
+      finalTieBreaker: 'id',
+    });
+    expect(parsed.filters.freshnessFirst).toBe(true);
   });
 
   it('reports importance aggregates for the matching collection and visible page', () => {
