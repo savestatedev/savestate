@@ -2352,6 +2352,16 @@ describe('CLI docs', () => {
     expect(mcp).toContain('export function parseMcpServeLimit');
   });
 
+  it('documents mcp --page-size as the readable --limit alias', () => {
+    const mcpSection = docs.slice(docs.indexOf('id="mcp"'), docs.indexOf('id="context"'));
+    const mcpBlock = mcp.slice(mcp.indexOf("command('mcp [subcommand]')"));
+    expect(mcpSection).toContain('--page-size');
+    expect(mcpSection).toContain('savestate mcp status --page-size 5');
+    expect(mcpSection).toContain('readable alias for');
+    expect(mcpBlock).toContain(".option('--page-size <n>'");
+    expect(mcp).toContain('export function resolveMcpLimit');
+  });
+
   it('documents mcp export --json', () => {
     const mcpSection = docs.slice(docs.indexOf('id="mcp"'), docs.indexOf('id="context"'));
     expect(mcpSection).toContain('--json');
