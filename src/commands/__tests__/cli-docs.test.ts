@@ -2028,6 +2028,16 @@ describe('CLI docs', () => {
     expect(cloud).toContain('export function parseCloudListLimit');
   });
 
+  it('documents cloud --page-size as the readable --limit alias', () => {
+    const cloudSection = docs.slice(docs.indexOf('id="cloud"'), docs.indexOf('id="mcp"'));
+    const cloudBlock = cli.slice(cli.indexOf("command('cloud <subcommand>')"), cli.indexOf("command('team <subcommand> [args...]')"));
+    expect(cloudSection).toContain('<code>--page-size &lt;n&gt;</code>');
+    expect(cloudSection).toContain('savestate cloud list --offset 10 --page-size 5');
+    expect(cloudSection).toContain('readable alias for <code>--limit</code>');
+    expect(cloudBlock).toContain(".option('--page-size <n>'");
+    expect(cloud).toContain('export function resolveCloudLimit');
+  });
+
   it('documents cloud list --offset as a bounded non-negative integer', () => {
     const cloudSection = docs.slice(docs.indexOf('id="cloud"'), docs.indexOf('id="mcp"'));
     const cloudBlock = cli.slice(cli.indexOf("command('cloud <subcommand>')"), cli.indexOf("command('team <subcommand> [args...]')"));
