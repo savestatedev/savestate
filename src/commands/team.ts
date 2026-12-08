@@ -2,10 +2,10 @@
  * savestate team — Team management commands (Team tier)
  *
  * Subcommands:
- *   savestate team status [--limit] [--offset] Show your team membership
- *   savestate team members [--limit] [--offset] [--json]  List team members
+ *   savestate team status [--limit|--page-size] [--offset] Show your team membership
+ *   savestate team members [--limit|--page-size] [--offset] [--json]  List team members
  *   savestate team invite <email> [--role R]  Invite a member by email
- *   savestate team audit [--since] [--until] [--limit] [--offset] [--format] [--json] Stream the audit log
+ *   savestate team audit [--since] [--until] [--limit|--page-size] [--offset] [--format] [--json] Stream the audit log
  */
 
 import chalk from 'chalk';
@@ -103,14 +103,27 @@ export function parseTeamAuditUntil(value: string | undefined): string | undefin
 
 const MAX_TEAM_MEMBERS_LIMIT = 1000;
 
+type TeamLimitOptions = { limit?: string; pageSize?: string };
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+function resolveTeamLimit(
+  options: TeamLimitOptions,
+  parseLimit: (value: string | undefined, flagName?: string) => number | undefined,
+): number | undefined {
+  if (options.limit !== undefined && options.pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one limit option.');
+  }
+  return parseLimit(options.pageSize ?? options.limit, options.pageSize !== undefined ? '--page-size' : '--limit');
+}
+
 /** Parse team members --limit without turning user input errors into an empty roster. */
-export function parseTeamMembersLimit(value: string | undefined): number | undefined {
+export function parseTeamMembersLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_MEMBERS_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_MEMBERS_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_MEMBERS_LIMIT}.`,
     );
   }
   return limit;
@@ -146,30 +159,30 @@ export function selectTeamMembersOffsetEntries<T>(members: T[], offset?: number)
 /** Apply team members --offset then --limit. */
 export function applyTeamMembersFilters<T>(
   members: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string } & TeamLimitOptions,
 ): T[] {
   return selectTeamMembers(
     selectTeamMembersOffsetEntries(members, parseTeamMembersOffset(options.offset)),
-    parseTeamMembersLimit(options.limit),
+    resolveTeamLimit(options, parseTeamMembersLimit),
   );
 }
 
 /** Validate team members pagination before making the API request. */
-export function validateTeamMembersOptions(options: { offset?: string; limit?: string }): void {
+export function validateTeamMembersOptions(options: { offset?: string } & TeamLimitOptions): void {
   parseTeamMembersOffset(options.offset);
-  parseTeamMembersLimit(options.limit);
+  resolveTeamLimit(options, parseTeamMembersLimit);
 }
 
 const MAX_TEAM_AUDIT_LIMIT = 1000;
 
 /** Parse team audit --limit without treating invalid counts as an unbounded audit log. */
-export function parseTeamAuditLimit(value: string | undefined): number | undefined {
+export function parseTeamAuditLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_AUDIT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_AUDIT_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_AUDIT_LIMIT}.`,
     );
   }
   return limit;
@@ -205,24 +218,69 @@ export function selectTeamAuditOffsetEntries<T>(entries: T[], offset?: number): 
 /** Apply team audit --offset then --limit. */
 export function applyTeamAuditFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string } & TeamLimitOptions,
 ): T[] {
   return applyTeamAuditLimit(
     selectTeamAuditOffsetEntries(entries, parseTeamAuditOffset(options.offset)),
-    parseTeamAuditLimit(options.limit),
+    resolveTeamLimit(options, parseTeamAuditLimit),
   );
+}
+
+/**
+ * Apply the team audit page to CSV output while preserving the header.
+ *
+ * The API intentionally returns CSV as a single-shot export, so pagination
+ * has to happen after the response arrives. Record boundaries are detected
+ * without splitting newlines inside quoted fields.
+ */
+export function paginateTeamAuditCsv(
+  csv: string,
+  offset = 0,
+  limit?: number,
+): string {
+  if (offset === 0 && limit === undefined) return csv;
+
+  const records = splitCsvRecords(csv);
+  if (records.length <= 1) return csv;
+
+  const end = limit === undefined ? undefined : offset + limit;
+  return [records[0], ...records.slice(1).slice(offset, end)].join('\n');
+}
+
+function splitCsvRecords(csv: string): string[] {
+  const records: string[] = [];
+  let start = 0;
+  let inQuotes = false;
+
+  for (let index = 0; index < csv.length; index += 1) {
+    const character = csv[index];
+    if (character === '"') {
+      if (inQuotes && csv[index + 1] === '"') {
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (!inQuotes && character === '\n') {
+      const recordEnd = index > start && csv[index - 1] === '\r' ? index - 1 : index;
+      records.push(csv.slice(start, recordEnd));
+      start = index + 1;
+    }
+  }
+
+  if (start < csv.length) records.push(csv.slice(start));
+  return records;
 }
 
 const MAX_TEAM_STATUS_LIMIT = 1000;
 
 /** Parse team status --limit without turning user input errors into an empty status. */
-export function parseTeamStatusLimit(value: string | undefined): number | undefined {
+export function parseTeamStatusLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_STATUS_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_STATUS_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_STATUS_LIMIT}.`,
     );
   }
   return limit;
@@ -258,37 +316,37 @@ export function selectTeamStatusOffsetEntries<T>(entries: T[], offset?: number):
 /** Apply team status --offset then --limit. */
 export function applyTeamStatusFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string } & TeamLimitOptions,
 ): T[] {
   return selectTeamStatusEntries(
     selectTeamStatusOffsetEntries(entries, parseTeamStatusOffset(options.offset)),
-    parseTeamStatusLimit(options.limit),
+    resolveTeamLimit(options, parseTeamStatusLimit),
   );
 }
 
 /** Validate team status pagination before making the API request. */
-export function validateTeamStatusOptions(options: { offset?: string; limit?: string }): void {
+export function validateTeamStatusOptions(options: { offset?: string } & TeamLimitOptions): void {
   parseTeamStatusOffset(options.offset);
-  parseTeamStatusLimit(options.limit);
+  resolveTeamLimit(options, parseTeamStatusLimit);
 }
 
 const MAX_TEAM_INVITE_LIMIT = 1000;
 
 /** Parse team invite --limit without turning user input errors into an empty invite. */
-export function parseTeamInviteLimit(value: string | undefined): number | undefined {
+export function parseTeamInviteLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
     );
   }
 
   const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_INVITE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
     );
   }
   return limit;
@@ -335,6 +393,7 @@ export interface TeamCommandOptions {
   since?: string;
   until?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   format?: string;
   json?: boolean;
@@ -586,7 +645,7 @@ export async function apiRequest(
 // ─── Subcommands ─────────────────────────────────────────────
 
 export async function teamStatusCommand(options: TeamCommandOptions = {}): Promise<void> {
-  const statusOptions = { offset: options.offset, limit: options.limit };
+  const statusOptions = { offset: options.offset, limit: options.limit, pageSize: options.pageSize };
   validateTeamStatusOptions(statusOptions);
   const result = await apiRequest('GET', '/team');
   if (!result.ok) {
@@ -624,7 +683,7 @@ export async function teamStatusCommand(options: TeamCommandOptions = {}): Promi
 }
 
 export async function teamMembersCommand(options: TeamCommandOptions = {}): Promise<void> {
-  validateTeamMembersOptions({ offset: options.offset, limit: options.limit });
+  validateTeamMembersOptions({ offset: options.offset, limit: options.limit, pageSize: options.pageSize });
   const result = await apiRequest('GET', '/team/members');
   if (!result.ok) {
     if (options.json) {
@@ -670,7 +729,7 @@ export async function teamMembersCommand(options: TeamCommandOptions = {}): Prom
 export async function teamInviteCommand(rawEmail: string | undefined, options: TeamCommandOptions = {}): Promise<void> {
   const email = parseTeamInviteEmail(rawEmail);
   const role = parseTeamInviteRole(options.role);
-  const limit = parseTeamInviteLimit(options.limit);
+  const limit = resolveTeamLimit(options, parseTeamInviteLimit);
 
   const result = await apiRequest('POST', '/team/members', { email, role });
   if (!result.ok) {
@@ -712,7 +771,7 @@ export async function teamAuditCommand(options: TeamCommandOptions = {}): Promis
   const since = parseTeamAuditSince(options.since);
   const until = parseTeamAuditUntil(options.until);
   const offset = parseTeamAuditOffset(options.offset);
-  const limit = parseTeamAuditLimit(options.limit);
+  const limit = resolveTeamLimit(options, parseTeamAuditLimit);
 
   const teamRes = await apiRequest('GET', '/team');
   if (!teamRes.ok) {
@@ -739,7 +798,9 @@ export async function teamAuditCommand(options: TeamCommandOptions = {}): Promis
   }
 
   if (format === 'csv') {
-    process.stdout.write(result.text || '');
+    process.stdout.write(
+      paginateTeamAuditCsv(result.text || '', offset ?? 0, limit),
+    );
   } else {
     const body = (result.body ?? {}) as {
       team_id?: string;

@@ -703,6 +703,21 @@ savestate schedule                    Configure auto-backups (Pro/Team)
   --disable                          Disable scheduled backups
   --status                           Show schedule status
   --json                             Output as JSON
+savestate team <subcommand>           Manage Team membership, invites, and audit log
+  status                              Show your team membership
+  members                             List team members
+  invite <email>                      Invite a member (use --role admin|member|viewer)
+  audit                               Export the team audit log
+  --limit <n>, --page-size <n>        Bound members, audit entries, or status rows (1–1000)
+  --offset <n>                        Skip members, audit entries, or status rows (0–1000)
+  --since <date>                      Only audit entries after this ISO 8601 date
+  --until <date>                      Only audit entries before this ISO 8601 date
+  --format <format>                   Audit output: csv or json
+  --json                              Output machine-readable team data
+
+Use `--page-size` as a readable alias for `--limit`; do not combine them.
+For example, `savestate team members --offset 10 --page-size 5` shows the
+next five members after the first ten. Team commands require `savestate login`.
 savestate migrate                     Migration wizard between platforms
   --from <platform>                  Source platform
   --to <platform>                    Target platform
