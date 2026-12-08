@@ -108,22 +108,22 @@ type TeamLimitOptions = { limit?: string; pageSize?: string };
 /** Resolve the readable page-size alias without silently choosing between limits. */
 function resolveTeamLimit(
   options: TeamLimitOptions,
-  parseLimit: (value: string | undefined) => number | undefined,
+  parseLimit: (value: string | undefined, flagName?: string) => number | undefined,
 ): number | undefined {
   if (options.limit !== undefined && options.pageSize !== undefined) {
     throw new Error('Cannot use --limit with --page-size; choose one limit option.');
   }
-  return parseLimit(options.pageSize ?? options.limit);
+  return parseLimit(options.pageSize ?? options.limit, options.pageSize !== undefined ? '--page-size' : '--limit');
 }
 
 /** Parse team members --limit without turning user input errors into an empty roster. */
-export function parseTeamMembersLimit(value: string | undefined): number | undefined {
+export function parseTeamMembersLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_MEMBERS_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_MEMBERS_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_MEMBERS_LIMIT}.`,
     );
   }
   return limit;
@@ -176,13 +176,13 @@ export function validateTeamMembersOptions(options: { offset?: string } & TeamLi
 const MAX_TEAM_AUDIT_LIMIT = 1000;
 
 /** Parse team audit --limit without treating invalid counts as an unbounded audit log. */
-export function parseTeamAuditLimit(value: string | undefined): number | undefined {
+export function parseTeamAuditLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_AUDIT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_AUDIT_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_AUDIT_LIMIT}.`,
     );
   }
   return limit;
@@ -229,13 +229,13 @@ export function applyTeamAuditFilters<T>(
 const MAX_TEAM_STATUS_LIMIT = 1000;
 
 /** Parse team status --limit without turning user input errors into an empty status. */
-export function parseTeamStatusLimit(value: string | undefined): number | undefined {
+export function parseTeamStatusLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_STATUS_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_STATUS_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_STATUS_LIMIT}.`,
     );
   }
   return limit;
@@ -288,20 +288,20 @@ export function validateTeamStatusOptions(options: { offset?: string } & TeamLim
 const MAX_TEAM_INVITE_LIMIT = 1000;
 
 /** Parse team invite --limit without turning user input errors into an empty invite. */
-export function parseTeamInviteLimit(value: string | undefined): number | undefined {
+export function parseTeamInviteLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
     );
   }
 
   const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TEAM_INVITE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_TEAM_INVITE_LIMIT}.`,
     );
   }
   return limit;

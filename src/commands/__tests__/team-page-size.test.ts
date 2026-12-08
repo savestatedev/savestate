@@ -25,4 +25,13 @@ describe('team --page-size', () => {
       'Cannot use --limit with --page-size; choose one limit option.',
     );
   });
+
+  it('reports invalid page-size values with the flag that was used', () => {
+    expect(() => validateTeamMembersOptions({ pageSize: 'nope' })).toThrow(
+      'Invalid --page-size value "nope".',
+    );
+    expect(() => validateTeamStatusOptions({ pageSize: '0' })).toThrow(
+      'Invalid --page-size value "0".',
+    );
+  });
 });
