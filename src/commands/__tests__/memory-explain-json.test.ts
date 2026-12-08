@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatMemoryExplainJson,
+  formatMemoryExplainMissingJson,
   normalizeMemoryExplainQuery,
   normalizeMemoryExplainRank,
   parseMemoryExplainLimit,
@@ -17,6 +18,28 @@ describe('savestate memory explain --json', () => {
   it('accepts CLI-normalized numeric pagination values', () => {
     expect(parseMemoryExplainLimit(25)).toBe(25);
     expect(parseMemoryExplainOffset(50)).toBe(50);
+  });
+
+  it('normalizes content filters in the JSON envelope', () => {
+    const parsed = JSON.parse(
+      formatMemoryExplainJson(
+        'inbox preference',
+        [],
+        {},
+        { content: '  preferred\n editor:   vim  ' },
+      ),
+    ) as MemoryExplainJson;
+
+    expect(parsed.filters?.content).toBe('preferred editor: vim');
+
+    const missing = JSON.parse(
+      formatMemoryExplainMissingJson(
+        'inbox preference',
+        {},
+        { content: '  preferred\n editor:   vim  ' },
+      ),
+    ) as MemoryExplainJson;
+    expect(missing.filters?.content).toBe('preferred editor: vim');
   });
 
   it('prints retrieval scores and summaries as JSON without content', () => {

@@ -415,6 +415,17 @@ export function parseImportLimit(value: string | undefined): number | undefined 
   return limit;
 }
 
+/** Resolve the readable import page-size alias without silently choosing between limits. */
+export function resolveImportLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): string | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue ?? limitValue;
+}
+
 /** Keep the first N packed components when --limit is set. */
 export function selectImportComponents<T>(components: T[], limit?: number): T[] {
   if (limit === undefined) return components;
@@ -452,11 +463,11 @@ export function selectImportOffsetEntries<T>(components: T[], offset?: number): 
 /** Apply import --offset then --limit. */
 export function applyImportFilters<T>(
   components: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectImportComponents(
     selectImportOffsetEntries(components, parseImportOffset(options.offset)),
-    parseImportLimit(options.limit),
+    parseImportLimit(resolveImportLimit(options.limit, options.pageSize)),
   );
 }
 
@@ -484,6 +495,14 @@ export function parseContainerImportLimit(value: string | undefined): number | u
     );
   }
   return limit;
+}
+
+/** Resolve the readable container-import page-size alias before validation. */
+export function resolveContainerImportLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): string | undefined {
+  return resolveImportLimit(limitValue, pageSizeValue);
 }
 
 /** Keep the first N packed components when --limit is set on container import. */
@@ -1391,6 +1410,7 @@ export interface RestoreOptions {
   force?: boolean;
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -1445,7 +1465,7 @@ export async function importState(options: RestoreOptions): Promise<ImportResult
 
     let limit: number | undefined;
     try {
-      limit = parseImportLimit(options.limit);
+      limit = parseImportLimit(resolveImportLimit(options.limit, options.pageSize));
       parseImportOffset(options.offset);
     } catch (error: any) {
       console.error(`Error: ${error.message}`);
@@ -2163,6 +2183,7 @@ export function registerContainerCommands(program: Command) {
     .option('--target <dir>', 'Write restored agent state to this directory (single non-empty path)')
     .option('--force', 'Overwrite an existing target file')
     .option('--limit <n>', 'Maximum number of packed components to show')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N packed components (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (file, opts) => {
@@ -2179,6 +2200,7 @@ export function registerContainerCommands(program: Command) {
         force: opts.force,
         json: opts.json,
         limit: opts.limit,
+        pageSize: opts.pageSize,
         offset: opts.offset,
       });
       if (!result) {
@@ -2258,11 +2280,12 @@ export function registerContainerCommands(program: Command) {
     .option('--target <dir>', 'Write restored agent state to this directory (single non-empty path)')
     .option('--force', 'Overwrite an existing target file')
     .option('--limit <n>', 'Maximum number of packed components to show')
+    .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N packed components (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (opts) => {
       try {
-        parseContainerImportLimit(opts.limit);
+        parseContainerImportLimit(resolveContainerImportLimit(opts.limit, opts.pageSize));
         parseImportOffset(opts.offset);
       } catch (error: any) {
         console.error(`Error: ${error.message}`);
@@ -2292,6 +2315,7 @@ export function registerContainerCommands(program: Command) {
         force: opts.force,
         json: opts.json,
         limit: opts.limit,
+        pageSize: opts.pageSize,
         offset: opts.offset,
       });
       if (!result) {

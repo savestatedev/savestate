@@ -725,6 +725,7 @@ export function registerMemoryCommands(program: Command): void {
       '\nExamples:\n' +
         '  $ savestate memory list --tier L1\n' +
         '  $ savestate memory list --source chatgpt\n' +
+        '  $ savestate memory list --content "preferred editor" --json-summary\n' +
         '  $ savestate memory list --namespace org:app:agent --json-summary\n' +
         '  $ savestate memory list --unassigned --summary\n' +
         '  $ savestate memory list --tags work,urgent\n' +
@@ -769,7 +770,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--until <date>', 'Show memories created on or before an ISO-8601 date or timestamp (date-only values include the full UTC day)')
     .option('-n, --namespace <ns>', 'Filter by namespace (org:app:agent[:user]; matching is case-insensitive)')
     .option('--unassigned', 'Show only memories without an assigned namespace')
-    .option('--content <text>', 'Filter by case-insensitive content substring')
+    .option('--content <text>', 'Filter by case-insensitive content substring (whitespace and line breaks are normalized)')
     .option('--tags <tags>', 'Filter by tags (comma-separated; all must match)')
     .option('--tag <tag>', 'Alias for --tags (also accepts comma-separated tags)')
     .option('--since <date>', 'Show memories created on or after an ISO-8601 date or timestamp (date-only values start at 00:00 UTC)')
@@ -1040,7 +1041,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('-n, --namespace <ns>', 'Namespace to search (single non-empty org:app:agent[:user])')
     .option('--unassigned', 'Search only memories without an assigned namespace')
     .option('--source <id>', 'Source id or label to search (matching is case-insensitive)')
-    .option('--content <text>', 'Filter by case-insensitive content substring')
+    .option('--content <text>', 'Filter by case-insensitive content substring (whitespace and line breaks are normalized)')
     .option('-p, --pinned', 'Filter to pinned memories')
     .option('-u, --unpinned', 'Filter to unpinned memories')
     .option('--until <date>', 'Search memories created on or before an ISO-8601 date or timestamp (date-only values include the full UTC day)')

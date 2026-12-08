@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseContainerImportLimit,
+  applyImportFilters,
   parseImportOffset,
+  resolveContainerImportLimit,
   selectContainerImportComponents,
   selectImportOffsetEntries,
 } from '../container.js';
@@ -13,6 +15,13 @@ describe('savestate container import --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseContainerImportLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias and rejects conflicting limits', () => {
+    expect(resolveContainerImportLimit(undefined, '12')).toBe('12');
+    expect(() => resolveContainerImportLimit('10', '12')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', 'nope'])('rejects invalid value %s', (value) => {
@@ -35,6 +44,13 @@ describe('savestate container import --limit', () => {
         2,
       ),
     ).toEqual(['memory', 'personality']);
+  });
+
+  it('applies the page-size alias after the offset', () => {
+    expect(applyImportFilters(['memory', 'personality', 'tools'], {
+      offset: '1',
+      pageSize: '1',
+    })).toEqual(['personality']);
   });
 
   it('returns all components when --limit is omitted', () => {

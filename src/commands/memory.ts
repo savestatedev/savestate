@@ -3582,6 +3582,9 @@ export function formatMemoryExplainJson(
       ...(filters.namespace === undefined
         ? {}
         : { namespace: filters.namespace.trim() }),
+      ...(filters.content === undefined
+        ? {}
+        : { content: normalizeMemoryListContent(filters.content) }),
       ...(filters.tags === undefined
         ? {}
         : { tags: normalizeMemoryTagFilters(filters.tags) }),
@@ -3648,6 +3651,9 @@ export function formatMemoryExplainMissingJson(
       ...(filters.namespace === undefined
         ? {}
         : { namespace: filters.namespace.trim() }),
+      ...(filters.content === undefined
+        ? {}
+        : { content: normalizeMemoryListContent(filters.content) }),
       ...(filters.tags === undefined
         ? {}
         : { tags: normalizeMemoryTagFilters(filters.tags) }),
@@ -3680,7 +3686,7 @@ export function getMemoryExplainFilters(options?: {
   if (options.namespace !== undefined) filters.namespace = options.namespace.trim();
   if (options.unassigned !== undefined) filters.unassigned = options.unassigned;
   if (options.source !== undefined) filters.source = normalizeMemoryListSource(options.source);
-  if (options.content !== undefined) filters.content = options.content;
+  if (options.content !== undefined) filters.content = normalizeMemoryListContent(options.content);
   if (options.tags !== undefined) filters.tags = normalizeMemoryTagFilters(options.tags);
   if (options.freshness !== undefined) filters.freshness = options.freshness;
   if (options.pinned !== undefined) filters.pinned = options.pinned;

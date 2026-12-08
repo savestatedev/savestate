@@ -2761,6 +2761,7 @@ describe('CLI docs', () => {
   it('documents memory --content as non-empty memory content', () => {
     const memorySection = docs.slice(docs.indexOf('id="memory"'), docs.indexOf('id="slo"'));
     expect(memorySection).toContain('--content');
+    expect(memorySection).toContain('Repeated whitespace and line breaks are normalized');
     expect(memorySection).toContain('Must be non-empty memory content');
     expect(memoryCli).toContain('export function parseMemoryContent');
   });

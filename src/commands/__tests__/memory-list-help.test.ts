@@ -27,6 +27,7 @@ describe('savestate memory list help', () => {
     expect(help).toContain('--metadata-only');
     expect(help).toContain('--tag <tag>');
     expect(help).toContain('-f, --freshness <state>');
+    expect(help).toContain('whitespace and line breaks are normalized');
     expect(help).toContain('--summary is the short alias');
     expect(help).toContain('needs_confirmation/needs-confirmation');
     expect(renderedHelp).toContain('--since 2026-01-01 --until 2026-01-31');
@@ -37,6 +38,17 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--freshness needs-confirmation --json-summary');
     expect(renderedHelp).toContain('--page 2 --page-size 20');
     expect(renderedHelp).toContain('--limit 20 --offset 20');
+  });
+
+  it('surfaces content search from the parent memory help', () => {
+    const program = new Command();
+    registerMemoryCommands(program);
+    let renderedHelp = '';
+    program.exitOverride();
+    program.configureOutput({ writeOut: (value) => { renderedHelp += value; } });
+    expect(() => program.parse(['node', 'savestate', 'memory', '--help'])).toThrow();
+
+    expect(renderedHelp).toContain('memory list --content "preferred editor" --json-summary');
   });
 
   it('documents metadata-only explain output', () => {

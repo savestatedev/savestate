@@ -502,7 +502,8 @@ savestate memory list --namespace ORG:APP:AGENT --json-summary
 ```
 
 Use `--content` to match a case-insensitive phrase inside memory content. Repeated whitespace
-and line breaks are normalized, so text copied from a formatted conversation remains searchable:
+and line breaks are normalized for both matching and JSON filter metadata, so text copied from a
+formatted conversation remains searchable and reproducible:
 
 ```bash
 savestate memory list --content "preferred editor" --json-summary
@@ -725,6 +726,8 @@ savestate import <file>               Import an encrypted agent container
   -k, --keyfile <path>               Keyfile instead of a passphrase; empty path, missing file, directory, or file with no contents is rejected before decrypting
   --target <dir>                     Write restored agent state to this directory; missing parent directory is rejected before restoring
   --force                            Overwrite an existing target file
+  --limit <n>                         Maximum number of packed components to show
+  --page-size <n>                     Readable alias for --limit
                                      Prints read, decrypt, verify, and restore progress
 savestate verify <file>               Verify a .savestate file and list components
   -p, --passphrase <pass>            Passphrase for verification

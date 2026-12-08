@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseImportLimit, selectImportComponents } from '../container.js';
+import { parseImportLimit, resolveImportLimit, selectImportComponents } from '../container.js';
 
 describe('savestate import --limit', () => {
   it('defaults to undefined', () => {
@@ -8,6 +8,13 @@ describe('savestate import --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseImportLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias and rejects conflicting limits', () => {
+    expect(resolveImportLimit(undefined, '12')).toBe('12');
+    expect(() => resolveImportLimit('10', '12')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', 'nope'])('rejects invalid value %s', (value) => {

@@ -13,7 +13,12 @@ describe('savestate container import help', () => {
     expect(importCommand).toBeDefined();
     expect(importCommand?.options.find((option) => option.long === '--in')?.short).toBe('-i');
     expect(importCommand?.options.find((option) => option.long === '--input')).toBeDefined();
+    expect(importCommand?.options.find((option) => option.long === '--page-size')).toBeDefined();
     expect(importCommand?.helpInformation()).toContain('--input');
+    expect(importCommand?.helpInformation()).toContain('Readable alias for --limit');
+
+    const topLevelImport = program.commands.find((command) => command.name() === 'import');
+    expect(topLevelImport?.options.find((option) => option.long === '--page-size')).toBeDefined();
   });
 
   it('rejects conflicting values when both input flags are provided', () => {
