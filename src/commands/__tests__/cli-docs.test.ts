@@ -8,6 +8,11 @@ const docs = readFileSync(
   'utf8',
 );
 
+const mcpGuide = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), '../../../site/docs/mcp.html'),
+  'utf8',
+);
+
 const readme = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), '../../../README.md'),
   'utf8',
@@ -2348,8 +2353,26 @@ describe('CLI docs', () => {
     expect(mcpSection).toContain('Must be a positive integer up to 1000');
     expect(mcpSection).toContain('or serve status field rows on');
     expect(mcpSection).toContain('savestate mcp serve --limit 5');
+    expect(mcpSection).toContain('savestate mcp serve --page-size 5');
     expect(mcpBlock).toContain(".option('--limit <n>'");
     expect(mcp).toContain('export function parseMcpServeLimit');
+  });
+
+  it('documents mcp --page-size as the readable --limit alias', () => {
+    const mcpSection = docs.slice(docs.indexOf('id="mcp"'), docs.indexOf('id="context"'));
+    const mcpBlock = mcp.slice(mcp.indexOf("command('mcp [subcommand]')"));
+    expect(mcpSection).toContain('--page-size');
+    expect(mcpSection).toContain('savestate mcp status --page-size 5');
+    expect(mcpSection).toContain('readable alias for');
+    expect(mcpBlock).toContain(".option('--page-size <n>'");
+    expect(mcp).toContain('export function resolveMcpLimit');
+  });
+
+  it('surfaces the mcp page-size alias in the setup guide', () => {
+    expect(mcpGuide).toContain('savestate mcp status --page-size 5');
+    expect(mcpGuide).toContain('<code>--page-size</code> is an alias for <code>--limit</code>');
+    expect(mcpGuide).toContain('combine it with <code>--offset</code>');
+    expect(mcpGuide).toContain('href="/docs/cli.html#mcp"');
   });
 
   it('documents mcp export --json', () => {

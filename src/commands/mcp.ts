@@ -195,6 +195,28 @@ export function parseMcpInput(value: string | undefined): string | undefined {
 
 const MAX_MCP_EXPORT_LIMIT = 1000;
 
+/** Resolve MCP's readable page-size alias without silently choosing between two limits. */
+export function resolveMcpLimit(
+  limit: string | undefined,
+  pageSize: string | undefined,
+  parseLimit: (value: string | undefined) => number | undefined,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+
+  if (pageSize === undefined) return parseLimit(limit);
+
+  try {
+    return parseLimit(pageSize);
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 /** Parse mcp export --limit without turning user input errors into an empty passport. */
 export function parseMcpExportLimit(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -370,14 +392,14 @@ export function selectMcpStatusOffsetEntries<T>(items: T[], offset?: number): T[
   return items.slice(offset);
 }
 
-/** Apply mcp status --offset then --limit. */
+/** Apply mcp status --offset, then the selected --limit/--page-size value. */
 export function applyMcpStatusFilters<T>(
   items: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectMcpStatusItems(
     selectMcpStatusOffsetEntries(items, parseMcpStatusOffset(options.offset)),
-    parseMcpStatusLimit(options.limit),
+    resolveMcpLimit(options.limit, options.pageSize, parseMcpStatusLimit),
   );
 }
 
@@ -438,10 +460,11 @@ interface MCPServeOptions {
   port?: string;
   stdio?: boolean;
   limit?: string;
+  pageSize?: string;
 }
 
 async function mcpServeCommand(options: MCPServeOptions): Promise<void> {
-  const limit = parseMcpServeLimit(options.limit);
+  const limit = resolveMcpLimit(options.limit, options.pageSize, parseMcpServeLimit);
   const spinner = ora('Starting MCP server...').start();
 
   try {
@@ -534,7 +557,10 @@ export interface McpStatusPagination {
   resources: McpStatusPage;
 }
 
-export function formatMcpStatusPaginationHints(pagination: McpStatusPagination): string[] {
+export function formatMcpStatusPaginationHints(
+  pagination: McpStatusPagination,
+  pageSizeFlag: '--limit' | '--page-size' = '--limit',
+): string[] {
   const hints: string[] = [];
   for (const [label, page] of [
     ['Tools', pagination.tools],
@@ -544,15 +570,15 @@ export function formatMcpStatusPaginationHints(pagination: McpStatusPagination):
       const suggestedOffset = page.limit === null
         ? 0
         : Math.floor((page.total - 1) / page.limit) * page.limit;
-      const limit = page.limit === null ? '' : ` --limit ${page.limit}`;
+      const limit = page.limit === null ? '' : ` ${pageSizeFlag} ${page.limit}`;
       hints.push(`${label} page is empty: use --offset ${suggestedOffset}${limit}.`);
       continue;
     }
     if (page.total > 0 && page.hasPrevious && page.previousOffset !== null && page.limit !== null) {
-      hints.push(`${label} previous page: use --offset ${page.previousOffset} --limit ${page.limit}.`);
+      hints.push(`${label} previous page: use --offset ${page.previousOffset} ${pageSizeFlag} ${page.limit}.`);
     }
     if (page.hasMore && page.nextOffset !== null && page.limit !== null) {
-      hints.push(`${label} next page: use --offset ${page.nextOffset} --limit ${page.limit}.`);
+      hints.push(`${label} next page: use --offset ${page.nextOffset} ${pageSizeFlag} ${page.limit}.`);
     }
   }
   return hints;
@@ -737,12 +763,13 @@ export function formatMcpExportMissingJson(agent: string, output: string): strin
 interface MCPStatusOptions {
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
 async function mcpStatusCommand(options: MCPStatusOptions): Promise<void> {
   const offset = parseMcpStatusOffset(options.offset) ?? 0;
-  const limit = parseMcpStatusLimit(options.limit);
+  const limit = resolveMcpLimit(options.limit, options.pageSize, parseMcpStatusLimit);
   const tools = selectMcpStatusItems(selectMcpStatusOffsetEntries(MCP_TOOLS, offset), limit);
   const resources = selectMcpStatusItems(selectMcpStatusOffsetEntries(MCP_RESOURCES, offset), limit);
   const initialized = isInitialized();
@@ -827,7 +854,10 @@ async function mcpStatusCommand(options: MCPStatusOptions): Promise<void> {
     console.log(chalk.gray(`  - ${resource}`));
   }
 
-  const paginationHints = formatMcpStatusPaginationHints(status.pagination!);
+  const paginationHints = formatMcpStatusPaginationHints(
+    status.pagination!,
+    options.pageSize === undefined ? '--limit' : '--page-size',
+  );
   if (paginationHints.length > 0) {
     console.log('\n' + chalk.cyan('Pagination:'));
     for (const hint of paginationHints) {
@@ -856,6 +886,7 @@ interface MCPExportOptions {
   output?: string;
   includeSnapshots?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   json?: boolean;
 }
@@ -866,7 +897,7 @@ async function mcpExportCommand(options: MCPExportOptions): Promise<void> {
   try {
     const agentId = parseMcpAgent(options.agent) ?? 'default';
     const output = parseMcpOutput(options.output);
-    const limit = parseMcpExportLimit(options.limit);
+    const limit = resolveMcpLimit(options.limit, options.pageSize, parseMcpExportLimit);
     const offset = parseMcpExportOffset(options.offset);
 
     if (!isInitialized()) {
@@ -980,6 +1011,7 @@ interface MCPImportOptions {
   agent?: string;
   merge?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   json?: boolean;
 }
@@ -992,6 +1024,7 @@ interface McpCommandOptions {
   output?: string;
   includeSnapshots?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   input?: string;
   merge?: boolean;
@@ -1020,7 +1053,7 @@ async function mcpImportCommand(options: MCPImportOptions): Promise<void> {
   try {
     const agentId = parseMcpAgent(options.agent);
     const input = parseMcpInput(options.input);
-    const limit = parseMcpImportLimit(options.limit);
+    const limit = resolveMcpLimit(options.limit, options.pageSize, parseMcpImportLimit);
     const offset = parseMcpImportOffset(options.offset);
 
     if (!isInitialized()) {
@@ -1139,7 +1172,8 @@ export function registerMCPCommands(program: Command): void {
     .option('-o, --output <path>', 'Output file path (single non-empty path, default: passport-{agent}-{timestamp}.json)')
     .option('--include-snapshots', 'Include snapshot metadata in passport')
     .option('--limit <n>', 'Maximum number of MCP tools and resources to show on status, memories and snapshot metadata rows on export, memories to import, or serve status field rows')
-    .option('--offset <n>', 'Skip the first N MCP tools and resources on status, snapshot metadata on export, or memories on import (non-negative integer up to 1000)')
+    .option('--page-size <n>', 'Readable alias for --limit (use one page-size option at a time)')
+    .option('--offset <n>', 'Skip the first N MCP tools and resources on status, snapshot metadata on export, or memories on import before the selected page size (non-negative integer up to 1000)')
     .option('-i, --input <path>', 'Passport file to import (single non-empty path)')
     .option('--merge', 'Merge with existing memories instead of replacing')
     .option('--json', 'Output as JSON')
