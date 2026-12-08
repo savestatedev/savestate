@@ -392,14 +392,14 @@ export function selectMcpStatusOffsetEntries<T>(items: T[], offset?: number): T[
   return items.slice(offset);
 }
 
-/** Apply mcp status --offset then --limit. */
+/** Apply mcp status --offset, then the selected --limit/--page-size value. */
 export function applyMcpStatusFilters<T>(
   items: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectMcpStatusItems(
     selectMcpStatusOffsetEntries(items, parseMcpStatusOffset(options.offset)),
-    parseMcpStatusLimit(options.limit),
+    resolveMcpLimit(options.limit, options.pageSize, parseMcpStatusLimit),
   );
 }
 
@@ -1172,8 +1172,8 @@ export function registerMCPCommands(program: Command): void {
     .option('-o, --output <path>', 'Output file path (single non-empty path, default: passport-{agent}-{timestamp}.json)')
     .option('--include-snapshots', 'Include snapshot metadata in passport')
     .option('--limit <n>', 'Maximum number of MCP tools and resources to show on status, memories and snapshot metadata rows on export, memories to import, or serve status field rows')
-    .option('--page-size <n>', 'Readable alias for --limit')
-    .option('--offset <n>', 'Skip the first N MCP tools and resources on status, snapshot metadata on export, or memories on import (non-negative integer up to 1000)')
+    .option('--page-size <n>', 'Readable alias for --limit (use one page-size option at a time)')
+    .option('--offset <n>', 'Skip the first N MCP tools and resources on status, snapshot metadata on export, or memories on import before the selected page size (non-negative integer up to 1000)')
     .option('-i, --input <path>', 'Passport file to import (single non-empty path)')
     .option('--merge', 'Merge with existing memories instead of replacing')
     .option('--json', 'Output as JSON')

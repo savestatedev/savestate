@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyMcpStatusFilters,
   formatMcpStatusPaginationHints,
   getMcpStatusPage,
   parseMcpExportLimit,
@@ -9,6 +10,12 @@ import {
 describe('savestate mcp --page-size', () => {
   it('resolves the alias through the command limit parser', () => {
     expect(resolveMcpLimit(undefined, '12', parseMcpExportLimit)).toBe(12);
+  });
+
+  it('supports the alias in the exported status filter helper', () => {
+    expect(
+      applyMcpStatusFilters(['first', 'second', 'third'], { pageSize: '2' }),
+    ).toEqual(['first', 'second']);
   });
 
   it('rejects combining --limit and --page-size', () => {
