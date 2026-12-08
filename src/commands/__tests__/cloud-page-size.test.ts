@@ -17,4 +17,8 @@ describe('resolveCloudLimit', () => {
       'Invalid --page-size value "0". Expected a positive integer up to 1000.',
     );
   });
+
+  it('accepts surrounding whitespace like the subcommand parsers', () => {
+    expect(parseCloudLimit(' 25 ', '--page-size')).toBe(25);
+  });
 });

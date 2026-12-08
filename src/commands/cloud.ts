@@ -173,13 +173,14 @@ export function resolveCloudLimit(options: Pick<CloudOptions, 'limit' | 'pageSiz
 export function parseCloudLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
     );
   }
 
-  const limit = Number(value);
+  const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CLOUD_LIMIT) {
     throw new Error(
       `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
