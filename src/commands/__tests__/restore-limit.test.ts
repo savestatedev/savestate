@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRestoreLimit, resolveRestoreSnapshot } from '../restore.js';
+import { parseRestoreLimit, resolveRestoreLimit, resolveRestoreSnapshot } from '../restore.js';
 
 describe('savestate restore --limit', () => {
   it('defaults to undefined', () => {
@@ -8,6 +8,23 @@ describe('savestate restore --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseRestoreLimit('12')).toBe(12);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveRestoreLimit(undefined, '12')).toBe(12);
+    expect(resolveRestoreSnapshot(
+      [
+        { id: 'old', timestamp: '2026-01-01T00:00:00Z' },
+        { id: 'new', timestamp: '2026-08-01T00:00:00Z' },
+      ],
+      { snapshot: 'latest', pageSize: '1' },
+    )).toBe('new');
+  });
+
+  it('rejects combining --limit and --page-size', () => {
+    expect(() => resolveRestoreLimit('2', '1')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
   });
 
   it.each(['0', '-1', '1.5', 'nope'])('rejects invalid value %s', (value) => {
