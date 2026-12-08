@@ -239,6 +239,23 @@ describe('savestate memory list --json when missing', () => {
     expect(parsed.filterSummary).toBe('source=ChatGPT, namespace=org:app:agent, unassigned, content="preferred editor", tags=[work], since=2026-10-01, until=2026-10-31');
   });
 
+  it('preserves freshness-first ordering for missing snapshots', () => {
+    const parsed = JSON.parse(formatMemoryListMissingJson('ss-missing', {
+      filters: { freshnessFirst: true },
+    })) as MemoryListMissingJson;
+
+    expect(parsed.ordering).toEqual({
+      primary: 'freshness',
+      direction: 'desc',
+      tieBreaker: 'importance',
+      tieDirection: 'desc',
+      secondaryTieBreaker: 'createdAt',
+      secondaryTieDirection: 'desc',
+      finalTieBreaker: 'id',
+    });
+    expect(parsed.filters.freshnessFirst).toBe(true);
+  });
+
   it('normalizes missing-snapshot tag filters like populated results', () => {
     const parsed = JSON.parse(formatMemoryListMissingJson('ss-missing', {
       filters: { tags: [' Work ', 'work', 'URGENT'] },

@@ -73,6 +73,24 @@ describe('savestate memory --json', () => {
     expect(parsed.filters.importantFirst).toBe(true);
   });
 
+  it('reports freshness-first ordering for JSON consumers', () => {
+    const memory = entry({ id: 'mem-stale', content: 'stale' });
+    const parsed = JSON.parse(formatMemoryListJson([memory], [memory], {
+      filters: { freshnessFirst: true },
+    })) as MemoryListJson;
+
+    expect(parsed.ordering).toEqual({
+      primary: 'freshness',
+      direction: 'desc',
+      tieBreaker: 'importance',
+      tieDirection: 'desc',
+      secondaryTieBreaker: 'createdAt',
+      secondaryTieDirection: 'desc',
+      finalTieBreaker: 'id',
+    });
+    expect(parsed.filters.freshnessFirst).toBe(true);
+  });
+
   it('reports importance aggregates for the matching collection and visible page', () => {
     const entries = [
       entry({ id: 'mem-high', content: 'high', metadata: { importance: 0.9 } }),
