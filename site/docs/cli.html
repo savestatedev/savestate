@@ -859,7 +859,7 @@
 
     <!-- import -->
     <h2 id="import"><code>savestate import</code></h2>
-    <p>Import agent state from an encrypted <code>.savestate</code> container. Decrypts, verifies, and restores. Prints packed components, optionally capped with <code>--limit</code>. <code>--offset</code> skips packed components before <code>--limit</code>. The input file must be a single non-empty path. A missing input path is rejected before decrypting. A missing <code>--target</code> parent directory is rejected before restoring. An existing target file is refused unless <code>--force</code> is set.</p>
+    <p>Import agent state from an encrypted <code>.savestate</code> container. Decrypts, verifies, and restores. Prints packed components, optionally capped with <code>--limit</code> or its readable alias <code>--page-size</code>. <code>--offset</code> skips packed components before the selected page size. The input file must be a single non-empty path. A missing input path is rejected before decrypting. A missing <code>--target</code> parent directory is rejected before restoring. An existing target file is refused unless <code>--force</code> is set.</p>
     <pre><code><span class="code-prompt">$</span> savestate import &lt;file&gt; [options]</code></pre>
 
     <table>
@@ -876,6 +876,7 @@
         <tr><td><code>--exclude &lt;paths&gt;</code></td><td>Skip named state paths while restoring. Must be one or more of: personality, memory, tools, preferences, conversation_history.</td></tr>
         <tr><td><code>--merge</code></td><td>Merge with existing state (default: replace)</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of packed components to show. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>. Do not combine both page-size options.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N packed components before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
         <tr><td><code>--json</code></td><td>Emit the import result as JSON. Decrypts the archive. Skips progress output. When the input file is missing, emits a missing summary (found, input, restored, agent; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
@@ -892,6 +893,9 @@
 
 <span class="code-comment"># Cap packed component rows</span>
 <span class="code-prompt">$</span> savestate import agent.savestate --limit 5
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate import agent.savestate --page-size 5
 
 <span class="code-comment"># Skip then cap packed components</span>
 <span class="code-prompt">$</span> savestate import agent.savestate --offset 10 --limit 5
@@ -2174,7 +2178,7 @@
 
     <!-- container -->
     <h2 id="container"><code>savestate container</code></h2>
-    <p>Manage encrypted agent state containers. Subcommands: <code>export</code> and <code>import</code>. Same encryption, path selection, and dry-run behavior as the top-level <code>savestate export</code> / <code>savestate import</code> commands, with required <code>--out</code> / <code>--in</code> flags instead of optional <code>--output</code> or a positional file.</p>
+    <p>Manage encrypted agent state containers. Subcommands: <code>export</code> and <code>import</code>. Same encryption, path selection, and dry-run behavior as the top-level <code>savestate export</code> / <code>savestate import</code> commands, with required <code>--out</code> / <code>--in</code> flags instead of optional <code>--output</code> or a positional file. Import accepts <code>--page-size</code> as a readable alias for <code>--limit</code>.</p>
     <pre><code><span class="code-prompt">$</span> savestate container &lt;subcommand&gt; [options]</code></pre>
 
     <table>
@@ -2216,6 +2220,9 @@
 
 <span class="code-comment"># Cap packed components shown</span>
 <span class="code-prompt">$</span> savestate container import --in agent.savestate --limit 5
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate container import --in agent.savestate --page-size 5
 
 <span class="code-comment"># Skip then cap packed components shown</span>
 <span class="code-prompt">$</span> savestate container import --in agent.savestate --offset 10 --limit 5
