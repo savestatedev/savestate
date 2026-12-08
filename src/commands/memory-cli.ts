@@ -770,7 +770,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--until <date>', 'Show memories created on or before an ISO-8601 date or timestamp (date-only values include the full UTC day)')
     .option('-n, --namespace <ns>', 'Filter by namespace (org:app:agent[:user]; matching is case-insensitive)')
     .option('--unassigned', 'Show only memories without an assigned namespace')
-    .option('--content <text>', 'Filter by case-insensitive content substring')
+    .option('--content <text>', 'Filter by case-insensitive content substring (whitespace and line breaks are normalized)')
     .option('--tags <tags>', 'Filter by tags (comma-separated; all must match)')
     .option('--tag <tag>', 'Alias for --tags (also accepts comma-separated tags)')
     .option('--since <date>', 'Show memories created on or after an ISO-8601 date or timestamp (date-only values start at 00:00 UTC)')

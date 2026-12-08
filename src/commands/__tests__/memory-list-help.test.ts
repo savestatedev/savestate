@@ -27,6 +27,7 @@ describe('savestate memory list help', () => {
     expect(help).toContain('--metadata-only');
     expect(help).toContain('--tag <tag>');
     expect(help).toContain('-f, --freshness <state>');
+    expect(help).toContain('whitespace and line breaks are normalized');
     expect(help).toContain('--summary is the short alias');
     expect(help).toContain('needs_confirmation/needs-confirmation');
     expect(renderedHelp).toContain('--since 2026-01-01 --until 2026-01-31');
