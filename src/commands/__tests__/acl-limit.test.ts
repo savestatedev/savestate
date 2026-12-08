@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { applyAclLimit, parseAclLimit, resolveAclLimit } from '../acl.js';
+import {
+  applyAclLimit,
+  parseAclLimit,
+  parseAclPage,
+  resolveAclLimit,
+  resolveAclOffset,
+} from '../acl.js';
 
 describe('savestate acl --limit', () => {
   it('defaults to undefined', () => {
@@ -51,5 +57,25 @@ describe('savestate acl --limit', () => {
   it('returns all commitments when --limit is omitted', () => {
     const commitments = [{ id: 'cmt-refund' }, { id: 'cmt-escalate' }];
     expect(applyAclLimit(commitments, undefined)).toEqual(commitments);
+  });
+
+  it('resolves a 1-based page using the selected page size', () => {
+    expect(parseAclPage(' 3 ')).toBe(3);
+    expect(resolveAclOffset(undefined, '3', 5)).toBe(10);
+  });
+
+  it('rejects ambiguous or unbounded page navigation', () => {
+    expect(() => resolveAclOffset('5', '2', 5)).toThrow(
+      'Cannot combine --page with --offset; choose one pagination mode.',
+    );
+    expect(() => resolveAclOffset(undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+  });
+
+  it('rejects pages whose offset exceeds the ACL ceiling', () => {
+    expect(() => resolveAclOffset(undefined, '3', 501)).toThrow(
+      'Invalid --page value "3". The resulting offset must be at most 1000.',
+    );
   });
 });

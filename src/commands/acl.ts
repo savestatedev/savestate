@@ -492,6 +492,7 @@ interface AclCommandOptions {
   limit?: string;
   pageSize?: string;
   offset?: string;
+  page?: string;
   state?: string;
   json?: boolean;
   jsonSummary?: boolean;
@@ -541,6 +542,48 @@ export function parseAclOffset(value: string | undefined): number | undefined {
     );
   }
   return offset;
+}
+
+/** Parse acl list --page as a 1-based page number before converting it to an offset. */
+export function parseAclPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+
+  const page = Number(normalized);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  return page;
+}
+
+/** Resolve page-oriented input while keeping --offset and --page unambiguous. */
+export function resolveAclOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseAclOffset(offsetValue);
+  const page = parseAclPage(pageValue);
+
+  if (page === undefined) return offset;
+  if (offsetValue !== undefined) {
+    throw new Error('Cannot combine --page with --offset; choose one pagination mode.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_ACL_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_ACL_OFFSET}.`,
+    );
+  }
+  return resolvedOffset;
 }
 
 /** Skip the first N commitments before applying --limit. */
@@ -737,8 +780,8 @@ async function aclGate(options: AclCommandOptions) {
 
 async function aclList(options: AclCommandOptions = {}) {
   try {
-    const offset = parseAclOffset(options.offset);
     const limit = resolveAclLimit(options.limit, options.pageSize);
+    const offset = resolveAclOffset(options.offset, options.page, limit);
     const state = parseAclState(options.state);
     const type = options.type === undefined ? undefined : parseAclType(options.type);
     const criticality = options.criticality === undefined
@@ -843,6 +886,7 @@ export function registerACLCommands(program: Command) {
     .option('--limit <n>', 'Maximum number of commitments to show on list, or status field rows on verify, gate, or propose')
     .option('--page-size <n>', 'Readable alias for --limit')
     .option('--offset <n>', 'Skip the first N commitments on list before applying --limit or --page-size (non-negative integer up to 1000)')
+    .option('--page <n>', 'Show a 1-based commitment page (requires --limit or --page-size; use instead of --offset)')
     .option('--state <state>', 'Only show commitments in a lifecycle state (proposed, verified, active, fulfilled, rejected, expired)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output list pagination metadata and entries as JSON (the --summary alias implies JSON)')

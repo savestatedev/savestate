@@ -320,8 +320,11 @@ savestate acl verify --id <commitment-id> --verifier reviewer-1 --approve --page
 
 `--page-size` is an alias for `--limit` on `acl propose`, `acl verify`, `acl gate`,
 and `acl list`. Use one page-size option at a time; combining `--limit` and
-`--page-size` is rejected. ACL list pages can also use `--offset` and the
-`--json-summary` (or `--summary`) pagination envelope.
+`--page-size` is rejected. ACL list pages can also use `--page` for 1-based
+navigation (with `--limit` or `--page-size`), or `--offset` for raw-offset
+navigation. These modes are mutually exclusive. The `--json-summary` (or
+`--summary`) pagination envelope reports the resolved offset and next-page
+metadata.
 
 ### Identity pagination
 
