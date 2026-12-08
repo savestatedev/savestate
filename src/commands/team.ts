@@ -226,6 +226,51 @@ export function applyTeamAuditFilters<T>(
   );
 }
 
+/**
+ * Apply the team audit page to CSV output while preserving the header.
+ *
+ * The API intentionally returns CSV as a single-shot export, so pagination
+ * has to happen after the response arrives. Record boundaries are detected
+ * without splitting newlines inside quoted fields.
+ */
+export function paginateTeamAuditCsv(
+  csv: string,
+  offset = 0,
+  limit?: number,
+): string {
+  if (offset === 0 && limit === undefined) return csv;
+
+  const records = splitCsvRecords(csv);
+  if (records.length <= 1) return csv;
+
+  const end = limit === undefined ? undefined : offset + limit;
+  return [records[0], ...records.slice(1).slice(offset, end)].join('\n');
+}
+
+function splitCsvRecords(csv: string): string[] {
+  const records: string[] = [];
+  let start = 0;
+  let inQuotes = false;
+
+  for (let index = 0; index < csv.length; index += 1) {
+    const character = csv[index];
+    if (character === '"') {
+      if (inQuotes && csv[index + 1] === '"') {
+        index += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (!inQuotes && character === '\n') {
+      const recordEnd = index > start && csv[index - 1] === '\r' ? index - 1 : index;
+      records.push(csv.slice(start, recordEnd));
+      start = index + 1;
+    }
+  }
+
+  if (start < csv.length) records.push(csv.slice(start));
+  return records;
+}
+
 const MAX_TEAM_STATUS_LIMIT = 1000;
 
 /** Parse team status --limit without turning user input errors into an empty status. */
@@ -753,7 +798,9 @@ export async function teamAuditCommand(options: TeamCommandOptions = {}): Promis
   }
 
   if (format === 'csv') {
-    process.stdout.write(result.text || '');
+    process.stdout.write(
+      paginateTeamAuditCsv(result.text || '', offset ?? 0, limit),
+    );
   } else {
     const body = (result.body ?? {}) as {
       team_id?: string;

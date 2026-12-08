@@ -12,6 +12,7 @@ import {
   teamInviteCommand,
   teamAuditCommand,
   apiRequest,
+  paginateTeamAuditCsv,
 } from '../commands/team.js';
 
 // Stub the config loader so apiRequest can resolve an API key without disk I/O.
@@ -215,6 +216,43 @@ describe('savestate team invite', () => {
 });
 
 describe('savestate team audit', () => {
+  it('slices CSV pages after the header without splitting quoted records', () => {
+    const csv = [
+      'id,action,metadata',
+      'row-1,created,"{}"',
+      'row-2,"updated,by-user","{\"note\":\"keep\"}"',
+      'row-3,deleted,"{}"',
+    ].join('\n');
+
+    expect(paginateTeamAuditCsv(csv, 1, 1)).toBe(
+      'id,action,metadata\nrow-2,"updated,by-user","{\"note\":\"keep\"}"',
+    );
+  });
+
+  it('applies offset and page-size to CSV audit output', async () => {
+    let callIndex = 0;
+    const { fn } = makeFetchMock(() => {
+      if (callIndex++ === 0) {
+        return jsonResponse({
+          team: { id: 't-csv', name: 'Acme', createdAt: '2026-04-01T00:00:00Z' },
+          role: 'owner',
+        });
+      }
+      return textResponse('id,action\nrow-1,created\nrow-2,updated\nrow-3,deleted');
+    });
+    global.fetch = fn as unknown as typeof fetch;
+
+    const chunks: string[] = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      chunks.push(typeof chunk === 'string' ? chunk : String(chunk));
+      return true;
+    });
+
+    await teamAuditCommand({ format: 'csv', offset: '1', pageSize: '1' });
+
+    expect(chunks.join('')).toBe('id,action\nrow-2,updated');
+  });
+
   it('first resolves team id then GETs /audit-export with format=json', async () => {
     let callIndex = 0;
     const { fn, calls } = makeFetchMock(() => {
