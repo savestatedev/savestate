@@ -1041,7 +1041,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('-n, --namespace <ns>', 'Namespace to search (single non-empty org:app:agent[:user])')
     .option('--unassigned', 'Search only memories without an assigned namespace')
     .option('--source <id>', 'Source id or label to search (matching is case-insensitive)')
-    .option('--content <text>', 'Filter by case-insensitive content substring')
+    .option('--content <text>', 'Filter by case-insensitive content substring (whitespace and line breaks are normalized)')
     .option('-p, --pinned', 'Filter to pinned memories')
     .option('-u, --unpinned', 'Filter to unpinned memories')
     .option('--until <date>', 'Search memories created on or before an ISO-8601 date or timestamp (date-only values include the full UTC day)')

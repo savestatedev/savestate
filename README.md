@@ -502,7 +502,8 @@ savestate memory list --namespace ORG:APP:AGENT --json-summary
 ```
 
 Use `--content` to match a case-insensitive phrase inside memory content. Repeated whitespace
-and line breaks are normalized, so text copied from a formatted conversation remains searchable:
+and line breaks are normalized for both matching and JSON filter metadata, so text copied from a
+formatted conversation remains searchable and reproducible:
 
 ```bash
 savestate memory list --content "preferred editor" --json-summary
