@@ -2348,6 +2348,7 @@ describe('CLI docs', () => {
     expect(mcpSection).toContain('Must be a positive integer up to 1000');
     expect(mcpSection).toContain('or serve status field rows on');
     expect(mcpSection).toContain('savestate mcp serve --limit 5');
+    expect(mcpSection).toContain('savestate mcp serve --page-size 5');
     expect(mcpBlock).toContain(".option('--limit <n>'");
     expect(mcp).toContain('export function parseMcpServeLimit');
   });
