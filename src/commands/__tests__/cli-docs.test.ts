@@ -5596,6 +5596,7 @@ describe('CLI docs', () => {
     expect(restoreSection).toContain('--page-size');
     expect(restoreSection).toContain('savestate restore --page-size 5');
     expect(restoreBlock).toContain(".option('--page-size <n>'");
+    expect(restoreBlock).toContain('before applying --limit or --page-size');
     expect(restore).toContain('export function resolveRestoreLimit');
   });
 
