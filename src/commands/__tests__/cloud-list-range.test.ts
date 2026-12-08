@@ -25,6 +25,12 @@ describe('savestate cloud list human-readable range', () => {
       'No snapshots shown: offset 3 skips past 1 snapshot. Try --offset 0 to open the nearest available page.',
     );
   });
+
+  it('keeps the readable page-size alias in stale-page guidance', () => {
+    expect(formatCloudListEmptyState(5, 10, 2, '--page-size')).toBe(
+      'No snapshots shown: offset 10 skips past 5 snapshots. Try --offset 4 --page-size 2 to open the nearest available page.',
+    );
+  });
 });
 
 describe('savestate cloud list navigation hints', () => {
@@ -44,6 +50,13 @@ describe('savestate cloud list navigation hints', () => {
   it('offers the nearest page when the requested page is empty', () => {
     expect(formatCloudListNavigation(4, 8, 0, 4)).toEqual([
       'Try --offset 0 --limit 4 to view an available page.',
+    ]);
+  });
+
+  it('keeps the readable page-size alias in neighboring-page guidance', () => {
+    expect(formatCloudListNavigation(12, 5, 3, 3, '--page-size')).toEqual([
+      'Previous page: use --offset 2 --page-size 3.',
+      'Next page: use --offset 8 --page-size 3.',
     ]);
   });
 

@@ -170,19 +170,20 @@ export function resolveCloudLimit(options: Pick<CloudOptions, 'limit' | 'pageSiz
 }
 
 /** Parse cloud --limit without treating invalid counts as the latest snapshot. */
-export function parseCloudLimit(value: string | undefined): number | undefined {
+export function parseCloudLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
-  if (!/^\d+$/.test(value)) {
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
     );
   }
 
-  const limit = Number(value);
+  const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CLOUD_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_CLOUD_LIMIT}.`,
     );
   }
   return limit;
@@ -553,13 +554,21 @@ export function formatCloudListRange(total: number, offset: number, shown: numbe
 }
 
 /** Explain how to recover when a stale cloud-list offset skips past every snapshot. */
-export function formatCloudListEmptyState(total: number, offset: number, limit?: number): string {
+export function formatCloudListEmptyState(
+  total: number,
+  offset: number,
+  limit?: number,
+  pageSizeFlag: '--limit' | '--page-size' = '--limit',
+): string {
   const suggestedOffset = limit !== undefined && limit > 0
     ? Math.floor((total - 1) / limit) * limit
     : 0;
+  const retry = limit === undefined || pageSizeFlag === '--limit'
+    ? `--offset ${suggestedOffset}`
+    : `--offset ${suggestedOffset} ${pageSizeFlag} ${limit}`;
   return `No snapshots shown: offset ${offset} skips past ${total} ${
     total === 1 ? 'snapshot' : 'snapshots'
-  }. Try --offset ${suggestedOffset} to open the nearest available page.`;
+  }. Try ${retry} to open the nearest available page.`;
 }
 
 /** Describe how an interactive user can move through cloud-list pages. */
@@ -568,6 +577,7 @@ export function formatCloudListNavigation(
   offset: number,
   shown: number,
   limit?: number,
+  pageSizeFlag: '--limit' | '--page-size' = '--limit',
 ): string[] {
   if (limit === undefined) return [];
 
@@ -575,16 +585,16 @@ export function formatCloudListNavigation(
   if (shown === 0) {
     if (total > 0) {
       const suggestedOffset = Math.floor((total - 1) / limit) * limit;
-      hints.push(`Try --offset ${suggestedOffset} --limit ${limit} to view an available page.`);
+      hints.push(`Try --offset ${suggestedOffset} ${pageSizeFlag} ${limit} to view an available page.`);
     }
     return hints;
   }
 
   if (offset > 0) {
-    hints.push(`Previous page: use --offset ${Math.max(0, offset - limit)} --limit ${limit}.`);
+    hints.push(`Previous page: use --offset ${Math.max(0, offset - limit)} ${pageSizeFlag} ${limit}.`);
   }
   if (offset + shown < total) {
-    hints.push(`Next page: use --offset ${offset + shown} --limit ${limit}.`);
+    hints.push(`Next page: use --offset ${offset + shown} ${pageSizeFlag} ${limit}.`);
   }
   return hints;
 }
@@ -1199,6 +1209,7 @@ export async function cloudPullCommand(options: CloudOptions): Promise<void> {
 export async function cloudListCommand(options: CloudOptions = {}): Promise<void> {
   const limit = parseCloudListLimit(options.limit);
   const offset = parseCloudListOffset(options.offset);
+  const pageSizeFlag = options.pageSize === undefined ? '--limit' : '--page-size';
 
   if (!options.json) {
     console.log();
@@ -1260,11 +1271,11 @@ export async function cloudListCommand(options: CloudOptions = {}): Promise<void
       console.log(chalk.yellow('  No snapshots in cloud.'));
       console.log(chalk.dim('  Run `savestate cloud push` to upload.'));
     } else {
-      console.log(chalk.yellow(`  ${formatCloudListEmptyState(allSnapshots.length, offset ?? 0, limit)}`));
+      console.log(chalk.yellow(`  ${formatCloudListEmptyState(allSnapshots.length, offset ?? 0, limit, pageSizeFlag)}`));
     }
     console.log();
     console.log(chalk.dim(`  ${formatCloudListRange(allSnapshots.length, offset ?? 0, snapshots.length, limit)}`));
-    for (const hint of formatCloudListNavigation(allSnapshots.length, offset ?? 0, snapshots.length, limit)) {
+    for (const hint of formatCloudListNavigation(allSnapshots.length, offset ?? 0, snapshots.length, limit, pageSizeFlag)) {
       console.log(chalk.dim(`  ${hint}`));
     }
     return;
@@ -1281,7 +1292,7 @@ export async function cloudListCommand(options: CloudOptions = {}): Promise<void
   
   console.log();
   console.log(chalk.dim(`  ${formatCloudListRange(allSnapshots.length, offset ?? 0, snapshots.length, limit)}`));
-  for (const hint of formatCloudListNavigation(allSnapshots.length, offset ?? 0, snapshots.length, limit)) {
+  for (const hint of formatCloudListNavigation(allSnapshots.length, offset ?? 0, snapshots.length, limit, pageSizeFlag)) {
     console.log(chalk.dim(`  ${hint}`));
   }
 }
@@ -1439,7 +1450,7 @@ export async function cloudCommand(rawSubcommand: string, options: CloudOptions)
   parseCloudLabel(options.label);
   parseCloudTag(options.tag);
   const limit = resolveCloudLimit(options);
-  parseCloudLimit(limit);
+  parseCloudLimit(limit, options.pageSize === undefined ? '--limit' : '--page-size');
   parseCloudOffset(options.offset);
   const resolvedOptions = { ...options, limit };
   switch (subcommand) {
