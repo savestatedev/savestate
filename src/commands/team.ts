@@ -2,10 +2,10 @@
  * savestate team — Team management commands (Team tier)
  *
  * Subcommands:
- *   savestate team status [--limit] [--offset] Show your team membership
- *   savestate team members [--limit] [--offset] [--json]  List team members
+ *   savestate team status [--limit|--page-size] [--offset] Show your team membership
+ *   savestate team members [--limit|--page-size] [--offset] [--json]  List team members
  *   savestate team invite <email> [--role R]  Invite a member by email
- *   savestate team audit [--since] [--until] [--limit] [--offset] [--format] [--json] Stream the audit log
+ *   savestate team audit [--since] [--until] [--limit|--page-size] [--offset] [--format] [--json] Stream the audit log
  */
 
 import chalk from 'chalk';
@@ -103,6 +103,19 @@ export function parseTeamAuditUntil(value: string | undefined): string | undefin
 
 const MAX_TEAM_MEMBERS_LIMIT = 1000;
 
+type TeamLimitOptions = { limit?: string; pageSize?: string };
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+function resolveTeamLimit(
+  options: TeamLimitOptions,
+  parseLimit: (value: string | undefined) => number | undefined,
+): number | undefined {
+  if (options.limit !== undefined && options.pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one limit option.');
+  }
+  return parseLimit(options.pageSize ?? options.limit);
+}
+
 /** Parse team members --limit without turning user input errors into an empty roster. */
 export function parseTeamMembersLimit(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -146,18 +159,18 @@ export function selectTeamMembersOffsetEntries<T>(members: T[], offset?: number)
 /** Apply team members --offset then --limit. */
 export function applyTeamMembersFilters<T>(
   members: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string } & TeamLimitOptions,
 ): T[] {
   return selectTeamMembers(
     selectTeamMembersOffsetEntries(members, parseTeamMembersOffset(options.offset)),
-    parseTeamMembersLimit(options.limit),
+    resolveTeamLimit(options, parseTeamMembersLimit),
   );
 }
 
 /** Validate team members pagination before making the API request. */
-export function validateTeamMembersOptions(options: { offset?: string; limit?: string }): void {
+export function validateTeamMembersOptions(options: { offset?: string } & TeamLimitOptions): void {
   parseTeamMembersOffset(options.offset);
-  parseTeamMembersLimit(options.limit);
+  resolveTeamLimit(options, parseTeamMembersLimit);
 }
 
 const MAX_TEAM_AUDIT_LIMIT = 1000;
@@ -205,11 +218,11 @@ export function selectTeamAuditOffsetEntries<T>(entries: T[], offset?: number): 
 /** Apply team audit --offset then --limit. */
 export function applyTeamAuditFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string } & TeamLimitOptions,
 ): T[] {
   return applyTeamAuditLimit(
     selectTeamAuditOffsetEntries(entries, parseTeamAuditOffset(options.offset)),
-    parseTeamAuditLimit(options.limit),
+    resolveTeamLimit(options, parseTeamAuditLimit),
   );
 }
 
@@ -258,18 +271,18 @@ export function selectTeamStatusOffsetEntries<T>(entries: T[], offset?: number):
 /** Apply team status --offset then --limit. */
 export function applyTeamStatusFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string } & TeamLimitOptions,
 ): T[] {
   return selectTeamStatusEntries(
     selectTeamStatusOffsetEntries(entries, parseTeamStatusOffset(options.offset)),
-    parseTeamStatusLimit(options.limit),
+    resolveTeamLimit(options, parseTeamStatusLimit),
   );
 }
 
 /** Validate team status pagination before making the API request. */
-export function validateTeamStatusOptions(options: { offset?: string; limit?: string }): void {
+export function validateTeamStatusOptions(options: { offset?: string } & TeamLimitOptions): void {
   parseTeamStatusOffset(options.offset);
-  parseTeamStatusLimit(options.limit);
+  resolveTeamLimit(options, parseTeamStatusLimit);
 }
 
 const MAX_TEAM_INVITE_LIMIT = 1000;
@@ -335,6 +348,7 @@ export interface TeamCommandOptions {
   since?: string;
   until?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   format?: string;
   json?: boolean;
@@ -586,7 +600,7 @@ export async function apiRequest(
 // ─── Subcommands ─────────────────────────────────────────────
 
 export async function teamStatusCommand(options: TeamCommandOptions = {}): Promise<void> {
-  const statusOptions = { offset: options.offset, limit: options.limit };
+  const statusOptions = { offset: options.offset, limit: options.limit, pageSize: options.pageSize };
   validateTeamStatusOptions(statusOptions);
   const result = await apiRequest('GET', '/team');
   if (!result.ok) {
@@ -624,7 +638,7 @@ export async function teamStatusCommand(options: TeamCommandOptions = {}): Promi
 }
 
 export async function teamMembersCommand(options: TeamCommandOptions = {}): Promise<void> {
-  validateTeamMembersOptions({ offset: options.offset, limit: options.limit });
+  validateTeamMembersOptions({ offset: options.offset, limit: options.limit, pageSize: options.pageSize });
   const result = await apiRequest('GET', '/team/members');
   if (!result.ok) {
     if (options.json) {
@@ -670,7 +684,7 @@ export async function teamMembersCommand(options: TeamCommandOptions = {}): Prom
 export async function teamInviteCommand(rawEmail: string | undefined, options: TeamCommandOptions = {}): Promise<void> {
   const email = parseTeamInviteEmail(rawEmail);
   const role = parseTeamInviteRole(options.role);
-  const limit = parseTeamInviteLimit(options.limit);
+  const limit = resolveTeamLimit(options, parseTeamInviteLimit);
 
   const result = await apiRequest('POST', '/team/members', { email, role });
   if (!result.ok) {
@@ -712,7 +726,7 @@ export async function teamAuditCommand(options: TeamCommandOptions = {}): Promis
   const since = parseTeamAuditSince(options.since);
   const until = parseTeamAuditUntil(options.until);
   const offset = parseTeamAuditOffset(options.offset);
-  const limit = parseTeamAuditLimit(options.limit);
+  const limit = resolveTeamLimit(options, parseTeamAuditLimit);
 
   const teamRes = await apiRequest('GET', '/team');
   if (!teamRes.ok) {
