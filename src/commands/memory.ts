@@ -1864,7 +1864,7 @@ export function formatMemoryListOrderingSummary(
   freshnessFirst = false,
 ): string {
   if (freshnessFirst) {
-    return 'Ordering: needs confirmation first, then stale, then active (ties by importance, newest first)';
+    return 'Ordering: needs confirmation first, then stale, then active (ties by importance, newest first, then id)';
   }
   if (importantFirst) {
     return `Ordering: highest importance first (ties ${oldestFirst ? 'oldest first' : 'newest first'}, then id)`;

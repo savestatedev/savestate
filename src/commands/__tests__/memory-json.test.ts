@@ -62,6 +62,8 @@ describe('savestate memory --json', () => {
       .toBe('Ordering: highest importance first (ties newest first, then id)');
     expect(formatMemoryListOrderingSummary(true, true))
       .toBe('Ordering: highest importance first (ties oldest first, then id)');
+    expect(formatMemoryListOrderingSummary(false, false, true))
+      .toBe('Ordering: needs confirmation first, then stale, then active (ties by importance, newest first, then id)');
   });
 
   it('reports important-first ordering in the normalized filter envelope', () => {
