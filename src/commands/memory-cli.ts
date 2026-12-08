@@ -725,6 +725,7 @@ export function registerMemoryCommands(program: Command): void {
       '\nExamples:\n' +
         '  $ savestate memory list --tier L1\n' +
         '  $ savestate memory list --source chatgpt\n' +
+        '  $ savestate memory list --content "preferred editor" --json-summary\n' +
         '  $ savestate memory list --namespace org:app:agent --json-summary\n' +
         '  $ savestate memory list --unassigned --summary\n' +
         '  $ savestate memory list --tags work,urgent\n' +

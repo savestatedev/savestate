@@ -39,6 +39,17 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--limit 20 --offset 20');
   });
 
+  it('surfaces content search from the parent memory help', () => {
+    const program = new Command();
+    registerMemoryCommands(program);
+    let renderedHelp = '';
+    program.exitOverride();
+    program.configureOutput({ writeOut: (value) => { renderedHelp += value; } });
+    expect(() => program.parse(['node', 'savestate', 'memory', '--help'])).toThrow();
+
+    expect(renderedHelp).toContain('memory list --content "preferred editor" --json-summary');
+  });
+
   it('documents metadata-only explain output', () => {
     const program = new Command();
     registerMemoryCommands(program);
