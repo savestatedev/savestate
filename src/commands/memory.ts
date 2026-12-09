@@ -3113,7 +3113,53 @@ export interface MemoryConfigJson {
   }>;
 }
 
-export function formatMemoryConfigJson(config: MemoryTierConfig): string {
+export interface MemoryConfigEntry {
+  key: string;
+  value: boolean | number | string | null;
+}
+
+export interface MemoryConfigPaginationJson {
+  total: number;
+  shown: number;
+  offset: number;
+  limit: number | null;
+  page: number;
+  pageSize: number | null;
+  totalPages: number;
+  remaining: number;
+  emptyReason: 'collection' | 'page' | null;
+  suggestedOffset: number | null;
+  hasPrevious: boolean;
+  previousOffset: number | null;
+  hasMore: boolean;
+  nextOffset: number | null;
+  guidance: {
+    action: 'none' | 'next' | 'previous' | 'retry';
+    offset: number | null;
+    page: number | null;
+  };
+}
+
+function getMemoryConfigEntries(config: MemoryTierConfig): MemoryConfigEntry[] {
+  return [
+    { key: 'version', value: config.version },
+    { key: 'defaultTier', value: config.defaultTier },
+    { key: 'l1.maxItems', value: config.tiers.L1.maxItems ?? null },
+    { key: 'l1.maxAge', value: config.tiers.L1.maxAge ?? null },
+    { key: 'l1.includeInContext', value: config.tiers.L1.includeInContext },
+    { key: 'l2.maxItems', value: config.tiers.L2.maxItems ?? null },
+    { key: 'l2.maxAge', value: config.tiers.L2.maxAge ?? null },
+    { key: 'l2.includeInContext', value: config.tiers.L2.includeInContext },
+    { key: 'l3.maxItems', value: config.tiers.L3.maxItems ?? null },
+    { key: 'l3.maxAge', value: config.tiers.L3.maxAge ?? null },
+    { key: 'l3.includeInContext', value: config.tiers.L3.includeInContext },
+  ];
+}
+
+export function formatMemoryConfigJson(
+  config: MemoryTierConfig,
+  pagination?: { limit?: number; offset?: number },
+): string {
   const record: MemoryConfigJson = {
     version: config.version,
     defaultTier: config.defaultTier,
@@ -3134,6 +3180,63 @@ export function formatMemoryConfigJson(config: MemoryTierConfig): string {
       threshold: policy.threshold ?? null,
     })),
   };
+
+  if (pagination !== undefined) {
+    const entries = getMemoryConfigEntries(config);
+    const offset = pagination.offset ?? 0;
+    const visibleEntries = selectMemoryConfigEntries(
+      selectMemoryConfigOffsetEntries(entries, offset),
+      pagination.limit,
+    );
+    const total = entries.length;
+    const shown = visibleEntries.length;
+    const limit = pagination.limit ?? null;
+    const remaining = Math.max(0, total - offset - shown);
+    const hasMore = limit !== null && offset + shown < total;
+    const nextOffset = hasMore ? offset + shown : null;
+    const previousOffset = offset > 0 ? Math.max(0, offset - (limit ?? 1)) : null;
+    const emptyReason = shown > 0 ? null : total === 0 ? 'collection' : 'page';
+    const suggestedOffset = emptyReason === 'page' && limit !== null
+      ? Math.floor((total - 1) / limit) * limit
+      : null;
+    const guidanceOffset = suggestedOffset ?? nextOffset ?? previousOffset;
+    const page = limit === null ? (shown > 0 ? 1 : 0) : Math.floor(offset / limit) + 1;
+    const paginationJson: MemoryConfigPaginationJson = {
+      total,
+      shown,
+      offset,
+      limit,
+      page,
+      pageSize: limit,
+      totalPages: limit === null ? (total > 0 ? 1 : 0) : Math.ceil(total / limit),
+      remaining,
+      emptyReason,
+      suggestedOffset,
+      hasPrevious: previousOffset !== null,
+      previousOffset,
+      hasMore,
+      nextOffset,
+      guidance: {
+        action: suggestedOffset !== null
+          ? 'retry'
+          : nextOffset !== null
+            ? 'next'
+            : previousOffset !== null
+              ? 'previous'
+              : 'none',
+        offset: guidanceOffset,
+        page: guidanceOffset === null || limit === null
+          ? null
+          : Math.floor(guidanceOffset / limit) + 1,
+      },
+    };
+    return JSON.stringify(
+      { ...record, entries: visibleEntries, pagination: paginationJson },
+      null,
+      2,
+    );
+  }
+
   return JSON.stringify(record, null, 2);
 }
 
@@ -3254,7 +3357,10 @@ export async function showTierConfig(
   const config = snapshot.memory.tierConfig ?? DEFAULT_TIER_CONFIG;
 
   if (options?.format === 'json') {
-    console.log(formatMemoryConfigJson(config));
+    const pagination = options.limit !== undefined || options.offset !== undefined
+      ? { limit: options.limit, offset: options.offset }
+      : undefined;
+    console.log(formatMemoryConfigJson(config, pagination));
     return;
   }
 

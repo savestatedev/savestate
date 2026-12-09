@@ -67,4 +67,40 @@ describe('savestate memory config --json', () => {
     expect(parsed.l3MaxAge).toBeNull();
     expect(parsed.policies).toEqual([]);
   });
+
+  it('applies pagination to JSON configuration entries and exposes navigation', () => {
+    const parsed = JSON.parse(formatMemoryConfigJson(DEFAULT_TIER_CONFIG, { limit: 3, offset: 3 })) as MemoryConfigJson & {
+      entries: Array<{ key: string; value: unknown }>;
+      pagination: {
+        total: number;
+        shown: number;
+        offset: number;
+        limit: number;
+        page: number;
+        totalPages: number;
+        hasPrevious: boolean;
+        previousOffset: number | null;
+        hasMore: boolean;
+        nextOffset: number | null;
+      };
+    };
+
+    expect(parsed.entries).toEqual([
+      { key: 'l1.maxAge', value: '24h' },
+      { key: 'l1.includeInContext', value: true },
+      { key: 'l2.maxItems', value: 500 },
+    ]);
+    expect(parsed.pagination).toMatchObject({
+      total: 11,
+      shown: 3,
+      offset: 3,
+      limit: 3,
+      page: 2,
+      totalPages: 4,
+      hasPrevious: true,
+      previousOffset: 0,
+      hasMore: true,
+      nextOffset: 6,
+    });
+  });
 });
