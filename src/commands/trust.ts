@@ -881,7 +881,7 @@ export async function trustDenyRemoveCommand(
 export async function trustDenyListCommand(options: DenyListOptions): Promise<void> {
   const store = new TrustStore();
   const allEntries = store.listDenylist();
-  const limit = parseTrustDenyListLimit(options.limit);
+  const limit = resolveTrustDenyListLimit(options.limit, options.pageSize);
   const offset = parseTrustDenyListOffset(options.offset) ?? 0;
   const entries = applyTrustDenyListFilters(allEntries, options);
   store.close();
