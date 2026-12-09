@@ -93,7 +93,8 @@ program
   .option('--tag <tag>', 'Restore the newest snapshot with this tag')
   .option('--label <label>', 'Restore the newest snapshot with this label')
   .option('--limit <n>', 'Only consider the N most recent matching snapshots (positive integer up to 1000)')
-  .option('--offset <n>', 'Skip the first N snapshots after filters before applying --limit (non-negative integer up to 1000)')
+  .option('--page-size <n>', 'Readable alias for --limit (positive integer up to 1000)')
+  .option('--offset <n>', 'Skip the first N snapshots after filters before applying --limit or --page-size (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(restoreCommand);
 

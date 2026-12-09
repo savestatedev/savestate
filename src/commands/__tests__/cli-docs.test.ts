@@ -5590,6 +5590,16 @@ describe('CLI docs', () => {
     expect(restore).toContain('export function parseRestoreLimit');
   });
 
+  it('documents restore --page-size as the readable limit alias', () => {
+    const restoreSection = docs.slice(docs.indexOf('id="restore"'), docs.indexOf('id="list"'));
+    const restoreBlock = cli.slice(cli.indexOf("command('restore [snapshot-id]')"), cli.indexOf("command('list')"));
+    expect(restoreSection).toContain('--page-size');
+    expect(restoreSection).toContain('savestate restore --page-size 5');
+    expect(restoreBlock).toContain(".option('--page-size <n>'");
+    expect(restoreBlock).toContain('before applying --limit or --page-size');
+    expect(restore).toContain('export function resolveRestoreLimit');
+  });
+
   it('documents restore --offset as a bounded non-negative integer', () => {
     const restoreSection = docs.slice(docs.indexOf('id="restore"'), docs.indexOf('id="list"'));
     const restoreBlock = cli.slice(cli.indexOf("command('restore [snapshot-id]')"), cli.indexOf("command('list')"));

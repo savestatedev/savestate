@@ -22,6 +22,7 @@ interface RestoreOptions {
   tag?: string;
   label?: string;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   json?: boolean;
 }
@@ -188,17 +189,48 @@ export function parseRestoreLabel(value: string | undefined): string | undefined
 const MAX_RESTORE_LIMIT = 1000;
 const MAX_RESTORE_OFFSET = 1000;
 
-/** Parse restore --limit without treating invalid counts as a missing snapshot. */
-export function parseRestoreLimit(value: string | undefined): number | undefined {
+/** Parse restore result counts without treating invalid values as a missing snapshot. */
+export function parseRestoreLimit(
+  value: string | undefined,
+  optionName = '--limit',
+): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_RESTORE_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_RESTORE_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_RESTORE_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve restore's readable page-size alias without allowing ambiguous limits. */
+export function resolveRestoreLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue !== undefined
+    ? parseRestoreLimit(pageSizeValue, '--page-size')
+    : parseRestoreLimit(limitValue);
+}
+
+/** Show the selector that was actually supplied when no restore snapshot matches. */
+export function formatRestoreNotFoundSelector(options: {
+  adapter?: string;
+  label?: string;
+  tag?: string;
+  since?: string;
+  until?: string;
+  limit?: string;
+  pageSize?: string;
+  offset?: string;
+}): string | undefined {
+  return options.adapter ?? options.label ?? options.tag ?? options.since ?? options.until
+    ?? options.limit ?? options.pageSize ?? options.offset;
 }
 
 /** Parse restore --offset without treating invalid skips as a missing snapshot. */
@@ -223,7 +255,7 @@ export function selectRestoreOffsetEntries<T>(entries: T[], offset?: number): T[
 /** Resolve restore --adapter/--tag/--label/--since/--until/--limit/--offset (and optional snapshot id) to the newest matching snapshot. */
 export function resolveRestoreSnapshot(
   snapshots: Array<{ id: string; timestamp: string; adapter?: string; label?: string; tags?: string[] }>,
-  options: { snapshot?: string; adapter?: string; label?: string; tag?: string; since?: string; until?: string; limit?: string; offset?: string },
+  options: { snapshot?: string; adapter?: string; label?: string; tag?: string; since?: string; until?: string; limit?: string; pageSize?: string; offset?: string },
 ): string | undefined {
   const snapshotId = parseRestoreId(options.snapshot);
   const adapter = parseRestoreAdapter(options.adapter);
@@ -231,7 +263,7 @@ export function resolveRestoreSnapshot(
   const tag = parseRestoreTag(options.tag);
   const since = parseRestoreSince(options.since);
   const until = parseRestoreUntil(options.until);
-  const limit = parseRestoreLimit(options.limit);
+  const limit = resolveRestoreLimit(options.limit, options.pageSize);
   const offset = parseRestoreOffset(options.offset);
   if (
     adapter === undefined &&
@@ -316,7 +348,7 @@ export async function restoreCommand(snapshotId: string | undefined, options: Re
   const tag = parseRestoreTag(options.tag);
   const since = parseRestoreSince(options.since);
   const until = parseRestoreUntil(options.until);
-  const limit = parseRestoreLimit(options.limit);
+  const limit = resolveRestoreLimit(options.limit, options.pageSize);
   const offset = parseRestoreOffset(options.offset);
   let resolvedId = parseRestoreId(snapshotId);
 
@@ -357,6 +389,7 @@ export async function restoreCommand(snapshotId: string | undefined, options: Re
       since: options.since,
       until: options.until,
       limit: options.limit,
+      pageSize: options.pageSize,
       offset: options.offset,
     });
     if (!matched) {
@@ -364,7 +397,7 @@ export async function restoreCommand(snapshotId: string | undefined, options: Re
         console.log(formatRestoreMissingJson(resolvedId));
         return;
       }
-      console.log(chalk.red(`✗ Snapshot not found: ${adapter ?? label ?? tag ?? options.since ?? options.until ?? options.limit ?? options.offset}`));
+      console.log(chalk.red(`✗ Snapshot not found: ${formatRestoreNotFoundSelector(options)}`));
       process.exit(1);
     }
     resolvedId = matched;
