@@ -275,6 +275,7 @@ denyCmd
   .alias('ls')
   .description('Show all denylist entries')
   .option('--limit <n>', 'Maximum number of denylist entries to show (positive decimal integer up to 1000)')
+  .option('--page-size <n>', 'Readable alias for --limit (positive decimal integer up to 1000)')
   .option('--offset <n>', 'Skip the first N denylist entries (non-negative decimal integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(trustDenyListCommand);

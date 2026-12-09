@@ -50,4 +50,13 @@ describe('savestate trust deny list --offset', () => {
       ).map((entry) => entry.pattern),
     ).toEqual(['token']);
   });
+
+  it('applies --page-size after the offset', () => {
+    expect(
+      applyTrustDenyListFilters(
+        [{ pattern: 'secret.env' }, { pattern: 'token' }, { pattern: 'key' }],
+        { offset: '1', pageSize: '1' },
+      ).map((entry) => entry.pattern),
+    ).toEqual(['token']);
+  });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseTrustDenyListLimit,
+  resolveTrustDenyListLimit,
   parseTrustDenyListOffset,
   selectTrustDenyListEntries,
 } from '../trust.js';
@@ -40,6 +41,16 @@ describe('savestate trust deny list --limit', () => {
   it('returns all entries when --limit is omitted', () => {
     const entries = [{ pattern: 'secret.env' }, { pattern: 'token' }];
     expect(selectTrustDenyListEntries(entries, undefined)).toEqual(entries);
+  });
+
+  it('accepts --page-size as a readable alias', () => {
+    expect(resolveTrustDenyListLimit(undefined, '2')).toBe(2);
+  });
+
+  it('rejects ambiguous page-size options', () => {
+    expect(() => resolveTrustDenyListLimit('2', '3')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
   });
 
   it('rejects non-decimal offsets while accepting surrounding whitespace', () => {

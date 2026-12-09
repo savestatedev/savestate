@@ -1243,6 +1243,16 @@ describe('CLI docs', () => {
     expect(trust).toContain('export function parseTrustDenyListLimit');
   });
 
+  it('registers and documents trust deny list --page-size', () => {
+    const trustSection = docs.slice(docs.indexOf('id="trust"'), docs.indexOf('id="team"'));
+    const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
+    const listBlock = trustBlock.slice(trustBlock.lastIndexOf("command('list')"));
+    expect(listBlock).toContain(".option('--page-size <n>'");
+    expect(trustSection).toContain('savestate trust deny list --page-size 5');
+    expect(trustSection).toContain('deny list</code>; use one page-size option at a time');
+    expect(trust).toContain('export function resolveTrustDenyListLimit');
+  });
+
   it('documents trust deny list --offset as a bounded non-negative integer', () => {
     const trustSection = docs.slice(docs.indexOf('id="trust"'), docs.indexOf('id="team"'));
     const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
