@@ -1038,7 +1038,7 @@ export function registerMemoryCommands(program: Command): void {
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
           limit: parseMemoryConfigLimit(limit),
-          offset: parseMemoryConfigOffset(offset),
+          offset: parseMemoryConfigOffset(options.offset),
         });
       } catch (err) {
         handleError(err);
