@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Command } from 'commander';
 import {
   parseMemoryFreshness,
+  parseMemoryLogFilters,
   parseMemoryListFormat,
   registerMemoryCommands,
   resolveMemoryPageSize,
@@ -122,6 +123,22 @@ describe('savestate memory list help', () => {
       'Cannot use --page with --offset; choose one pagination mode.',
     );
     expect(() => validateMemoryLogPagination(undefined, undefined, undefined, '2')).not.toThrow();
+  });
+
+  it('normalizes memory log filters before storage access', () => {
+    expect(parseMemoryLogFilters({
+      action: ' edited,rollback ',
+      actor: ' editor-1 ',
+      since: '2026-09-05',
+      until: '2026-09-06',
+    })).toEqual({
+      action: 'edited,rolled_back',
+      actor: 'editor-1',
+      since: '2026-09-05T00:00:00.000Z',
+      until: '2026-09-06T23:59:59.999Z',
+    });
+    expect(() => parseMemoryLogFilters({ action: 'edited,' })).toThrow('Invalid --action value');
+    expect(() => parseMemoryLogFilters({ actor: 'editor-1,system' })).toThrow('Expected one non-empty actor id');
   });
 
   it('documents memory config pagination examples', () => {
