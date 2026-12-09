@@ -126,7 +126,7 @@
 
     <!-- init -->
     <h2 id="init"><code>savestate init</code></h2>
-    <p>Initialize SaveState in the current directory. Creates a <code>.savestate/</code> directory containing your encryption configuration and storage settings. Optionally cap status field rows with <code>--limit</code>.</p>
+    <p>Initialize SaveState in the current directory. Creates a <code>.savestate/</code> directory containing your encryption configuration and storage settings. Optionally cap status field rows with <code>--limit</code> or its readable <code>--page-size</code> alias.</p>
     <pre><code><span class="code-prompt">$</span> savestate init [options]</code></pre>
     <p>This command:</p>
     <ul>
@@ -140,11 +140,14 @@
       </thead>
       <tbody>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of status field rows to show. Must be a positive integer up to 1000.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first status field rows before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
-        <tr><td><code>--json</code></td><td>Emit init status as JSON. Skips the spinner and passphrase prompt. Cannot be combined with <code>--limit</code> or <code>--offset</code>. Useful for scripting.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>; use only one page-size option.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first status field rows before applying <code>--limit</code> or <code>--page-size</code>. Must be a non-negative integer up to 1000.</td></tr>
+        <tr><td><code>--json</code></td><td>Emit init status as JSON. Skips the spinner and passphrase prompt. Cannot be combined with <code>--limit</code>, <code>--page-size</code>, or <code>--offset</code>. Useful for scripting.</td></tr>
       </tbody>
     </table>
     <pre><code><span class="code-prompt">$</span> savestate init --limit 5
+
+<span class="code-prompt">$</span> savestate init --page-size 5
 
 <span class="code-prompt">$</span> savestate init --offset 1 --limit 5
 
@@ -155,7 +158,7 @@
 
     <!-- snapshot -->
     <h2 id="snapshot"><code>savestate snapshot</code></h2>
-    <p>Capture the current AI state and save it as an encrypted archive. Optionally cap status field rows with <code>--limit</code>. <code>--offset</code> skips status field rows before <code>--limit</code>.</p>
+    <p>Capture the current AI state and save it as an encrypted archive. Optionally cap status field rows with <code>--limit</code> or its readable <code>--page-size</code> alias. <code>--offset</code> skips status field rows before the selected page size.</p>
     <pre><code><span class="code-prompt">$</span> savestate snapshot [options]</code></pre>
 
     <table>
@@ -171,7 +174,8 @@
         <tr><td><code>-s, --schedule &lt;interval&gt;</code></td><td>Set up auto-snapshot schedule (e.g., <code>6h</code>, <code>1d</code>). Must be a duration like <code>1h</code>, <code>6h</code>, <code>12h</code>, or <code>1d</code> up to 7 days. <em>(Pro)</em></td></tr>
         <tr><td><code>--full</code></td><td>Force a full snapshot, skipping incremental delta detection</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of status field rows to show. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N status field rows. Must be a non-negative integer up to 1000. Applied before <code>--limit</code>.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>; use only one page-size option. Combines with <code>--offset</code>.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N status field rows. Must be a non-negative integer up to 1000. Applied before <code>--limit</code> or <code>--page-size</code>.</td></tr>
         <tr><td><code>--json</code></td><td>Emit the snapshot result as JSON with <code>found: true</code> on success. Encrypts the archive. Skips the spinner. When SaveState is not initialized, emits a missing summary (found, adapter, snapshotId, timestamp, platform; omits extra fields). When no adapter can be detected, emits a missing summary (found, adapter, snapshotId, timestamp, platform; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
     </table>
@@ -182,6 +186,9 @@
 
 <span class="code-comment"># Cap status field rows</span>
 <span class="code-prompt">$</span> savestate snapshot --limit 5
+
+<span class="code-comment"># Readable alias for --limit</span>
+<span class="code-prompt">$</span> savestate snapshot --page-size 5
 
 <span class="code-comment"># Page status field rows</span>
 <span class="code-prompt">$</span> savestate snapshot --offset 10 --limit 5

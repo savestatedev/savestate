@@ -24,6 +24,7 @@ interface SnapshotOptions {
   /** Additional metadata for state entries (key=value) - Issue #91 */
   meta?: string[];
   limit?: string;
+  pageSize?: string;
   offset?: string;
   json?: boolean;
 }
@@ -32,16 +33,24 @@ const MAX_SNAPSHOT_LIMIT = 1000;
 const MAX_SNAPSHOT_OFFSET = 1000;
 
 /** Parse snapshot --limit without turning user input errors into an empty snapshot. */
-export function parseSnapshotLimit(value: string | undefined): number | undefined {
+export function parseSnapshotLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SNAPSHOT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_SNAPSHOT_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_SNAPSHOT_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveSnapshotLimit(limit: string | undefined, pageSize: string | undefined): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return limit !== undefined ? parseSnapshotLimit(limit) : parseSnapshotLimit(pageSize, '--page-size');
 }
 
 /** Keep the first N snapshot status field rows when --limit is set. */
@@ -72,11 +81,11 @@ export function selectSnapshotOffsetEntries<T>(entries: T[], offset?: number): T
 /** Apply snapshot --offset then --limit. */
 export function applySnapshotFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectSnapshotEntries(
     selectSnapshotOffsetEntries(entries, parseSnapshotOffset(options.offset)),
-    parseSnapshotLimit(options.limit),
+    resolveSnapshotLimit(options.limit, options.pageSize),
   );
 }
 
@@ -253,7 +262,7 @@ export async function snapshotCommand(options: SnapshotOptions): Promise<void> {
   const adapterId = parseSnapshotAdapter(options.adapter);
   const tags = parseSnapshotTags(options.tags);
   const schedule = parseSnapshotSchedule(options.schedule);
-  parseSnapshotLimit(options.limit);
+  resolveSnapshotLimit(options.limit, options.pageSize);
   parseSnapshotOffset(options.offset);
   const stateEntries = (options.tag ?? [])
     .map((entry) => parseSnapshotTag(entry))

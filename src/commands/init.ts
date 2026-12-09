@@ -11,6 +11,7 @@ import { getPassphrase } from '../passphrase.js';
 interface InitOptions {
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -18,22 +19,30 @@ const MAX_INIT_LIMIT = 1000;
 const MAX_INIT_OFFSET = 1000;
 
 /** Parse init --limit without turning user input errors into an empty init. */
-export function parseInitLimit(value: string | undefined): number | undefined {
+export function parseInitLimit(value: string | undefined, flagName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_INIT_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_INIT_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_INIT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_INIT_LIMIT}.`,
+      `Invalid ${flagName} value "${value}". Expected a positive integer up to ${MAX_INIT_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveInitLimit(limit: string | undefined, pageSize: string | undefined): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return limit !== undefined ? parseInitLimit(limit) : parseInitLimit(pageSize, '--page-size');
 }
 
 /** Parse init --offset without allowing an unbounded status-row skip. */
@@ -61,9 +70,14 @@ export function selectInitEntries<T>(entries: T[], limit?: number, offset = 0): 
 }
 
 /** JSON init output is a single summary, so pagination flags cannot apply to it. */
-export function validateInitOutputOptions(json: boolean | undefined, limit?: number, offset?: number): void {
-  if (json && (limit !== undefined || offset !== undefined)) {
-    throw new Error('The --limit and --offset options cannot be used with --json.');
+export function validateInitOutputOptions(
+  json: boolean | undefined,
+  limit?: number,
+  offset?: number,
+  pageSize?: string,
+): void {
+  if (json && (limit !== undefined || offset !== undefined || pageSize !== undefined)) {
+    throw new Error('The --limit, --page-size, and --offset options cannot be used with --json.');
   }
 }
 
@@ -94,9 +108,9 @@ function passphraseHint(config: { storage: { options: Record<string, unknown> } 
 }
 
 export async function initCommand(options: InitOptions = {}): Promise<void> {
-  const limit = parseInitLimit(options.limit);
+  const limit = resolveInitLimit(options.limit, options.pageSize);
   const offset = parseInitOffset(options.offset);
-  validateInitOutputOptions(options.json, limit, offset);
+  validateInitOutputOptions(options.json, limit, offset, options.pageSize);
 
   if (!options.json) {
     console.log();

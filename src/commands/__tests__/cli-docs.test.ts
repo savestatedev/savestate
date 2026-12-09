@@ -1838,6 +1838,15 @@ describe('CLI docs', () => {
     expect(init).toContain('export function parseInitLimit');
   });
 
+  it('documents init --page-size as the readable limit alias', () => {
+    const initSection = docs.slice(docs.indexOf('id="init"'), docs.indexOf('id="snapshot"'));
+    const initBlock = cli.slice(cli.indexOf("command('init')"), cli.indexOf("command('snapshot')"));
+    expect(initSection).toContain('--page-size');
+    expect(initSection).toContain('savestate init --page-size 5');
+    expect(initBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(init).toContain('export function resolveInitLimit');
+  });
+
   it('documents init --offset as a bounded non-negative integer', () => {
     const initSection = docs.slice(docs.indexOf('id="init"'), docs.indexOf('id="snapshot"'));
     const initBlock = cli.slice(cli.indexOf("command('init')"), cli.indexOf("command('snapshot')"));
@@ -5707,6 +5716,15 @@ describe('CLI docs', () => {
     expect(snapshotSection).toContain('savestate snapshot --limit 5');
     expect(snapshotBlock).toContain(".option('--limit <n>'");
     expect(snapshot).toContain('export function parseSnapshotLimit');
+  });
+
+  it('documents snapshot --page-size as the readable limit alias', () => {
+    const snapshotSection = docs.slice(docs.indexOf('id="snapshot"'), docs.indexOf('id="restore"'));
+    const snapshotBlock = cli.slice(cli.indexOf("command('snapshot')"), cli.indexOf("command('restore"));
+    expect(snapshotSection).toContain('--page-size');
+    expect(snapshotSection).toContain('savestate snapshot --page-size 5');
+    expect(snapshotBlock).toContain(".option('--page-size <n>', 'Readable alias for --limit')");
+    expect(snapshot).toContain('export function resolveSnapshotLimit');
   });
 
   it('documents snapshot --offset as a bounded non-negative integer', () => {
