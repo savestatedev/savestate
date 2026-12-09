@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTrustAuditLimit, parseTrustAuditOffset } from '../trust.js';
+import { parseTrustAuditLimit, parseTrustAuditOffset, resolveTrustAuditLimit } from '../trust.js';
 
 describe('savestate trust audit --limit', () => {
   it('defaults to 50 events', () => {
@@ -21,6 +21,24 @@ describe('savestate trust audit --limit', () => {
     expect(parseTrustAuditLimit('1000')).toBe(1000);
     expect(() => parseTrustAuditLimit('1001')).toThrow(
       'Invalid --limit value "1001". Expected a positive integer up to 1000.',
+    );
+  });
+});
+
+describe('savestate trust audit --page-size', () => {
+  it('accepts the readable alias', () => {
+    expect(resolveTrustAuditLimit(undefined, '12')).toBe(12);
+  });
+
+  it('rejects combining page-size aliases', () => {
+    expect(() => resolveTrustAuditLimit('12', '12')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
+  });
+
+  it('uses page-size in validation errors', () => {
+    expect(() => resolveTrustAuditLimit(undefined, '0')).toThrow(
+      'Invalid --page-size value "0". Expected a positive integer up to 1000.',
     );
   });
 });

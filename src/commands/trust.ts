@@ -17,29 +17,43 @@ import type { PromotionScope, TransitionEvent, TrustMetrics, TrustState } from '
 interface TrustOptions {
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
 const MAX_TRUST_AUDIT_LIMIT = 1000;
 
 /** Parse a trust audit event cap without turning user input errors into empty output. */
-export function parseTrustAuditLimit(value: string | undefined): number {
+export function parseTrustAuditLimit(value: string | undefined, optionName = '--limit'): number {
   if (value === undefined) return 50;
 
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TRUST_AUDIT_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_TRUST_AUDIT_LIMIT}.`,
     );
   }
 
   const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TRUST_AUDIT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TRUST_AUDIT_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_TRUST_AUDIT_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve trust audit's readable page-size alias without allowing ambiguous limits. */
+export function resolveTrustAuditLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue === undefined
+    ? parseTrustAuditLimit(limitValue)
+    : parseTrustAuditLimit(pageSizeValue, '--page-size');
 }
 
 /** Keep the first N audit events when --limit is set. */
@@ -79,11 +93,11 @@ export function selectTrustAuditOffsetEntries<T>(entries: T[], offset?: number):
 /** Apply trust audit --offset then --limit. */
 export function applyTrustAuditFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectTrustAuditEntries(
     selectTrustAuditOffsetEntries(entries, parseTrustAuditOffset(options.offset)),
-    parseTrustAuditLimit(options.limit),
+    resolveTrustAuditLimit(options.limit, options.pageSize),
   );
 }
 
@@ -621,11 +635,11 @@ export interface TrustAuditJson {
 
 export function formatTrustAuditJson(
   events: TransitionEvent[],
-  options: Pick<TrustOptions, 'limit' | 'offset'> = {},
+  options: Pick<TrustOptions, 'limit' | 'pageSize' | 'offset'> = {},
 ): string {
   const page = applyTrustAuditFilters(events, options);
   const offset = parseTrustAuditOffset(options.offset) ?? 0;
-  const limit = parseTrustAuditLimit(options.limit);
+  const limit = resolveTrustAuditLimit(options.limit, options.pageSize);
   const pagination = {
     offset,
     limit,
@@ -711,7 +725,7 @@ export async function trustStatusCommand(options: TrustOptions): Promise<void> {
 export async function trustAuditCommand(options: TrustOptions): Promise<void> {
   const store = new TrustStore();
   const offset = parseTrustAuditOffset(options.offset);
-  const limit = parseTrustAuditLimit(options.limit);
+  const limit = resolveTrustAuditLimit(options.limit, options.pageSize);
   const allEvents = store.getRecentTransitions(MAX_TRUST_AUDIT_LIMIT);
   const events = applyTrustAuditFilters(allEvents, options);
 

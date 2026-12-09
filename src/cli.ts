@@ -239,7 +239,8 @@ trustCmd
   .command('audit')
   .description('Show recent state-transition events')
   .option('--limit <n>', 'Number of recent events to show (positive decimal integer up to 1000; default 50)')
-  .option('--offset <n>', 'Skip the first N audit events (non-negative decimal integer up to 1000)')
+  .option('--page-size <n>', 'Readable alias for --limit (positive decimal integer up to 1000)')
+  .option('--offset <n>', 'Skip the first N audit events before applying --limit or --page-size (non-negative decimal integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(trustAuditCommand);
 
