@@ -37,6 +37,12 @@ describe('savestate search --limit', () => {
     expect(resolveSearchLimit(undefined, '12')).toBe(12);
   });
 
+  it('names page-size in validation errors when the alias is used', () => {
+    expect(() => resolveSearchLimit(undefined, '0')).toThrow(
+      'Invalid --page-size value "0". Expected a positive integer up to 1000.',
+    );
+  });
+
   it('rejects combining limit option names', () => {
     expect(() => resolveSearchLimit('10', '12')).toThrow(
       'Cannot use --limit with --page-size; choose one page-size option.',
