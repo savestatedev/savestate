@@ -12,6 +12,8 @@ interface LoginOptions {
   key?: string;
   json?: boolean;
   limit?: string;
+  pageSize?: string;
+  page?: string;
   offset?: string;
 }
 
@@ -19,22 +21,30 @@ const MAX_LOGIN_LIMIT = 1000;
 const MAX_LOGIN_OFFSET = 1000;
 
 /** Parse login --limit without turning user input errors into an empty login. */
-export function parseLoginLimit(value: string | undefined): number | undefined {
+export function parseLoginLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LOGIN_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+export function resolveLoginLimit(limit: string | undefined, pageSize: string | undefined): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseLoginLimit(limit) : parseLoginLimit(pageSize, '--page-size');
 }
 
 /** Parse login --offset without turning user input errors into an unbounded skip. */
@@ -54,6 +64,41 @@ export function parseLoginOffset(value: string | undefined): number | undefined 
     );
   }
   return offset;
+}
+
+/** Parse a one-based login status page before converting it to an offset. */
+export function parseLoginPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  const page = Number(value);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  return page;
+}
+
+/** Resolve login page navigation while keeping offset and page unambiguous. */
+export function resolveLoginOffset(
+  pageValue: string | undefined,
+  offsetValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const page = parseLoginPage(pageValue);
+  const offset = parseLoginOffset(offsetValue);
+  if (page === undefined) return offset;
+  if (offset !== undefined) {
+    throw new Error('Cannot combine --page with --offset.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_LOGIN_OFFSET) {
+    throw new Error(`Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_LOGIN_OFFSET}.`);
+  }
+  return resolvedOffset;
 }
 
 /** Apply login status pagination in offset-then-limit order. */
@@ -81,6 +126,30 @@ export interface LoginResult {
   tier: string;
   features: number;
   storageLimit: number;
+}
+
+interface LoginAccount {
+  email?: string | null;
+  tier?: string | null;
+  features?: string[];
+  storage?: { limit?: number };
+}
+
+/** Format the human-readable account rows even when optional API fields are omitted. */
+export function formatLoginStatusRows(account: LoginAccount): string[] {
+  const email = account.email?.trim() || 'unknown';
+  const tier = account.tier?.trim() || 'unknown';
+  const featureCount = account.features?.length ?? 0;
+  const storageLimit = account.storage?.limit ?? 0;
+  const rows = [
+    `  ${chalk.dim('Account:')}  ${chalk.cyan(email)}`,
+    `  ${chalk.dim('Tier:')}     ${chalk.green(tier.toUpperCase())}`,
+    `  ${chalk.dim('Features:')} ${featureCount} enabled`,
+  ];
+  if (storageLimit > 0) {
+    rows.push(`  ${chalk.dim('Storage:')}  ${formatBytes(storageLimit)} cloud storage`);
+  }
+  return rows;
 }
 
 export function formatLoginResultJson(result: LoginResult): string {
@@ -118,8 +187,8 @@ export function formatLoginMissingJson(): string {
 }
 
 export async function loginCommand(options: LoginOptions): Promise<void> {
-  const limit = parseLoginLimit(options.limit);
-  const offset = parseLoginOffset(options.offset);
+  const limit = resolveLoginLimit(options.limit, options.pageSize);
+  const offset = resolveLoginOffset(options.page, options.offset, limit);
 
   if (!options.json) {
     console.log();
@@ -174,19 +243,14 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
       process.exit(1);
     }
 
-    const account = await res.json() as {
-      email: string;
-      tier: string;
-      features: string[];
-      storage: { limit: number };
-    };
+    const account = await res.json() as LoginAccount;
 
     const config = await loadConfig();
     const extConfig = config as unknown as Record<string, unknown>;
     extConfig.apiKey = apiKey;
     extConfig.account = {
-      email: account.email,
-      tier: account.tier,
+      email: account.email?.trim() || 'unknown',
+      tier: account.tier?.trim() || 'unknown',
     };
     await saveConfig(config);
 
@@ -194,8 +258,8 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
       console.log(
         formatLoginResultJson({
           authenticated: true,
-          email: account.email,
-          tier: account.tier,
+          email: account.email?.trim() || 'unknown',
+          tier: account.tier?.trim() || 'unknown',
           features: account.features?.length ?? 0,
           storageLimit: account.storage?.limit ?? 0,
         }),
@@ -205,14 +269,7 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
 
     spinner?.succeed('Authenticated!');
     console.log();
-    const rows = [
-      `  ${chalk.dim('Account:')}  ${chalk.cyan(account.email)}`,
-      `  ${chalk.dim('Tier:')}     ${chalk.green(account.tier.toUpperCase())}`,
-      `  ${chalk.dim('Features:')} ${account.features.length} enabled`,
-    ];
-    if (account.storage.limit > 0) {
-      rows.push(`  ${chalk.dim('Storage:')}  ${formatBytes(account.storage.limit)} cloud storage`);
-    }
+    const rows = formatLoginStatusRows(account);
     for (const row of selectLoginEntries(rows, limit, offset)) {
       console.log(row);
     }
@@ -232,6 +289,8 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
 interface LogoutOptions {
   json?: boolean;
   limit?: string;
+  pageSize?: string;
+  page?: string;
   offset?: string;
 }
 
@@ -239,22 +298,30 @@ const MAX_LOGOUT_LIMIT = 1000;
 const MAX_LOGOUT_OFFSET = 1000;
 
 /** Parse logout --limit without turning user input errors into an empty logout. */
-export function parseLogoutLimit(value: string | undefined): number | undefined {
+export function parseLogoutLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LOGOUT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+export function resolveLogoutLimit(limit: string | undefined, pageSize: string | undefined): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseLogoutLimit(limit) : parseLogoutLimit(pageSize, '--page-size');
 }
 
 /** Parse logout --offset without turning user input errors into an unbounded skip. */
@@ -274,6 +341,41 @@ export function parseLogoutOffset(value: string | undefined): number | undefined
     );
   }
   return offset;
+}
+
+/** Parse a one-based logout status page before converting it to an offset. */
+export function parseLogoutPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  const page = Number(value);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  return page;
+}
+
+/** Resolve logout page navigation while keeping offset and page unambiguous. */
+export function resolveLogoutOffset(
+  pageValue: string | undefined,
+  offsetValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const page = parseLogoutPage(pageValue);
+  const offset = parseLogoutOffset(offsetValue);
+  if (page === undefined) return offset;
+  if (offset !== undefined) {
+    throw new Error('Cannot combine --page with --offset.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_LOGOUT_OFFSET) {
+    throw new Error(`Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_LOGOUT_OFFSET}.`);
+  }
+  return resolvedOffset;
 }
 
 /** Apply logout status pagination in offset-then-limit order. */
@@ -319,8 +421,8 @@ export function formatLogoutMissingJson(): string {
  * savestate logout — Remove API key
  */
 export async function logoutCommand(options: LogoutOptions = {}): Promise<void> {
-  const limit = parseLogoutLimit(options.limit);
-  const offset = parseLogoutOffset(options.offset);
+  const limit = resolveLogoutLimit(options.limit, options.pageSize);
+  const offset = resolveLogoutOffset(options.page, options.offset, limit);
 
   if (!options.json) {
     console.log();
