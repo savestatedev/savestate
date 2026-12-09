@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   parseLoginLimit,
+  parseLoginPage,
   parseLoginOffset,
   parseLogoutOffset,
   resolveLoginLimit,
+  resolveLoginOffset,
   resolveLogoutLimit,
   selectLoginEntries,
   selectLogoutEntries,
@@ -64,6 +66,18 @@ describe('savestate login --limit', () => {
     );
     expect(() => parseLoginOffset('1001')).toThrow(
       'Invalid --offset value "1001". Expected a non-negative integer up to 1000.',
+    );
+  });
+
+  it('resolves one-based pages and rejects ambiguous navigation', () => {
+    expect(parseLoginPage('1')).toBe(1);
+    expect(resolveLoginOffset('2', undefined, 2)).toBe(2);
+    expect(() => resolveLoginOffset('2', undefined, undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveLoginOffset('2', '1', 2)).toThrow('Cannot combine --page with --offset.');
+    expect(() => resolveLoginOffset('502', undefined, 2)).toThrow(
+      'The resulting offset must be at most 1000',
     );
   });
 

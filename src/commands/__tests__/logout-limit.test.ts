@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseLogoutLimit, resolveLogoutLimit, selectLogoutEntries } from '../login.js';
+import {
+  parseLogoutLimit,
+  parseLogoutPage,
+  resolveLogoutLimit,
+  resolveLogoutOffset,
+  selectLogoutEntries,
+} from '../login.js';
 
 describe('savestate logout --limit', () => {
   it('defaults to undefined', () => {
@@ -45,5 +51,17 @@ describe('savestate logout --limit', () => {
   it('returns all rows when --limit is omitted', () => {
     const entries = [{ id: 'status' }, { id: 'apiKey' }];
     expect(selectLogoutEntries(entries, undefined)).toEqual(entries);
+  });
+
+  it('resolves one-based pages and rejects ambiguous navigation', () => {
+    expect(parseLogoutPage('1')).toBe(1);
+    expect(resolveLogoutOffset('2', undefined, 2)).toBe(2);
+    expect(() => resolveLogoutOffset('2', undefined, undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveLogoutOffset('2', '1', 2)).toThrow('Cannot combine --page with --offset.');
+    expect(() => resolveLogoutOffset('502', undefined, 2)).toThrow(
+      'The resulting offset must be at most 1000',
+    );
   });
 });

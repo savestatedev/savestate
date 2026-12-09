@@ -13,6 +13,7 @@ interface LoginOptions {
   json?: boolean;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
 }
 
@@ -63,6 +64,41 @@ export function parseLoginOffset(value: string | undefined): number | undefined 
     );
   }
   return offset;
+}
+
+/** Parse a one-based login status page before converting it to an offset. */
+export function parseLoginPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  const page = Number(value);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  return page;
+}
+
+/** Resolve login page navigation while keeping offset and page unambiguous. */
+export function resolveLoginOffset(
+  pageValue: string | undefined,
+  offsetValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const page = parseLoginPage(pageValue);
+  const offset = parseLoginOffset(offsetValue);
+  if (page === undefined) return offset;
+  if (offset !== undefined) {
+    throw new Error('Cannot combine --page with --offset.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_LOGIN_OFFSET) {
+    throw new Error(`Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_LOGIN_OFFSET}.`);
+  }
+  return resolvedOffset;
 }
 
 /** Apply login status pagination in offset-then-limit order. */
@@ -128,7 +164,7 @@ export function formatLoginMissingJson(): string {
 
 export async function loginCommand(options: LoginOptions): Promise<void> {
   const limit = resolveLoginLimit(options.limit, options.pageSize);
-  const offset = parseLoginOffset(options.offset);
+  const offset = resolveLoginOffset(options.page, options.offset, limit);
 
   if (!options.json) {
     console.log();
@@ -242,6 +278,7 @@ interface LogoutOptions {
   json?: boolean;
   limit?: string;
   pageSize?: string;
+  page?: string;
   offset?: string;
 }
 
@@ -294,6 +331,41 @@ export function parseLogoutOffset(value: string | undefined): number | undefined
   return offset;
 }
 
+/** Parse a one-based logout status page before converting it to an offset. */
+export function parseLogoutPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  const page = Number(value);
+  if (!Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer.`);
+  }
+  return page;
+}
+
+/** Resolve logout page navigation while keeping offset and page unambiguous. */
+export function resolveLogoutOffset(
+  pageValue: string | undefined,
+  offsetValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const page = parseLogoutPage(pageValue);
+  const offset = parseLogoutOffset(offsetValue);
+  if (page === undefined) return offset;
+  if (offset !== undefined) {
+    throw new Error('Cannot combine --page with --offset.');
+  }
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+  const resolvedOffset = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolvedOffset) || resolvedOffset > MAX_LOGOUT_OFFSET) {
+    throw new Error(`Invalid --page value "${pageValue}". The resulting offset must be at most ${MAX_LOGOUT_OFFSET}.`);
+  }
+  return resolvedOffset;
+}
+
 /** Apply logout status pagination in offset-then-limit order. */
 export function selectLogoutEntries<T>(entries: T[], limit?: number, offset?: number): T[] {
   return entries.slice(offset ?? 0, (offset ?? 0) + (limit ?? entries.length));
@@ -338,7 +410,7 @@ export function formatLogoutMissingJson(): string {
  */
 export async function logoutCommand(options: LogoutOptions = {}): Promise<void> {
   const limit = resolveLogoutLimit(options.limit, options.pageSize);
-  const offset = parseLogoutOffset(options.offset);
+  const offset = resolveLogoutOffset(options.page, options.offset, limit);
 
   if (!options.json) {
     console.log();

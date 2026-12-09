@@ -1893,7 +1893,9 @@ describe('CLI docs', () => {
     expect(loginSection).toContain('savestate login --page-size 5');
     expect(loginBlock).toContain(".option('--limit <n>'");
     expect(loginBlock).toContain(".option('--page-size <n>'");
+    expect(loginBlock).toContain(".option('--page <n>'");
     expect(loginBlock).toContain(".option('--offset <n>'");
+    expect(loginSection).toContain('savestate login --page 2 --page-size 2');
     expect(login).toContain('export function parseLoginLimit');
   });
 
@@ -1928,7 +1930,9 @@ describe('CLI docs', () => {
     expect(logoutSection).toContain('savestate logout --page-size 5');
     expect(logoutBlock).toContain(".option('--limit <n>'");
     expect(logoutBlock).toContain(".option('--page-size <n>'");
+    expect(logoutBlock).toContain(".option('--page <n>'");
     expect(logoutBlock).toContain(".option('--offset <n>'");
+    expect(logoutSection).toContain('savestate logout --page 2 --page-size 2');
     expect(login).toContain('export function parseLogoutLimit');
   });
 
