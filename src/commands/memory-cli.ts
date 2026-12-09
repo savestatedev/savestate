@@ -28,9 +28,12 @@ import {
   memoryLogCommand,
   parseMemoryExpireLimit,
   parseMemoryExpireOffset,
+  parseMemoryLogSince,
+  parseMemoryLogUntil,
   resolveMemoryExpireLimit,
   resolveMemoryLogPageLimit,
   resolveMemoryLogOffset,
+  validateMemoryLogDateRange,
 } from './memory-lifecycle.js';
 import { loadConfig } from '../config.js';
 import { resolveStorage } from '../storage/index.js';
@@ -1346,6 +1349,9 @@ export function registerMemoryCommands(program: Command): void {
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        const since = parseMemoryLogSince(options.since);
+        const until = parseMemoryLogUntil(options.until);
+        validateMemoryLogDateRange(since, until);
         validateMemoryLogPagination(
           options.limit,
           options.pageSize,
@@ -1371,8 +1377,8 @@ export function registerMemoryCommands(program: Command): void {
           page: options.page,
           action: options.action,
           actor: options.actor,
-          since: options.since,
-          until: options.until,
+          since,
+          until,
         });
       } catch (err) {
         handleError(err);

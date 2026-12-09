@@ -17,6 +17,7 @@ import {
   parseMemoryLogSince,
   parseMemoryLogUntil,
   filterMemoryLogDateRange,
+  validateMemoryLogDateRange,
   type MemoryLogJson,
 } from '../memory-lifecycle.js';
 
@@ -85,6 +86,10 @@ describe('savestate memory log --json', () => {
     expect(parseMemoryLogSince('2024-02-29')).toBe('2024-02-29T00:00:00.000Z');
     expect(() => filterMemoryLogDateRange([], '2026-09-06T00:00:00.000Z', '2026-09-05T00:00:00.000Z'))
       .toThrow('must be on or before');
+    expect(() => validateMemoryLogDateRange(
+      '2026-09-06T00:00:00.000Z',
+      '2026-09-05T23:59:59.999Z',
+    )).toThrow('must be on or before');
   });
 
   it('formats a deterministic action summary for table output', () => {
