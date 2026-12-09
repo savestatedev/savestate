@@ -1887,9 +1887,12 @@ describe('CLI docs', () => {
     const loginSection = docs.slice(docs.indexOf('id="login"'), docs.indexOf('id="logout"'));
     const loginBlock = cli.slice(cli.indexOf("command('login')"), cli.indexOf("command('logout')"));
     expect(loginSection).toContain('--limit');
+    expect(loginSection).toContain('--page-size');
     expect(loginSection).toContain('Must be a positive integer up to 1000');
     expect(loginSection).toContain('savestate login --limit 5');
+    expect(loginSection).toContain('savestate login --page-size 5');
     expect(loginBlock).toContain(".option('--limit <n>'");
+    expect(loginBlock).toContain(".option('--page-size <n>'");
     expect(loginBlock).toContain(".option('--offset <n>'");
     expect(login).toContain('export function parseLoginLimit');
   });
@@ -1919,9 +1922,12 @@ describe('CLI docs', () => {
     const logoutSection = docs.slice(docs.indexOf('id="logout"'), docs.indexOf('id="cloud"'));
     const logoutBlock = cli.slice(cli.indexOf("command('logout')"), cli.indexOf("command('schedule')"));
     expect(logoutSection).toContain('--limit');
+    expect(logoutSection).toContain('--page-size');
     expect(logoutSection).toContain('Must be a positive integer up to 1000');
     expect(logoutSection).toContain('savestate logout --limit 5');
+    expect(logoutSection).toContain('savestate logout --page-size 5');
     expect(logoutBlock).toContain(".option('--limit <n>'");
+    expect(logoutBlock).toContain(".option('--page-size <n>'");
     expect(logoutBlock).toContain(".option('--offset <n>'");
     expect(login).toContain('export function parseLogoutLimit');
   });

@@ -415,6 +415,7 @@ program
   .description('Authenticate with SaveState cloud')
   .option('-k, --key <api-key>', 'API key (single non-empty key, or enter interactively)')
   .option('--limit <n>', 'Maximum number of status field rows to show')
+  .option('--page-size <n>', 'Readable alias for --limit (use one page-size option at a time)')
   .option('--offset <n>', 'Skip the first N status field rows (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(loginCommand);
@@ -425,6 +426,7 @@ program
   .command('logout')
   .description('Remove saved API key')
   .option('--limit <n>', 'Maximum number of status field rows to show')
+  .option('--page-size <n>', 'Readable alias for --limit (use one page-size option at a time)')
   .option('--offset <n>', 'Skip the first N status field rows (non-negative integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(logoutCommand);

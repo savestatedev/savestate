@@ -3,6 +3,8 @@ import {
   parseLoginLimit,
   parseLoginOffset,
   parseLogoutOffset,
+  resolveLoginLimit,
+  resolveLogoutLimit,
   selectLoginEntries,
   selectLogoutEntries,
 } from '../login.js';
@@ -14,6 +16,16 @@ describe('savestate login --limit', () => {
 
   it('accepts positive integers', () => {
     expect(parseLoginLimit('12')).toBe(12);
+  });
+
+  it('resolves the page-size alias and rejects ambiguous limits', () => {
+    expect(resolveLoginLimit(undefined, '12')).toBe(12);
+    expect(() => resolveLoginLimit('10', '12')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
+    expect(() => parseLoginLimit('0', '--page-size')).toThrow(
+      'Invalid --page-size value "0". Expected a positive integer up to 1000.',
+    );
   });
 
   it.each(['0', '-1', '1.5', '1e2', '0x10', 'nope'])('rejects invalid value %s', (value) => {

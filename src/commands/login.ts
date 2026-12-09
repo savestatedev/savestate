@@ -12,6 +12,7 @@ interface LoginOptions {
   key?: string;
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -19,22 +20,30 @@ const MAX_LOGIN_LIMIT = 1000;
 const MAX_LOGIN_OFFSET = 1000;
 
 /** Parse login --limit without turning user input errors into an empty login. */
-export function parseLoginLimit(value: string | undefined): number | undefined {
+export function parseLoginLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LOGIN_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGIN_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+export function resolveLoginLimit(limit: string | undefined, pageSize: string | undefined): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseLoginLimit(limit) : parseLoginLimit(pageSize, '--page-size');
 }
 
 /** Parse login --offset without turning user input errors into an unbounded skip. */
@@ -118,7 +127,7 @@ export function formatLoginMissingJson(): string {
 }
 
 export async function loginCommand(options: LoginOptions): Promise<void> {
-  const limit = parseLoginLimit(options.limit);
+  const limit = resolveLoginLimit(options.limit, options.pageSize);
   const offset = parseLoginOffset(options.offset);
 
   if (!options.json) {
@@ -232,6 +241,7 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
 interface LogoutOptions {
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -239,22 +249,30 @@ const MAX_LOGOUT_LIMIT = 1000;
 const MAX_LOGOUT_OFFSET = 1000;
 
 /** Parse logout --limit without turning user input errors into an empty logout. */
-export function parseLogoutLimit(value: string | undefined): number | undefined {
+export function parseLogoutLimit(value: string | undefined, flag = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   if (!/^\d+$/.test(value)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
     );
   }
 
   const limit = Number(value);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LOGOUT_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
+      `Invalid ${flag} value "${value}". Expected a positive integer up to ${MAX_LOGOUT_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve the readable page-size alias without silently choosing between limits. */
+export function resolveLogoutLimit(limit: string | undefined, pageSize: string | undefined): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSize === undefined ? parseLogoutLimit(limit) : parseLogoutLimit(pageSize, '--page-size');
 }
 
 /** Parse logout --offset without turning user input errors into an unbounded skip. */
@@ -319,7 +337,7 @@ export function formatLogoutMissingJson(): string {
  * savestate logout — Remove API key
  */
 export async function logoutCommand(options: LogoutOptions = {}): Promise<void> {
-  const limit = parseLogoutLimit(options.limit);
+  const limit = resolveLogoutLimit(options.limit, options.pageSize);
   const offset = parseLogoutOffset(options.offset);
 
   if (!options.json) {
