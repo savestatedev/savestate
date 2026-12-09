@@ -708,8 +708,12 @@ describe('CLI docs', () => {
     expect(antibodiesSection).toContain('--limit');
     expect(antibodiesSection).toContain('Must be a positive integer up to 1000');
     expect(antibodiesSection).toContain('savestate antibodies list --limit 5');
+    expect(antibodiesSection).toContain('--page-size');
+    expect(antibodiesSection).toContain('savestate antibodies list --offset 10 --page-size 5');
     expect(antibodiesBlock).toContain(".option('--limit <n>'");
+    expect(antibodiesBlock).toContain(".option('--page-size <n>'");
     expect(antibodies).toContain('export function parseAntibodiesLimit');
+    expect(antibodies).toContain('export function resolveAntibodiesLimit');
   });
 
   it('documents antibodies list --offset as a bounded non-negative integer', () => {
@@ -762,7 +766,7 @@ describe('CLI docs', () => {
     expect(antibodiesSection).toContain('or preflight warnings');
     expect(antibodiesSection).toContain('savestate antibodies preflight --limit 5');
     expect(antibodiesBlock).toContain(".option('--limit <n>'");
-    expect(antibodies).toContain('[--semantic] [--offset <n>] [--limit <n>] [--json]');
+    expect(antibodies).toContain('[--semantic] [--offset <n>] [--limit <n>|--page-size <n>] [--json]');
     expect(antibodies).toContain('export function parseAntibodiesPreflightLimit');
   });
 

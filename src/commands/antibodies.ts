@@ -18,6 +18,7 @@ interface AntibodiesOptions {
   all?: boolean;
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
   tool?: string;
   errorCode?: string;
@@ -346,7 +347,7 @@ async function listRules(store: AntibodyStore, options: AntibodiesOptions): Prom
 }
 
 async function addRule(store: AntibodyStore, options: AntibodiesOptions): Promise<void> {
-  const limit = parseAntibodiesAddLimit(options.limit);
+  const limit = resolveAntibodiesLimit(options.limit, options.pageSize);
   const tags = parseAntibodiesTags(options.tags) ?? [];
   const tool = parseAntibodiesTool(options.tool);
   const risk = parseAntibodiesRisk(options.risk);
@@ -410,7 +411,7 @@ async function addRule(store: AntibodyStore, options: AntibodiesOptions): Promis
 }
 
 async function runPreflight(store: AntibodyStore, options: AntibodiesOptions): Promise<void> {
-  const limit = parseAntibodiesPreflightLimit(options.limit);
+  const limit = resolveAntibodiesLimit(options.limit, options.pageSize);
   const offset = parseAntibodiesPreflightOffset(options.offset);
   const context: PreflightContext = {
     tool: parseAntibodiesTool(options.tool),
@@ -531,6 +532,17 @@ export function parseAntibodiesLimit(value: string | undefined): number | undefi
   return limit;
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveAntibodiesLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+  return parseAntibodiesLimit(pageSizeValue ?? limitValue);
+}
+
 /** Keep the first N antibody rules when --limit is set. ANDs with --all. */
 export function applyAntibodiesLimit<T>(rules: T[], limit: number | undefined): T[] {
   if (limit === undefined) return rules;
@@ -561,11 +573,11 @@ export function selectAntibodiesOffsetEntries<T>(rules: T[], offset?: number): T
 /** Apply antibodies list --offset then --limit. */
 export function applyAntibodiesFilters<T>(
   rules: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return applyAntibodiesLimit(
     selectAntibodiesOffsetEntries(rules, parseAntibodiesOffset(options.offset)),
-    parseAntibodiesLimit(options.limit),
+    resolveAntibodiesLimit(options.limit, options.pageSize),
   );
 }
 
@@ -614,11 +626,12 @@ export function selectAntibodiesStatsOffsetEntries<T>(rules: T[], offset?: numbe
 /** Apply antibodies stats --offset then --limit. */
 export function applyAntibodiesStatsFilters<T>(
   rules: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
+  const limit = resolveAntibodiesLimit(options.limit, options.pageSize);
   return selectAntibodiesStatsRules(
     selectAntibodiesStatsOffsetEntries(rules, parseAntibodiesStatsOffset(options.offset)),
-    parseAntibodiesStatsLimit(options.limit),
+    limit,
   );
 }
 
@@ -868,12 +881,12 @@ function formatTrigger(rule: AntibodyRule): string {
 function showUsage(): void {
   console.log(chalk.bold('Failure Antibody commands:'));
   console.log();
-  console.log('  savestate antibodies list [--all] [--limit <n>] [--json]');
+  console.log('  savestate antibodies list [--all] [--limit <n>|--page-size <n>] [--json]');
   console.log('  savestate antibodies add --tool <name> [--error-code <code>] [--path-prefix <prefix>]');
   console.log('                             [--tags <a,b>] [--risk <level>] [--safe-action <type>]');
-  console.log('                             [--confidence <0..1>] [--id <rule-id>] [--limit <n>] [--json]');
+  console.log('                             [--confidence <0..1>] [--id <rule-id>] [--limit <n>|--page-size <n>] [--json]');
   console.log('  savestate antibodies preflight [--tool <name>] [--error-code <code>] [--path <path>]');
-  console.log('                                  [--tags <a,b>] [--semantic] [--offset <n>] [--limit <n>] [--json]');
-  console.log('  savestate antibodies stats [--limit <n>] [--offset <n>] [--json]');
+  console.log('                                  [--tags <a,b>] [--semantic] [--offset <n>] [--limit <n>|--page-size <n>] [--json]');
+  console.log('  savestate antibodies stats [--limit <n>|--page-size <n>] [--offset <n>] [--json]');
   console.log();
 }
