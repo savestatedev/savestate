@@ -8,6 +8,7 @@ import {
   parseMemoryListPage,
   resolveMemoryExplainLimit,
   resolveMemoryListLimit,
+  resolveMemoryListPagination,
   resolveMemoryListOffset,
 } from '../memory-cli.js';
 
@@ -76,6 +77,13 @@ describe('savestate memory list --page', () => {
     expect(() => resolveMemoryListOffset(undefined, '52', 20)).toThrow(
       'maximum supported offset of 1000',
     );
+  });
+
+  it('passes page-derived offsets through the list pagination contract', () => {
+    expect(resolveMemoryListPagination(undefined, '10', undefined, '3')).toEqual({
+      limit: 10,
+      offset: 20,
+    });
   });
 });
 

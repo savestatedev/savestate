@@ -682,6 +682,20 @@ export function resolveMemoryListOffset(
   return resolved;
 }
 
+/** Resolve memory list pagination once so CLI actions pass page-derived offsets through. */
+export function resolveMemoryListPagination(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+): { limit: number; offset: number | undefined } {
+  const limit = resolveMemoryListLimit(limitValue, pageSizeValue);
+  return {
+    limit,
+    offset: resolveMemoryListOffset(offsetValue, pageValue, limit),
+  };
+}
+
 /** Reject contradictory ordering flags before loading encrypted storage. */
 export function validateMemoryListOrdering(
   oldestFirst: boolean | undefined,
@@ -807,8 +821,12 @@ export function registerMemoryCommands(program: Command): void {
           options.importantFirst,
         );
         // Validate pagination before touching encrypted storage or prompting for a passphrase.
-        const limit = resolveMemoryListLimit(options.limit, options.pageSize);
-        const offset = resolveMemoryListOffset(options.offset, options.page, limit);
+        const { limit, offset } = resolveMemoryListPagination(
+          options.limit,
+          options.pageSize,
+          options.offset,
+          options.page,
+        );
         const source = parseMemorySource(options.source);
         const namespace = parseMemoryNamespace(options.namespace);
         validateMemoryNamespaceFilters(namespace, options.unassigned);
@@ -1019,7 +1037,7 @@ export function registerMemoryCommands(program: Command): void {
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
           limit: parseMemoryConfigLimit(limit),
-          offset: parseMemoryConfigOffset(options.offset),
+          offset: parseMemoryConfigOffset(offset),
         });
       } catch (err) {
         handleError(err);
