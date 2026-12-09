@@ -1269,6 +1269,18 @@ describe('CLI docs', () => {
     expect(trust).toContain('export function parseTrustStatusLimit');
   });
 
+  it('documents trust status --page-size as the readable limit alias', () => {
+    const trustSection = docs.slice(docs.indexOf('id="trust"'), docs.indexOf('id="team"'));
+    const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
+    const statusBlock = trustBlock.slice(
+      trustBlock.indexOf("command('status')"),
+      trustBlock.indexOf("command('audit')"),
+    );
+    expect(trustSection).toContain('savestate trust status --page-size 5');
+    expect(statusBlock).toContain(".option('--page-size <n>'");
+    expect(trust).toContain('resolveTrustStatusLimit');
+  });
+
   it('documents trust status --offset as a bounded non-negative integer', () => {
     const trustSection = docs.slice(docs.indexOf('id="trust"'), docs.indexOf('id="team"'));
     const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
@@ -1312,6 +1324,20 @@ describe('CLI docs', () => {
     expect(trustSection).toContain('--limit');
     expect(trustSection).toContain('positive integer up to 1000');
     expect(trust).toContain('export function parseTrustAuditLimit');
+  });
+
+  it('documents trust audit --page-size as the readable limit alias', () => {
+    const trustSection = docs.slice(docs.indexOf('id="trust"'), docs.indexOf('id="team"'));
+    const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
+    const auditBlock = trustBlock.slice(
+      trustBlock.indexOf("command('audit')"),
+      trustBlock.indexOf("command('deny')"),
+    );
+    expect(trustSection).toContain('--page-size');
+    expect(trustSection).toContain('readable alias for');
+    expect(trustSection).toContain('savestate trust audit --page-size 20');
+    expect(auditBlock).toContain(".option('--page-size <n>'");
+    expect(trust).toContain('resolveTrustAuditLimit');
   });
 
   it('documents trust audit --offset as a bounded non-negative integer', () => {

@@ -51,4 +51,13 @@ describe('savestate trust status --offset', () => {
       ).map((entry) => entry.id),
     ).toEqual(['stable']);
   });
+
+  it('skips metric rows before --page-size', () => {
+    expect(
+      applyTrustStatusFilters(
+        [{ id: 'candidate' }, { id: 'stable' }, { id: 'rejected' }],
+        { offset: '1', pageSize: '1' },
+      ).map((entry) => entry.id),
+    ).toEqual(['stable']);
+  });
 });
