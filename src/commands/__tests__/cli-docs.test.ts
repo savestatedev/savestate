@@ -4912,6 +4912,15 @@ describe('CLI docs', () => {
     expect(container).toContain('export function parseContainerExportLimit');
   });
 
+  it('documents container export --page-size as a readable limit alias', () => {
+    const containerSection = docs.slice(docs.indexOf('id="container"'));
+    const containerBlock = container.slice(container.indexOf("command('export')"), container.indexOf("command('import')"));
+    expect(containerSection).toContain('--page-size');
+    expect(containerSection).toContain('savestate container export -a my-agent -o agent.savestate --page-size 5');
+    expect(containerBlock).toContain(".option('--page-size <n>'");
+    expect(container).toContain('resolveContainerExportLimit(opts.limit, opts.pageSize)');
+  });
+
   it('documents container export --offset as a bounded non-negative integer', () => {
     const containerSection = docs.slice(docs.indexOf('id="container"'));
     const containerBlock = container.slice(container.indexOf("command('export')"), container.indexOf("command('import')"));

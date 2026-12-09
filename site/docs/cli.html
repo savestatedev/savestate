@@ -2192,7 +2192,7 @@
 
     <!-- container -->
     <h2 id="container"><code>savestate container</code></h2>
-    <p>Manage encrypted agent state containers. Subcommands: <code>export</code> and <code>import</code>. Same encryption, path selection, and dry-run behavior as the top-level <code>savestate export</code> / <code>savestate import</code> commands, with required <code>--out</code> / <code>--in</code> flags instead of optional <code>--output</code> or a positional file. Import accepts <code>--page-size</code> as a readable alias for <code>--limit</code>.</p>
+    <p>Manage encrypted agent state containers. Subcommands: <code>export</code> and <code>import</code>. Same encryption, path selection, and dry-run behavior as the top-level <code>savestate export</code> / <code>savestate import</code> commands, with required <code>--out</code> / <code>--in</code> flags instead of optional <code>--output</code> or a positional file. Export and import accept <code>--page-size</code> as a readable alias for <code>--limit</code>.</p>
     <pre><code><span class="code-prompt">$</span> savestate container &lt;subcommand&gt; [options]</code></pre>
 
     <table>
@@ -2214,7 +2214,7 @@
         <tr><td><code>--target &lt;dir&gt;</code></td><td>Write restored agent state to this directory on <code>import</code></td></tr>
         <tr><td><code>--merge</code></td><td>Merge with existing state on <code>import</code> (default: replace)</td></tr>
         <tr><td><code>--replace</code></td><td>Replace existing state on <code>import</code></td></tr>
-        <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of packed components to show on <code>export</code> or <code>import</code>. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Maximum number of packed components to show on <code>export</code> or <code>import</code>. <code>--page-size</code> is a readable alias for <code>--limit</code>; use one page-size option at a time. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
         <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N packed components on <code>export</code> or <code>import</code> before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
         <tr><td><code>--json</code></td><td>Emit export or import results as JSON. Encrypts on <code>export</code>, decrypts on <code>import</code>. Skips progress output. Useful for scripting.</td></tr>
       </tbody>
@@ -2225,6 +2225,9 @@
 
 <span class="code-comment"># Cap packed components shown</span>
 <span class="code-prompt">$</span> savestate container export -a my-agent -o agent.savestate --limit 5
+
+<span class="code-comment"># Use the readable page-size alias</span>
+<span class="code-prompt">$</span> savestate container export -a my-agent -o agent.savestate --page-size 5
 
 <span class="code-comment"># Skip then cap packed components shown</span>
 <span class="code-prompt">$</span> savestate container export -a my-agent -o agent.savestate --offset 10 --limit 5
