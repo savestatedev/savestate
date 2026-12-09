@@ -231,6 +231,7 @@ trustCmd
   .command('status')
   .description('Show Trust Kernel metrics: entries by state/scope, denylist size, recent activity')
   .option('--limit <n>', 'Maximum number of state or scope metric rows to show (positive decimal integer up to 1000)')
+  .option('--page-size <n>', 'Readable alias for --limit (positive decimal integer up to 1000)')
   .option('--offset <n>', 'Skip the first N state or scope metric rows (non-negative decimal integer up to 1000)')
   .option('--json', 'Output as JSON')
   .action(trustStatusCommand);

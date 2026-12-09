@@ -362,23 +362,36 @@ export function formatTrustAuditEmptyMessage(total: number, offset = 0, pageSize
 const MAX_TRUST_STATUS_LIMIT = 1000;
 
 /** Parse trust status --limit without turning user input errors into an empty metrics view. */
-export function parseTrustStatusLimit(value: string | undefined): number | undefined {
+export function parseTrustStatusLimit(value: string | undefined, optionName = '--limit'): number | undefined {
   if (value === undefined) return undefined;
 
   const normalized = value.trim();
   if (!/^\d+$/.test(normalized)) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TRUST_STATUS_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_TRUST_STATUS_LIMIT}.`,
     );
   }
 
   const limit = Number(normalized);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_TRUST_STATUS_LIMIT) {
     throw new Error(
-      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_TRUST_STATUS_LIMIT}.`,
+      `Invalid ${optionName} value "${value}". Expected a positive integer up to ${MAX_TRUST_STATUS_LIMIT}.`,
     );
   }
   return limit;
+}
+
+/** Resolve trust status's readable page-size alias without allowing ambiguous limits. */
+export function resolveTrustStatusLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue === undefined
+    ? parseTrustStatusLimit(limitValue)
+    : parseTrustStatusLimit(pageSizeValue, '--page-size');
 }
 
 /** Keep the first N state or scope metric rows when --limit is set. */
@@ -418,11 +431,11 @@ export function selectTrustStatusOffsetEntries<T>(entries: T[], offset?: number)
 /** Apply trust status --offset then --limit. */
 export function applyTrustStatusFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectTrustStatusEntries(
     selectTrustStatusOffsetEntries(entries, parseTrustStatusOffset(options.offset)),
-    parseTrustStatusLimit(options.limit),
+    resolveTrustStatusLimit(options.limit, options.pageSize),
   );
 }
 
@@ -460,10 +473,10 @@ export interface TrustJson {
 
 function formatTrustMetricPage<T extends string>(
   entries: Record<T, number>,
-  options: Pick<TrustOptions, 'limit' | 'offset'>,
+  options: Pick<TrustOptions, 'limit' | 'pageSize' | 'offset'>,
 ): { values: Partial<Record<T, number>>; total: number; shown: number; hasMore: boolean; nextOffset: number | null } {
   const offset = parseTrustStatusOffset(options.offset) ?? 0;
-  const limit = parseTrustStatusLimit(options.limit);
+  const limit = resolveTrustStatusLimit(options.limit, options.pageSize);
   const page = applyTrustStatusFilters(Object.entries(entries), options);
   const values = Object.fromEntries(page) as Partial<Record<T, number>>;
   const hasMore = offset + page.length < Object.keys(entries).length;
@@ -479,13 +492,13 @@ function formatTrustMetricPage<T extends string>(
 
 export function formatTrustJson(
   metrics: TrustMetrics,
-  options: Pick<TrustOptions, 'limit' | 'offset'> = {},
+  options: Pick<TrustOptions, 'limit' | 'pageSize' | 'offset'> = {},
 ): string {
   const state = formatTrustMetricPage(metrics.entriesByState, options);
   const scope = formatTrustMetricPage(metrics.entriesByScope, options);
   const offset = parseTrustStatusOffset(options.offset) ?? 0;
-  const limit = parseTrustStatusLimit(options.limit);
-  const filtered = options.offset !== undefined || options.limit !== undefined;
+  const limit = resolveTrustStatusLimit(options.limit, options.pageSize);
+  const filtered = options.offset !== undefined || options.limit !== undefined || options.pageSize !== undefined;
   const record: TrustJson = {
     entriesByState: filtered ? state.values : { ...EMPTY_ENTRIES_BY_STATE, ...state.values },
     entriesByScope: filtered ? scope.values : { ...EMPTY_ENTRIES_BY_SCOPE, ...scope.values },
@@ -688,7 +701,7 @@ export function formatTrustDenyAddJson(result: TrustDenyAddJson): string {
 }
 
 export async function trustStatusCommand(options: TrustOptions): Promise<void> {
-  parseTrustStatusLimit(options.limit);
+  resolveTrustStatusLimit(options.limit, options.pageSize);
   parseTrustStatusOffset(options.offset);
   const store = new TrustStore();
   const metrics = store.getMetrics();

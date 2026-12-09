@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTrustStatusLimit, selectTrustStatusEntries } from '../trust.js';
+import { parseTrustStatusLimit, resolveTrustStatusLimit, selectTrustStatusEntries } from '../trust.js';
 
 describe('savestate trust status --limit', () => {
   it('defaults to undefined', () => {
@@ -36,5 +36,21 @@ describe('savestate trust status --limit', () => {
   it('returns all rows when --limit is omitted', () => {
     const entries = [{ id: 'candidate' }, { id: 'stable' }];
     expect(selectTrustStatusEntries(entries, undefined)).toEqual(entries);
+  });
+
+  it('accepts the readable page-size alias', () => {
+    expect(resolveTrustStatusLimit(undefined, '12')).toBe(12);
+  });
+
+  it('rejects combining page-size aliases', () => {
+    expect(() => resolveTrustStatusLimit('12', '12')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
+  });
+
+  it('uses page-size in validation errors', () => {
+    expect(() => resolveTrustStatusLimit(undefined, '0')).toThrow(
+      'Invalid --page-size value "0". Expected a positive integer up to 1000.',
+    );
   });
 });
