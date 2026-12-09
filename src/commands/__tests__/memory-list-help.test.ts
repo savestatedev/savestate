@@ -50,6 +50,7 @@ describe('savestate memory list help', () => {
     expect(() => program.parse(['node', 'savestate', 'memory', '--help'])).toThrow();
 
     expect(renderedHelp).toContain('memory list --content "preferred editor" --json-summary');
+    expect(renderedHelp).toContain('memory explain "preferred editor" --page-size 10');
   });
 
   it('documents metadata-only explain output', () => {
