@@ -5,6 +5,7 @@ import {
   parseMemoryListFormat,
   registerMemoryCommands,
   resolveMemoryPageSize,
+  resolveMemoryConfigPagination,
   resolveMemoryListFormat,
   validateMemoryLogPagination,
 } from '../memory-cli.js';
@@ -132,7 +133,26 @@ describe('savestate memory list help', () => {
     expect(() => program.parse(['node', 'savestate', 'memory', 'config', '--help'])).toThrow();
 
     expect(renderedHelp).toContain('savestate memory config --offset 10 --limit 5');
+    expect(renderedHelp).toContain('savestate memory config --page 2 --page-size 20');
     expect(renderedHelp).toContain('savestate memory config --page-size 20 --json');
+  });
+
+  it('resolves memory config pages and rejects mixed page modes', () => {
+    expect(resolveMemoryConfigPagination(undefined, '20', undefined, '2')).toEqual({
+      limit: 20,
+      offset: 20,
+    });
+    expect(resolveMemoryConfigPagination(undefined, undefined, '10', undefined)).toEqual({
+      limit: undefined,
+      offset: 10,
+    });
+    expect(resolveMemoryConfigPagination(undefined, undefined, undefined, '2')).toEqual({
+      limit: 20,
+      offset: 20,
+    });
+    expect(() => resolveMemoryConfigPagination(undefined, '20', '10', '2')).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
   });
 
   it('normalizes the hyphenated confirmation state for CLI users', () => {
