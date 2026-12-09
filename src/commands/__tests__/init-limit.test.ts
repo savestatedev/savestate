@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseInitLimit,
   parseInitOffset,
+  resolveInitLimit,
   selectInitEntries,
   validateInitOutputOptions,
 } from '../init.js';
@@ -42,6 +43,16 @@ describe('savestate init --limit', () => {
     expect(selectInitEntries(entries, undefined)).toEqual(entries);
   });
 
+  it('accepts --page-size as a readable alias', () => {
+    expect(resolveInitLimit(undefined, '2')).toBe(2);
+  });
+
+  it('rejects ambiguous page-size options', () => {
+    expect(() => resolveInitLimit('2', '2')).toThrow(
+      'Cannot use --limit with --page-size; choose one page-size option.',
+    );
+  });
+
   it('parses a bounded non-negative offset', () => {
     expect(parseInitOffset(undefined)).toBeUndefined();
     expect(parseInitOffset('0')).toBe(0);
@@ -62,12 +73,15 @@ describe('savestate init --limit', () => {
 
   it('rejects pagination flags for the single-object JSON summary', () => {
     expect(() => validateInitOutputOptions(true, 1)).toThrow(
-      'The --limit and --offset options cannot be used with --json.',
+      'The --limit, --page-size, and --offset options cannot be used with --json.',
     );
     expect(() => validateInitOutputOptions(true, undefined, 1)).toThrow(
-      'The --limit and --offset options cannot be used with --json.',
+      'The --limit, --page-size, and --offset options cannot be used with --json.',
     );
     expect(() => validateInitOutputOptions(true)).not.toThrow();
     expect(() => validateInitOutputOptions(false, 1, 1)).not.toThrow();
+    expect(() => validateInitOutputOptions(true, undefined, undefined, '2')).toThrow(
+      'The --limit, --page-size, and --offset options cannot be used with --json.',
+    );
   });
 });

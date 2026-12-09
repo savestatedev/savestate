@@ -221,6 +221,7 @@ export function formatTrustDenyStatusEmptyMessage(
 interface DenyListOptions {
   json?: boolean;
   limit?: string;
+  pageSize?: string;
   offset?: string;
 }
 
@@ -277,6 +278,19 @@ export function selectTrustDenyRemoveEntries<T>(
 }
 
 const MAX_TRUST_DENY_LIST_LIMIT = 1000;
+
+/** Resolve trust deny list's readable page-size alias without allowing ambiguous limits. */
+export function resolveTrustDenyListLimit(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+): number | undefined {
+  if (limitValue !== undefined && pageSizeValue !== undefined) {
+    throw new Error('Cannot use --limit with --page-size; choose one page-size option.');
+  }
+  return pageSizeValue === undefined
+    ? parseTrustDenyListLimit(limitValue)
+    : parseTrustDenyListLimit(pageSizeValue);
+}
 
 /** Parse trust deny list --limit without turning user input errors into an empty denylist. */
 export function parseTrustDenyListLimit(value: string | undefined): number | undefined {
@@ -335,11 +349,11 @@ export function selectTrustDenyListOffsetEntries<T>(entries: T[], offset?: numbe
 /** Apply trust deny list --offset then --limit. */
 export function applyTrustDenyListFilters<T>(
   entries: T[],
-  options: { offset?: string; limit?: string },
+  options: { offset?: string; limit?: string; pageSize?: string },
 ): T[] {
   return selectTrustDenyListEntries(
     selectTrustDenyListOffsetEntries(entries, parseTrustDenyListOffset(options.offset)),
-    parseTrustDenyListLimit(options.limit),
+    resolveTrustDenyListLimit(options.limit, options.pageSize),
   );
 }
 
@@ -559,10 +573,10 @@ export function formatTrustDenyListJson(
     addedBy: string;
     epoch: number;
   }>,
-  options: Pick<DenyListOptions, 'limit' | 'offset'> = {},
+  options: Pick<DenyListOptions, 'limit' | 'pageSize' | 'offset'> = {},
 ): string {
   const offset = parseTrustDenyListOffset(options.offset) ?? 0;
-  const limit = parseTrustDenyListLimit(options.limit);
+  const limit = resolveTrustDenyListLimit(options.limit, options.pageSize);
   const page = applyTrustDenyListFilters(entries, options);
   const hasMore = offset + page.length < entries.length;
 
@@ -867,7 +881,7 @@ export async function trustDenyRemoveCommand(
 export async function trustDenyListCommand(options: DenyListOptions): Promise<void> {
   const store = new TrustStore();
   const allEntries = store.listDenylist();
-  const limit = parseTrustDenyListLimit(options.limit);
+  const limit = resolveTrustDenyListLimit(options.limit, options.pageSize);
   const offset = parseTrustDenyListOffset(options.offset) ?? 0;
   const entries = applyTrustDenyListFilters(allEntries, options);
   store.close();

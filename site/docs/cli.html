@@ -126,7 +126,7 @@
 
     <!-- init -->
     <h2 id="init"><code>savestate init</code></h2>
-    <p>Initialize SaveState in the current directory. Creates a <code>.savestate/</code> directory containing your encryption configuration and storage settings. Optionally cap status field rows with <code>--limit</code>.</p>
+    <p>Initialize SaveState in the current directory. Creates a <code>.savestate/</code> directory containing your encryption configuration and storage settings. Optionally cap status field rows with <code>--limit</code> or its readable <code>--page-size</code> alias.</p>
     <pre><code><span class="code-prompt">$</span> savestate init [options]</code></pre>
     <p>This command:</p>
     <ul>
@@ -140,11 +140,14 @@
       </thead>
       <tbody>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of status field rows to show. Must be a positive integer up to 1000.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first status field rows before applying <code>--limit</code>. Must be a non-negative integer up to 1000.</td></tr>
-        <tr><td><code>--json</code></td><td>Emit init status as JSON. Skips the spinner and passphrase prompt. Cannot be combined with <code>--limit</code> or <code>--offset</code>. Useful for scripting.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>; use only one page-size option.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first status field rows before applying <code>--limit</code> or <code>--page-size</code>. Must be a non-negative integer up to 1000.</td></tr>
+        <tr><td><code>--json</code></td><td>Emit init status as JSON. Skips the spinner and passphrase prompt. Cannot be combined with <code>--limit</code>, <code>--page-size</code>, or <code>--offset</code>. Useful for scripting.</td></tr>
       </tbody>
     </table>
     <pre><code><span class="code-prompt">$</span> savestate init --limit 5
+
+<span class="code-prompt">$</span> savestate init --page-size 5
 
 <span class="code-prompt">$</span> savestate init --offset 1 --limit 5
 
@@ -155,7 +158,7 @@
 
     <!-- snapshot -->
     <h2 id="snapshot"><code>savestate snapshot</code></h2>
-    <p>Capture the current AI state and save it as an encrypted archive. Optionally cap status field rows with <code>--limit</code>. <code>--offset</code> skips status field rows before <code>--limit</code>.</p>
+    <p>Capture the current AI state and save it as an encrypted archive. Optionally cap status field rows with <code>--limit</code> or its readable <code>--page-size</code> alias. <code>--offset</code> skips status field rows before the selected page size.</p>
     <pre><code><span class="code-prompt">$</span> savestate snapshot [options]</code></pre>
 
     <table>
@@ -171,8 +174,9 @@
         <tr><td><code>-s, --schedule &lt;interval&gt;</code></td><td>Set up auto-snapshot schedule (e.g., <code>6h</code>, <code>1d</code>). Must be a duration like <code>1h</code>, <code>6h</code>, <code>12h</code>, or <code>1d</code> up to 7 days. <em>(Pro)</em></td></tr>
         <tr><td><code>--full</code></td><td>Force a full snapshot, skipping incremental delta detection</td></tr>
         <tr><td><code>--limit &lt;n&gt;</code></td><td>Maximum number of status field rows to show. Must be a positive integer up to 1000. Combines with <code>--offset</code>.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N status field rows. Must be a non-negative integer up to 1000. Applied before <code>--limit</code>.</td></tr>
-        <tr><td><code>--json</code></td><td>Emit the snapshot result as JSON with <code>found: true</code> on success. Encrypts the archive. Skips the spinner. When SaveState is not initialized, emits a missing summary (found, adapter, snapshotId, timestamp, platform; omits extra fields). When no adapter can be detected, emits a missing summary (found, adapter, snapshotId, timestamp, platform; omits extra fields). Useful for scripting.</td></tr>
+        <tr><td><code>--page-size &lt;n&gt;</code></td><td>Readable alias for <code>--limit</code>; use only one page-size option. Combines with <code>--offset</code>.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N status field rows. Must be a non-negative integer up to 1000. Applied before <code>--limit</code> or <code>--page-size</code>.</td></tr>
+        <tr><td><code>--json</code></td><td>Emit the snapshot result as JSON with <code>found: true</code> on success. Encrypts the archive. Skips the spinner. Cannot be combined with <code>--limit</code>, <code>--page-size</code>, or <code>--offset</code>. When SaveState is not initialized, emits a missing summary (found, adapter, snapshotId, timestamp, platform; omits extra fields). When no adapter can be detected, emits a missing summary (found, adapter, snapshotId, timestamp, platform; omits extra fields). Useful for scripting.</td></tr>
       </tbody>
     </table>
 
@@ -182,6 +186,9 @@
 
 <span class="code-comment"># Cap status field rows</span>
 <span class="code-prompt">$</span> savestate snapshot --limit 5
+
+<span class="code-comment"># Readable alias for --limit</span>
+<span class="code-prompt">$</span> savestate snapshot --page-size 5
 
 <span class="code-comment"># Page status field rows</span>
 <span class="code-prompt">$</span> savestate snapshot --offset 10 --limit 5
@@ -1223,8 +1230,8 @@
       <tbody>
         <tr><td><code>--json</code></td><td>Emit Trust Kernel metrics as JSON on <code>status</code>, audit events as JSON (entry id, states, actor, and reason) on <code>audit</code>, denylist entries as JSON (pattern, reason, actor, and epoch) on <code>deny list</code>, a deny-remove summary (pattern and removed count) on <code>deny remove</code>, or a deny-add summary (pattern, reason, and actor) on <code>deny add</code>. The paged <code>status</code>, <code>audit</code>, and <code>deny list</code> responses include a <code>pagination</code> object with <code>offset</code>, <code>limit</code>, <code>total</code>, <code>shown</code>, <code>hasMore</code>, and <code>nextOffset</code> (status reports these fields separately for state and scope). Pass <code>nextOffset</code> back with <code>--offset</code> while <code>hasMore</code> is true. When no denylist entry matches, <code>deny remove</code> emits a missing summary (found, pattern, removed; omits extra fields). Omits event metadata. Useful for scripting.</td></tr>
         <tr><td><code>&lt;pattern&gt;</code></td><td>Denylist pattern for <code>deny add</code> and <code>deny remove</code>. Must be a single non-empty denylist pattern.</td></tr>
-        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Number of recent events for <code>audit</code> (default 50), maximum denylist entries to show on <code>deny list</code>, or maximum state or scope metric rows on <code>status</code>, or maximum status field rows on <code>deny add</code> or <code>deny remove</code>. <code>--page-size</code> is a readable alias for <code>--limit</code> on <code>status</code> and <code>audit</code>; use one page-size option at a time. Must be a positive integer up to 1000. Combines with <code>--offset</code> on <code>status</code>, <code>audit</code>, <code>deny list</code>, <code>deny add</code>, and <code>deny remove</code>.</td></tr>
-        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N state or scope metric rows on <code>status</code>, audit events on <code>audit</code>, denylist entries on <code>deny list</code>, or status field rows on <code>deny add</code> and <code>deny remove</code>, before applying <code>--limit</code> or <code>--page-size</code> on <code>status</code> or <code>audit</code>. Must be a non-negative integer up to 1000.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Number of recent events for <code>audit</code> (default 50), maximum denylist entries to show on <code>deny list</code>, or maximum state or scope metric rows on <code>status</code>, or maximum status field rows on <code>deny add</code> or <code>deny remove</code>. <code>--page-size</code> is a readable alias for <code>--limit</code> on <code>status</code>, <code>audit</code>, and <code>deny list</code>; use one page-size option at a time. Must be a positive integer up to 1000. Combines with <code>--offset</code> on <code>status</code>, <code>audit</code>, <code>deny list</code>, <code>deny add</code>, and <code>deny remove</code>.</td></tr>
+        <tr><td><code>--offset &lt;n&gt;</code></td><td>Skip the first N state or scope metric rows on <code>status</code>, audit events on <code>audit</code>, denylist entries on <code>deny list</code>, or status field rows on <code>deny add</code> and <code>deny remove</code>, before applying <code>--limit</code> or <code>--page-size</code>. Must be a non-negative integer up to 1000.</td></tr>
         <tr><td><code>-r, --reason &lt;reason&gt;</code></td><td>Why a pattern is denylisted on <code>deny add</code>. Must be a non-empty reason.</td></tr>
         <tr><td><code>-b, --by &lt;actor&gt;</code></td><td>Who is adding the denylist entry (defaults to <code>cli</code>). Must be a single non-empty actor id.</td></tr>
       </tbody>
@@ -1277,6 +1284,7 @@
 
 <span class="code-comment"># Cap denylist output</span>
 <span class="code-prompt">$</span> savestate trust deny list --limit 5
+<span class="code-prompt">$</span> savestate trust deny list --page-size 5
 
 <span class="code-comment"># Page denylist entries</span>
 <span class="code-prompt">$</span> savestate trust deny list --offset 10 --limit 5</code></pre>
