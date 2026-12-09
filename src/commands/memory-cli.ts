@@ -649,6 +649,33 @@ export function resolveMemoryPageSize(
   return pageSizeValue ?? limitValue;
 }
 
+/** Resolve memory config pagination while keeping page navigation consistent with memory list. */
+export function resolveMemoryConfigPagination(
+  limitValue: string | undefined,
+  pageSizeValue: string | undefined,
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+): { limit: number | undefined; offset: number | undefined } {
+  const pageSize = resolveMemoryPageSize(limitValue, pageSizeValue);
+  const requestedLimit = parseMemoryConfigLimit(pageSize);
+  const page = parseMemoryListPage(pageValue);
+  const offset = parseMemoryConfigOffset(offsetValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return { limit: requestedLimit, offset };
+
+  const limit = requestedLimit ?? 20;
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > 1000) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of 1000.`,
+    );
+  }
+  return { limit, offset: resolved };
+}
+
 /** Validate audit-log pagination before loading storage or prompting for a passphrase. */
 export function validateMemoryLogPagination(
   limitValue: string | undefined,
@@ -1022,14 +1049,27 @@ export function registerMemoryCommands(program: Command): void {
   memory
     .command('config')
     .description('Show tier configuration')
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  $ savestate memory config --offset 10 --limit 5\n' +
+        '  $ savestate memory config --page 2 --page-size 20\n' +
+        '  $ savestate memory config --page-size 20 --json\n',
+    )
     .option('-s, --snapshot <id>', 'Snapshot to inspect (default: latest)')
     .option('--limit <n>', 'Maximum number of configuration setting rows to show')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
+    .option('--page <n>', '1-based page number (use instead of --offset)')
     .option('--offset <n>', 'Skip the first N configuration setting rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (options) => {
       try {
-        const limit = resolveMemoryPageSize(options.limit, options.pageSize);
+        const { limit, offset } = resolveMemoryConfigPagination(
+          options.limit,
+          options.pageSize,
+          options.offset,
+          options.page,
+        );
         const config = await loadConfig();
         const storage = await resolveStorage(config);
         const passphrase = await promptPassphrase();
@@ -1037,8 +1077,8 @@ export function registerMemoryCommands(program: Command): void {
         await showTierConfig(storage, passphrase, {
           snapshotId: parseMemorySnapshot(options.snapshot),
           format: options.json ? 'json' : 'pretty',
-          limit: parseMemoryConfigLimit(limit),
-          offset: parseMemoryConfigOffset(offset),
+          limit,
+          offset,
         });
       } catch (err) {
         handleError(err);
