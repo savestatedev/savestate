@@ -4,6 +4,7 @@ import {
   parseSnapshotLimit,
   resolveSnapshotLimit,
   selectSnapshotEntries,
+  validateSnapshotOutputOptions,
 } from '../snapshot.js';
 
 describe('savestate snapshot --limit', () => {
@@ -56,5 +57,14 @@ describe('savestate snapshot --limit', () => {
     expect(() => resolveSnapshotLimit('2', '2')).toThrow(
       'Cannot use --limit with --page-size; choose one page-size option.',
     );
+  });
+
+  it('rejects pagination flags for the single-object JSON summary', () => {
+    const message = 'The --limit, --page-size, and --offset options cannot be used with --json.';
+    expect(() => validateSnapshotOutputOptions(true, 1)).toThrow(message);
+    expect(() => validateSnapshotOutputOptions(true, undefined, 1)).toThrow(message);
+    expect(() => validateSnapshotOutputOptions(true, undefined, undefined, '2')).toThrow(message);
+    expect(() => validateSnapshotOutputOptions(true)).not.toThrow();
+    expect(() => validateSnapshotOutputOptions(false, 1, 1, '2')).not.toThrow();
   });
 });

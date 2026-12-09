@@ -53,6 +53,18 @@ export function resolveSnapshotLimit(limit: string | undefined, pageSize: string
   return limit !== undefined ? parseSnapshotLimit(limit) : parseSnapshotLimit(pageSize, '--page-size');
 }
 
+/** JSON snapshot output is a single summary, so pagination flags cannot apply to it. */
+export function validateSnapshotOutputOptions(
+  json: boolean | undefined,
+  limit?: number,
+  offset?: number,
+  pageSize?: string,
+): void {
+  if (json && (limit !== undefined || offset !== undefined || pageSize !== undefined)) {
+    throw new Error('The --limit, --page-size, and --offset options cannot be used with --json.');
+  }
+}
+
 /** Keep the first N snapshot status field rows when --limit is set. */
 export function selectSnapshotEntries<T>(entries: T[], limit?: number): T[] {
   if (limit === undefined) return entries;
@@ -262,8 +274,9 @@ export async function snapshotCommand(options: SnapshotOptions): Promise<void> {
   const adapterId = parseSnapshotAdapter(options.adapter);
   const tags = parseSnapshotTags(options.tags);
   const schedule = parseSnapshotSchedule(options.schedule);
-  resolveSnapshotLimit(options.limit, options.pageSize);
-  parseSnapshotOffset(options.offset);
+  const limit = resolveSnapshotLimit(options.limit, options.pageSize);
+  const offset = parseSnapshotOffset(options.offset);
+  validateSnapshotOutputOptions(options.json, limit, offset, options.pageSize);
   const stateEntries = (options.tag ?? [])
     .map((entry) => parseSnapshotTag(entry))
     .filter((entry): entry is StateEventInput => entry !== undefined);

@@ -5727,6 +5727,12 @@ describe('CLI docs', () => {
     expect(snapshot).toContain('export function resolveSnapshotLimit');
   });
 
+  it('documents snapshot JSON pagination restrictions', () => {
+    const snapshotSection = docs.slice(docs.indexOf('id="snapshot"'), docs.indexOf('id="restore"'));
+    expect(snapshotSection).toContain('Cannot be combined with <code>--limit</code>, <code>--page-size</code>, or <code>--offset</code>');
+    expect(snapshot).toContain('export function validateSnapshotOutputOptions');
+  });
+
   it('documents snapshot --offset as a bounded non-negative integer', () => {
     const snapshotSection = docs.slice(docs.indexOf('id="snapshot"'), docs.indexOf('id="restore"'));
     const snapshotBlock = cli.slice(cli.indexOf("command('snapshot')"), cli.indexOf("command('restore"));
