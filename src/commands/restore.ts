@@ -218,6 +218,21 @@ export function resolveRestoreLimit(
     : parseRestoreLimit(limitValue);
 }
 
+/** Show the selector that was actually supplied when no restore snapshot matches. */
+export function formatRestoreNotFoundSelector(options: {
+  adapter?: string;
+  label?: string;
+  tag?: string;
+  since?: string;
+  until?: string;
+  limit?: string;
+  pageSize?: string;
+  offset?: string;
+}): string | undefined {
+  return options.adapter ?? options.label ?? options.tag ?? options.since ?? options.until
+    ?? options.limit ?? options.pageSize ?? options.offset;
+}
+
 /** Parse restore --offset without treating invalid skips as a missing snapshot. */
 export function parseRestoreOffset(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -382,7 +397,7 @@ export async function restoreCommand(snapshotId: string | undefined, options: Re
         console.log(formatRestoreMissingJson(resolvedId));
         return;
       }
-      console.log(chalk.red(`✗ Snapshot not found: ${adapter ?? label ?? tag ?? options.since ?? options.until ?? options.limit ?? options.offset}`));
+      console.log(chalk.red(`✗ Snapshot not found: ${formatRestoreNotFoundSelector(options)}`));
       process.exit(1);
     }
     resolvedId = matched;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseRestoreLimit, resolveRestoreLimit, resolveRestoreSnapshot } from '../restore.js';
+import {
+  formatRestoreNotFoundSelector,
+  parseRestoreLimit,
+  resolveRestoreLimit,
+  resolveRestoreSnapshot,
+} from '../restore.js';
 
 describe('savestate restore --limit', () => {
   it('defaults to undefined', () => {
@@ -37,6 +42,10 @@ describe('savestate restore --limit', () => {
     expect(() => resolveRestoreLimit(undefined, 'nope')).toThrow(
       'Invalid --page-size value "nope". Expected a positive integer up to 1000.',
     );
+  });
+
+  it('reports a supplied page-size when no snapshot matches', () => {
+    expect(formatRestoreNotFoundSelector({ pageSize: '5' })).toBe('5');
   });
 
   it('rejects values above the bounded result count', () => {
