@@ -1022,6 +1022,12 @@ export function registerMemoryCommands(program: Command): void {
   memory
     .command('config')
     .description('Show tier configuration')
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  $ savestate memory config --offset 10 --limit 5\n' +
+        '  $ savestate memory config --page-size 20 --json\n',
+    )
     .option('-s, --snapshot <id>', 'Snapshot to inspect (default: latest)')
     .option('--limit <n>', 'Maximum number of configuration setting rows to show')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')

@@ -123,6 +123,18 @@ describe('savestate memory list help', () => {
     expect(() => validateMemoryLogPagination(undefined, undefined, undefined, '2')).not.toThrow();
   });
 
+  it('documents memory config pagination examples', () => {
+    const program = new Command();
+    registerMemoryCommands(program);
+    let renderedHelp = '';
+    program.exitOverride();
+    program.configureOutput({ writeOut: (value) => { renderedHelp += value; } });
+    expect(() => program.parse(['node', 'savestate', 'memory', 'config', '--help'])).toThrow();
+
+    expect(renderedHelp).toContain('savestate memory config --offset 10 --limit 5');
+    expect(renderedHelp).toContain('savestate memory config --page-size 20 --json');
+  });
+
   it('normalizes the hyphenated confirmation state for CLI users', () => {
     expect(parseMemoryFreshness(' needs-confirmation ')).toBe('needs_confirmation');
   });
