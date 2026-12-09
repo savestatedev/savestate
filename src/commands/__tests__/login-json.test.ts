@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatLoginResultJson, type LoginResult } from '../login.js';
+import {
+  formatLoginResultJson,
+  formatLoginStatusRows,
+  type LoginResult,
+} from '../login.js';
 
 const result: LoginResult = {
   authenticated: true,
@@ -33,5 +37,15 @@ describe('savestate login --json', () => {
     expect(parsed.tier).toBe('free');
     expect(parsed.features).toBe(0);
     expect(parsed.storageLimit).toBe(0);
+  });
+});
+
+describe('savestate login status', () => {
+  it('keeps human-readable output usable when optional account fields are omitted', () => {
+    expect(formatLoginStatusRows({ email: 'partial@savestate.dev', tier: 'free' })).toEqual([
+      '  Account:  partial@savestate.dev',
+      '  Tier:     FREE',
+      '  Features: 0 enabled',
+    ]);
   });
 });

@@ -128,6 +128,28 @@ export interface LoginResult {
   storageLimit: number;
 }
 
+interface LoginAccount {
+  email: string;
+  tier: string;
+  features?: string[];
+  storage?: { limit?: number };
+}
+
+/** Format the human-readable account rows even when optional API fields are omitted. */
+export function formatLoginStatusRows(account: LoginAccount): string[] {
+  const featureCount = account.features?.length ?? 0;
+  const storageLimit = account.storage?.limit ?? 0;
+  const rows = [
+    `  ${chalk.dim('Account:')}  ${chalk.cyan(account.email)}`,
+    `  ${chalk.dim('Tier:')}     ${chalk.green(account.tier.toUpperCase())}`,
+    `  ${chalk.dim('Features:')} ${featureCount} enabled`,
+  ];
+  if (storageLimit > 0) {
+    rows.push(`  ${chalk.dim('Storage:')}  ${formatBytes(storageLimit)} cloud storage`);
+  }
+  return rows;
+}
+
 export function formatLoginResultJson(result: LoginResult): string {
   return JSON.stringify(
     {
@@ -219,12 +241,7 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
       process.exit(1);
     }
 
-    const account = await res.json() as {
-      email: string;
-      tier: string;
-      features: string[];
-      storage: { limit: number };
-    };
+    const account = await res.json() as LoginAccount;
 
     const config = await loadConfig();
     const extConfig = config as unknown as Record<string, unknown>;
@@ -250,14 +267,7 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
 
     spinner?.succeed('Authenticated!');
     console.log();
-    const rows = [
-      `  ${chalk.dim('Account:')}  ${chalk.cyan(account.email)}`,
-      `  ${chalk.dim('Tier:')}     ${chalk.green(account.tier.toUpperCase())}`,
-      `  ${chalk.dim('Features:')} ${account.features.length} enabled`,
-    ];
-    if (account.storage.limit > 0) {
-      rows.push(`  ${chalk.dim('Storage:')}  ${formatBytes(account.storage.limit)} cloud storage`);
-    }
+    const rows = formatLoginStatusRows(account);
     for (const row of selectLoginEntries(rows, limit, offset)) {
       console.log(row);
     }
