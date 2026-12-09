@@ -48,4 +48,12 @@ describe('savestate login status', () => {
       '  Features: 0 enabled',
     ]);
   });
+
+  it('uses safe labels when the account identity is omitted', () => {
+    expect(formatLoginStatusRows({})).toEqual([
+      '  Account:  unknown',
+      '  Tier:     UNKNOWN',
+      '  Features: 0 enabled',
+    ]);
+  });
 });

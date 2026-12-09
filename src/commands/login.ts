@@ -129,19 +129,21 @@ export interface LoginResult {
 }
 
 interface LoginAccount {
-  email: string;
-  tier: string;
+  email?: string | null;
+  tier?: string | null;
   features?: string[];
   storage?: { limit?: number };
 }
 
 /** Format the human-readable account rows even when optional API fields are omitted. */
 export function formatLoginStatusRows(account: LoginAccount): string[] {
+  const email = account.email?.trim() || 'unknown';
+  const tier = account.tier?.trim() || 'unknown';
   const featureCount = account.features?.length ?? 0;
   const storageLimit = account.storage?.limit ?? 0;
   const rows = [
-    `  ${chalk.dim('Account:')}  ${chalk.cyan(account.email)}`,
-    `  ${chalk.dim('Tier:')}     ${chalk.green(account.tier.toUpperCase())}`,
+    `  ${chalk.dim('Account:')}  ${chalk.cyan(email)}`,
+    `  ${chalk.dim('Tier:')}     ${chalk.green(tier.toUpperCase())}`,
     `  ${chalk.dim('Features:')} ${featureCount} enabled`,
   ];
   if (storageLimit > 0) {
@@ -247,8 +249,8 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
     const extConfig = config as unknown as Record<string, unknown>;
     extConfig.apiKey = apiKey;
     extConfig.account = {
-      email: account.email,
-      tier: account.tier,
+      email: account.email?.trim() || 'unknown',
+      tier: account.tier?.trim() || 'unknown',
     };
     await saveConfig(config);
 
@@ -256,8 +258,8 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
       console.log(
         formatLoginResultJson({
           authenticated: true,
-          email: account.email,
-          tier: account.tier,
+          email: account.email?.trim() || 'unknown',
+          tier: account.tier?.trim() || 'unknown',
           features: account.features?.length ?? 0,
           storageLimit: account.storage?.limit ?? 0,
         }),
