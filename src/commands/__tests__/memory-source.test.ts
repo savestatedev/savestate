@@ -4,6 +4,7 @@ import {
   formatMemoryListContent,
   formatMemoryExplainContent,
   formatMemoryListCreatedAt,
+  formatMemoryListUpdatedAt,
   formatMemoryListFreshness,
   formatMemoryListPageFreshnessSummary,
   formatMemoryListPageSourceSummary,
@@ -93,6 +94,14 @@ describe('memory list table creation display', () => {
   it('formats valid creation timestamps and handles invalid values', () => {
     expect(formatMemoryListCreatedAt('2026-09-03T08:30:00.000Z')).toBe('2026-09-03');
     expect(formatMemoryListCreatedAt('not-a-date')).toBe('—');
+  });
+});
+
+describe('memory list table updated display', () => {
+  it('formats updated timestamps and falls back for older archives', () => {
+    expect(formatMemoryListUpdatedAt('2026-09-04T08:30:00.000Z', '2026-09-03T08:30:00.000Z')).toBe('2026-09-04');
+    expect(formatMemoryListUpdatedAt(undefined, '2026-09-03T08:30:00.000Z')).toBe('2026-09-03');
+    expect(formatMemoryListUpdatedAt('not-a-date', '2026-09-03T08:30:00.000Z')).toBe('—');
   });
 });
 

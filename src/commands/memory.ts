@@ -648,7 +648,7 @@ export interface MemoryListGuidance {
 }
 
 export interface MemoryListOrdering {
-  primary: 'importance' | 'freshness' | 'createdAt';
+  primary: 'importance' | 'freshness' | 'updatedAt' | 'createdAt';
   direction: 'asc' | 'desc';
   tieBreaker: 'importance' | 'createdAt' | 'id';
   tieDirection: 'asc' | 'desc';
@@ -709,6 +709,7 @@ export interface MemoryListJson {
     importantFirst: boolean;
     oldestFirst: boolean;
     freshnessFirst?: boolean;
+    updatedFirst?: boolean;
     minImportance?: number;
     maxImportance?: number;
   };
@@ -827,6 +828,7 @@ export function formatMemoryListJson(
   const importantFirst = pagination.filters?.importantFirst ?? false;
   const oldestFirst = pagination.filters?.oldestFirst ?? false;
   const freshnessFirst = pagination.filters?.freshnessFirst ?? false;
+  const updatedFirst = pagination.filters?.updatedFirst ?? false;
   const record: MemoryListJson = {
     found: true,
     snapshot: pagination.snapshot ?? 'latest',
@@ -853,12 +855,12 @@ export function formatMemoryListJson(
     suggestedOffset,
     guidance,
     ordering: {
-      primary: freshnessFirst ? 'freshness' : importantFirst ? 'importance' : 'createdAt',
-      direction: freshnessFirst || importantFirst || !oldestFirst ? 'desc' : 'asc',
-      tieBreaker: freshnessFirst ? 'importance' : importantFirst ? 'createdAt' : 'id',
+      primary: freshnessFirst ? 'freshness' : importantFirst ? 'importance' : updatedFirst ? 'updatedAt' : 'createdAt',
+      direction: freshnessFirst || importantFirst || updatedFirst || !oldestFirst ? 'desc' : 'asc',
+      tieBreaker: freshnessFirst ? 'importance' : importantFirst || updatedFirst ? 'createdAt' : 'id',
       tieDirection: freshnessFirst
         ? 'desc'
-        : importantFirst
+        : importantFirst || updatedFirst
           ? (oldestFirst ? 'asc' : 'desc')
           : 'asc',
       ...(freshnessFirst
@@ -891,6 +893,7 @@ export function formatMemoryListJson(
       importantFirst,
       oldestFirst,
       ...(freshnessFirst ? { freshnessFirst: true } : {}),
+      ...(updatedFirst ? { updatedFirst: true } : {}),
       ...(pagination.filters?.minImportance !== undefined
         ? { minImportance: pagination.filters.minImportance }
         : {}),
@@ -1110,16 +1113,16 @@ export function formatMemoryListMissingJson(
       ordering: {
         primary: filters.freshnessFirst
           ? 'freshness'
-          : filters.importantFirst ? 'importance' : 'createdAt',
-        direction: filters.freshnessFirst || filters.importantFirst || !filters.oldestFirst
+          : filters.importantFirst ? 'importance' : filters.updatedFirst ? 'updatedAt' : 'createdAt',
+        direction: filters.freshnessFirst || filters.importantFirst || filters.updatedFirst || !filters.oldestFirst
           ? 'desc'
           : 'asc',
         tieBreaker: filters.freshnessFirst
           ? 'importance'
-          : filters.importantFirst ? 'createdAt' : 'id',
+          : filters.importantFirst || filters.updatedFirst ? 'createdAt' : 'id',
         tieDirection: filters.freshnessFirst
           ? 'desc'
-          : filters.importantFirst
+          : filters.importantFirst || filters.updatedFirst
             ? (filters.oldestFirst ? 'asc' : 'desc')
             : 'asc',
         ...(filters.freshnessFirst
@@ -1176,6 +1179,7 @@ export function formatMemoryListMissingJson(
         importantFirst: filters.importantFirst ?? false,
         oldestFirst: filters.oldestFirst ?? false,
         ...(filters.freshnessFirst ? { freshnessFirst: true } : {}),
+        ...(filters.updatedFirst ? { updatedFirst: true } : {}),
         ...(filters.minImportance === undefined ? {} : { minImportance: filters.minImportance }),
         ...(filters.maxImportance === undefined ? {} : { maxImportance: filters.maxImportance }),
       },
@@ -1831,6 +1835,7 @@ export function sortMemoryListEntries(
   importantFirst = false,
   freshnessFirst = false,
   now = new Date(),
+  updatedFirst = false,
 ): MemoryEntry[] {
   return [...entries].sort((a, b) => {
     if (freshnessFirst) {
@@ -1847,6 +1852,23 @@ export function sortMemoryListEntries(
     if (importantFirst) {
       const importanceDifference = getMemoryListImportance(b) - getMemoryListImportance(a);
       if (importanceDifference !== 0) return importanceDifference;
+    }
+
+    if (updatedFirst) {
+      const aUpdated = new Date(a.updatedAt ?? a.createdAt).getTime();
+      const bUpdated = new Date(b.updatedAt ?? b.createdAt).getTime();
+      const aCreated = new Date(a.createdAt).getTime();
+      const bCreated = new Date(b.createdAt).getTime();
+      const aSortTime = Number.isNaN(aUpdated) ? aCreated : aUpdated;
+      const bSortTime = Number.isNaN(bUpdated) ? bCreated : bUpdated;
+      const aInvalid = Number.isNaN(aSortTime);
+      const bInvalid = Number.isNaN(bSortTime);
+      if (aInvalid !== bInvalid) return aInvalid ? 1 : -1;
+      if (!aInvalid && aSortTime !== bSortTime) return bSortTime - aSortTime;
+
+      if (!Number.isNaN(aCreated) && !Number.isNaN(bCreated) && aCreated !== bCreated) {
+        return bCreated - aCreated;
+      }
     }
 
     const aTime = new Date(a.createdAt).getTime();
@@ -1884,12 +1906,16 @@ export function formatMemoryListOrderingSummary(
   oldestFirst = false,
   importantFirst = false,
   freshnessFirst = false,
+  updatedFirst = false,
 ): string {
   if (freshnessFirst) {
     return 'Ordering: needs confirmation first, then stale, then active (ties by importance, newest first, then id)';
   }
   if (importantFirst) {
     return `Ordering: highest importance first (ties ${oldestFirst ? 'oldest first' : 'newest first'}, then id)`;
+  }
+  if (updatedFirst) {
+    return 'Ordering: recently updated first (ties by creation date, then id)';
   }
   return `Ordering: ${oldestFirst ? 'oldest first' : 'newest first'} (ties by id)`;
 }
@@ -1913,6 +1939,11 @@ export function formatMemoryListLastAccessed(lastAccessedAt: string | undefined)
 export function formatMemoryListCreatedAt(createdAt: string): string {
   const timestamp = new Date(createdAt);
   return Number.isNaN(timestamp.getTime()) ? '—' : timestamp.toISOString().slice(0, 10);
+}
+
+/** Show the last edit date while keeping older archives readable. */
+export function formatMemoryListUpdatedAt(updatedAt: string | undefined, createdAt: string): string {
+  return formatMemoryListCreatedAt(updatedAt ?? createdAt);
 }
 
 /** Show freshness state compactly in the human-facing memory table. */
@@ -2159,6 +2190,7 @@ export async function listMemories(
     maxImportance?: number;
     importantFirst?: boolean;
     freshnessFirst?: boolean;
+    updatedFirst?: boolean;
     oldestFirst?: boolean;
     limit?: number;
     offset?: number;
@@ -2187,6 +2219,7 @@ export async function listMemories(
             since: options.since,
             importantFirst: options.importantFirst,
             freshnessFirst: options.freshnessFirst,
+            updatedFirst: options.updatedFirst,
             oldestFirst: options.oldestFirst,
             minImportance: options.minImportance,
             maxImportance: options.maxImportance,
@@ -2214,6 +2247,7 @@ export async function listMemories(
             since: options.since,
             importantFirst: options.importantFirst,
             freshnessFirst: options.freshnessFirst,
+            updatedFirst: options.updatedFirst,
             oldestFirst: options.oldestFirst,
             minImportance: options.minImportance,
             maxImportance: options.maxImportance,
@@ -2232,6 +2266,8 @@ export async function listMemories(
     options?.oldestFirst,
     options?.importantFirst,
     options?.freshnessFirst,
+    undefined,
+    options?.updatedFirst,
   );
 
   // Filter by tier
@@ -2283,6 +2319,7 @@ export async function listMemories(
         until: options?.until,
         importantFirst: options?.importantFirst,
         freshnessFirst: options?.freshnessFirst,
+        updatedFirst: options?.updatedFirst,
         oldestFirst: options?.oldestFirst,
         minImportance: options?.minImportance,
         maxImportance: options?.maxImportance,
@@ -2317,7 +2354,7 @@ export async function listMemories(
     maxImportance: options?.maxImportance,
   });
   if (filterSummary) console.log(`Filters: ${filterSummary}\n`);
-  console.log(formatMemoryListOrderingSummary(options?.oldestFirst, options?.importantFirst, options?.freshnessFirst));
+  console.log(formatMemoryListOrderingSummary(options?.oldestFirst, options?.importantFirst, options?.freshnessFirst, options?.updatedFirst));
 
   const pageSummary = formatMemoryListPageSummary(total, entries.length, offset, options?.limit);
   if (pageSummary) {
@@ -2371,6 +2408,7 @@ export async function listMemories(
     ...(showTags ? ['Tags                    '] : []),
     'Freshness ',
     'Created   ',
+    'Updated   ',
     'Accessed   ',
     'Content (truncated)',
   ];
@@ -2385,8 +2423,11 @@ export async function listMemories(
       typeof entry.metadata?.namespace === 'string' ? entry.metadata.namespace : undefined,
     ).padEnd(24);
     const tags = formatMemoryListTags(entry).padEnd(24);
-    const freshness = formatMemoryListFreshness(entry).padEnd(10);
+    // Use the same reference instant as the collection summary so a row at a
+    // freshness boundary cannot disagree with the totals above.
+    const freshness = formatMemoryListFreshness(entry, freshnessNow).padEnd(10);
     const createdAt = formatMemoryListCreatedAt(entry.createdAt).padEnd(10);
+    const updatedAt = formatMemoryListUpdatedAt(entry.updatedAt, entry.createdAt).padEnd(10);
     const lastAccessed = formatMemoryListLastAccessed(entry.lastAccessedAt).padEnd(10);
     const content = formatMemoryListContent(entry.content);
     console.log([
@@ -2399,6 +2440,7 @@ export async function listMemories(
       ...(showTags ? [tags] : []),
       freshness,
       createdAt,
+      updatedAt,
       lastAccessed,
       content,
     ].join('  '));
