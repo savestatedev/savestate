@@ -46,7 +46,7 @@ const MAX_MEMORY_VERSION = 1000;
 const MEMORY_TIERS = ['L1', 'L2', 'L3'] as const;
 const MEMORY_FRESHNESS_STATES = ['active', 'stale', 'needs_confirmation'] as const;
 const MEMORY_LIST_FORMATS = ['table', 'json', 'json-summary'] as const;
-const MEMORY_LIST_SORTS = ['newest', 'oldest', 'important', 'freshness'] as const;
+const MEMORY_LIST_SORTS = ['newest', 'oldest', 'important', 'freshness', 'updated'] as const;
 type MemoryListFormat = (typeof MEMORY_LIST_FORMATS)[number];
 export type MemoryListSort = (typeof MEMORY_LIST_SORTS)[number];
 
@@ -129,12 +129,13 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
   const sort = value.trim().toLowerCase();
   if (sort === 'recent' || sort === 'latest') return 'newest';
   if (sort === 'importance') return 'important';
+  if (sort === 'modified') return 'updated';
   if ((MEMORY_LIST_SORTS as readonly string[]).includes(sort)) {
     return sort as MemoryListSort;
   }
 
   throw new Error(
-    `Invalid --sort value "${value}". Expected one of newest (latest, recent), oldest, important (importance), or freshness (needs confirmation first).`,
+    `Invalid --sort value "${value}". Expected one of newest (latest, recent), oldest, important (importance), updated (modified), or freshness (needs confirmation first).`,
   );
 }
 
@@ -771,18 +772,20 @@ export function resolveMemoryListOrdering(
   oldestFirst: boolean | undefined,
   reverse: boolean | undefined,
   importantFirst: boolean | undefined,
-): { oldestFirst: boolean; importantFirst: boolean; freshnessFirst: boolean } {
+): { oldestFirst: boolean; importantFirst: boolean; freshnessFirst: boolean; updatedFirst: boolean } {
   validateMemoryListOrdering(oldestFirst, reverse);
   if (sort !== undefined && (oldestFirst || reverse || importantFirst)) {
     throw new Error('Cannot use --sort with ordering flags; choose one ordering option.');
   }
-  if (sort === 'oldest') return { oldestFirst: true, importantFirst: false, freshnessFirst: false };
-  if (sort === 'important') return { oldestFirst: false, importantFirst: true, freshnessFirst: false };
-  if (sort === 'freshness') return { oldestFirst: false, importantFirst: false, freshnessFirst: true };
+  if (sort === 'oldest') return { oldestFirst: true, importantFirst: false, freshnessFirst: false, updatedFirst: false };
+  if (sort === 'important') return { oldestFirst: false, importantFirst: true, freshnessFirst: false, updatedFirst: false };
+  if (sort === 'freshness') return { oldestFirst: false, importantFirst: false, freshnessFirst: true, updatedFirst: false };
+  if (sort === 'updated') return { oldestFirst: false, importantFirst: false, freshnessFirst: false, updatedFirst: true };
   return {
     oldestFirst: Boolean(oldestFirst || reverse),
     importantFirst: Boolean(importantFirst),
     freshnessFirst: false,
+    updatedFirst: false,
   };
 }
 
@@ -806,6 +809,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
         '  $ savestate memory list --since 2026-01-01 --until 2026-01-31\n' +
         '  $ savestate memory list --sort recent --limit 20\n' +
+        '  $ savestate memory list --sort updated --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --min-importance 0.8 --max-importance 1 --json\n' +
         '  $ savestate memory list --summary\n' +
@@ -834,6 +838,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --unassigned --summary\n' +
         '  $ savestate memory list --content "preferred editor" --json-summary\n' +
         '  $ savestate memory list --sort recent --limit 20\n' +
+        '  $ savestate memory list --sort updated --limit 20\n' +
         '  $ savestate memory list --sort importance --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
@@ -857,7 +862,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
     .option('--oldest-first', 'Show oldest memories first (default: newest first)')
     .option('--reverse', 'Alias for --oldest-first')
-    .option('--sort <order>', 'Sort by newest (latest, recent), oldest, important (importance), or freshness (needs confirmation first; use instead of ordering flags)')
+    .option('--sort <order>', 'Sort by newest (latest, recent), oldest, important (importance), updated (modified), or freshness (needs confirmation first; use instead of ordering flags)')
     .option('-l, --limit <n>', 'Entries per page (positive integer up to 1000; default: 20)')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--page <n>', '1-based page number (use instead of --offset)')
@@ -916,6 +921,7 @@ export function registerMemoryCommands(program: Command): void {
           maxImportance,
           importantFirst: ordering.importantFirst,
           freshnessFirst: ordering.freshnessFirst,
+          updatedFirst: ordering.updatedFirst,
           oldestFirst: ordering.oldestFirst,
           limit,
           offset,
