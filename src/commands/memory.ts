@@ -2421,7 +2421,9 @@ export async function listMemories(
       typeof entry.metadata?.namespace === 'string' ? entry.metadata.namespace : undefined,
     ).padEnd(24);
     const tags = formatMemoryListTags(entry).padEnd(24);
-    const freshness = formatMemoryListFreshness(entry).padEnd(10);
+    // Use the same reference instant as the collection summary so a row at a
+    // freshness boundary cannot disagree with the totals above.
+    const freshness = formatMemoryListFreshness(entry, freshnessNow).padEnd(10);
     const createdAt = formatMemoryListCreatedAt(entry.createdAt).padEnd(10);
     const updatedAt = formatMemoryListUpdatedAt(entry.updatedAt, entry.createdAt).padEnd(10);
     const lastAccessed = formatMemoryListLastAccessed(entry.lastAccessedAt).padEnd(10);
