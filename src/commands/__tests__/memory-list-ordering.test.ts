@@ -26,6 +26,7 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' needs_confirmation ')).toBe('freshness');
     expect(parseMemoryListSort(' needs-attention ')).toBe('freshness');
     expect(parseMemoryListSort(' needs_attention ')).toBe('freshness');
+    expect(parseMemoryListSort(' needs confirmation ')).toBe('freshness');
     expect(parseMemoryListSort(' needs attention first ')).toBe('freshness');
     expect(parseMemoryListSort(' needs confirmation first ')).toBe('freshness');
     expect(parseMemoryListSort(' needs-confirmation-first ')).toBe('freshness');
@@ -57,9 +58,8 @@ describe('savestate memory list ordering', () => {
   });
 
   it('rejects invalid or ambiguous sort selectors', () => {
-    expect(() => parseMemoryListSort('current')).toThrow(
-      'Expected one of newest (latest, recent), oldest, important (importance, priority), updated (modified, edited), or freshness (needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first).',
-    );
+    expect(() => parseMemoryListSort('current')).toThrow('Invalid --sort value "current"');
+    expect(() => parseMemoryListSort('current')).toThrow('needs confirmation');
     expect(() => resolveMemoryListOrdering('newest', false, false, true)).toThrow(
       'Cannot use --sort with ordering flags',
     );
