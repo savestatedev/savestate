@@ -31,7 +31,7 @@ describe('savestate memory list help', () => {
     expect(help).toContain('-f, --freshness <state>');
     expect(help).toContain('whitespace and line breaks are normalized');
     expect(help).toContain('--summary is the short alias');
-    expect(help).toContain('needs_confirmation/needs-confirmation');
+    expect(help).toMatch(/needs_confirmation\/needs-confirmation\/needs\s+confirmation/);
     expect(renderedHelp).toContain('--since 2026-01-01 --until 2026-01-31');
     expect(renderedHelp).toContain('--namespace org:app:agent --json-summary');
     expect(renderedHelp).toContain('--unassigned --summary');
@@ -175,12 +175,13 @@ describe('savestate memory list help', () => {
     );
   });
 
-  it('normalizes the hyphenated confirmation state for CLI users', () => {
+  it('normalizes hyphenated and phrase confirmation states for CLI users', () => {
     expect(parseMemoryFreshness(' needs-confirmation ')).toBe('needs_confirmation');
+    expect(parseMemoryFreshness(' needs confirmation ')).toBe('needs_confirmation');
   });
 
   it('explains the accepted hyphenated spelling for invalid values', () => {
-    expect(() => parseMemoryFreshness('unknown')).toThrow('needs-confirmation is also accepted');
+    expect(() => parseMemoryFreshness('unknown')).toThrow('needs-confirmation and needs confirmation are also accepted');
   });
 
   it('parses explicit output formats and preserves legacy flags', () => {

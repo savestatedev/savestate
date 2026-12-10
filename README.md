@@ -515,11 +515,17 @@ without an assigned namespace. It cannot be combined with `--namespace`.
 
 Use `--freshness` to narrow results by verification state: `active` is within its soft TTL,
 `stale` is past the soft TTL but still usable, and `needs_confirmation` has reached its hard
-TTL or has no usable verification timestamp. The CLI also accepts `needs-confirmation` for the
-last state; JSON output always uses the underscore spelling.
+TTL or has no usable verification timestamp. The CLI also accepts `needs-confirmation` and
+`needs confirmation` for the last state; JSON output always uses the underscore spelling.
 
 ```bash
 savestate memory list --freshness needs-confirmation --json-summary
+```
+
+Phrase-style filters must be quoted:
+
+```bash
+savestate memory list --freshness "needs confirmation" --json-summary
 ```
 
 Use `--important-first` to put the highest-importance memories at the top of a list. Equal
