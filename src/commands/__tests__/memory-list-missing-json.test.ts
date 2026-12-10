@@ -54,6 +54,8 @@ describe('savestate memory list --json when missing', () => {
       shownBySource: {},
       byFreshness: { active: 0, stale: 0, needs_confirmation: 0 },
       shownByFreshness: { active: 0, stale: 0, needs_confirmation: 0 },
+      byFreshnessClass: { static: 0, slow: 0, medium: 0, fast: 0 },
+      shownByFreshnessClass: { static: 0, slow: 0, medium: 0, fast: 0 },
       freshnessPercentages: { active: 0, stale: 0, needs_confirmation: 0 },
       shownFreshnessPercentages: { active: 0, stale: 0, needs_confirmation: 0 },
       byNamespace: {},
@@ -94,7 +96,7 @@ describe('savestate memory list --json when missing', () => {
     expect(parsed.byTier).toEqual({ L1: 0, L2: 0, L3: 0 });
     expect(parsed.pinned).toBe(0);
     expect(parsed.secret).toBeUndefined();
-    expect(Object.keys(parsed).sort()).toEqual(['byFreshness', 'byNamespace', 'bySource', 'byTag', 'byTier', 'contentIncluded', 'empty', 'emptyReason', 'entries', 'filterSummary', 'filters', 'found', 'freshnessPercentages', 'guidance', 'hasMore', 'hasPrevious', 'importance', 'isLastPage', 'lastPage', 'lastPageOffset', 'limit', 'maxOffset', 'namespacePercentages', 'nextOffset', 'nextPage', 'offset', 'ordering', 'page', 'pageSize', 'pinned', 'pinnedPercentage', 'previousOffset', 'previousPage', 'remaining', 'shown', 'shownByFreshness', 'shownByNamespace', 'shownBySource', 'shownByTag', 'shownByTier', 'shownFreshnessPercentages', 'shownImportance', 'shownNamespacePercentages', 'shownPinned', 'shownPinnedPercentage', 'shownSourcePercentages', 'shownTagPercentages', 'shownUnassignedNamespaceCount', 'snapshot', 'sourcePercentages', 'suggestedOffset', 'tagPercentages', 'total', 'totalPages', 'unassignedNamespaceCount']);
+    expect(Object.keys(parsed).sort()).toEqual(['byFreshness', 'byFreshnessClass', 'byNamespace', 'bySource', 'byTag', 'byTier', 'contentIncluded', 'empty', 'emptyReason', 'entries', 'filterSummary', 'filters', 'found', 'freshnessPercentages', 'guidance', 'hasMore', 'hasPrevious', 'importance', 'isLastPage', 'lastPage', 'lastPageOffset', 'limit', 'maxOffset', 'namespacePercentages', 'nextOffset', 'nextPage', 'offset', 'ordering', 'page', 'pageSize', 'pinned', 'pinnedPercentage', 'previousOffset', 'previousPage', 'remaining', 'shown', 'shownByFreshness', 'shownByFreshnessClass', 'shownByNamespace', 'shownBySource', 'shownByTag', 'shownByTier', 'shownFreshnessPercentages', 'shownImportance', 'shownNamespacePercentages', 'shownPinned', 'shownPinnedPercentage', 'shownSourcePercentages', 'shownTagPercentages', 'shownUnassignedNamespaceCount', 'snapshot', 'sourcePercentages', 'suggestedOffset', 'tagPercentages', 'total', 'totalPages', 'unassignedNamespaceCount']);
     expect(parsed.lastPage).toBe(0);
     expect(parsed.byFreshness).toEqual({ active: 0, stale: 0, needs_confirmation: 0 });
     expect(parsed.shownByFreshness).toEqual({ active: 0, stale: 0, needs_confirmation: 0 });
@@ -146,6 +148,8 @@ describe('savestate memory list --json when missing', () => {
       shownBySource: {},
       byFreshness: { active: 0, stale: 0, needs_confirmation: 0 },
       shownByFreshness: { active: 0, stale: 0, needs_confirmation: 0 },
+      byFreshnessClass: { static: 0, slow: 0, medium: 0, fast: 0 },
+      shownByFreshnessClass: { static: 0, slow: 0, medium: 0, fast: 0 },
       freshnessPercentages: { active: 0, stale: 0, needs_confirmation: 0 },
       shownFreshnessPercentages: { active: 0, stale: 0, needs_confirmation: 0 },
       byNamespace: {},

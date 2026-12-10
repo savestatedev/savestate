@@ -12,6 +12,7 @@ import {
   filterMemoryListByTags,
   getMemoryListSummary,
   countByFreshness,
+  countByFreshnessClass,
   getMemoryListFreshnessPercentages,
   countBySource,
   getMemoryListSourcePercentages,
@@ -53,6 +54,19 @@ describe('savestate memory --json', () => {
       needs_confirmation: expect.closeTo(100 / 3),
     });
     expect(parsed.shownFreshnessPercentages).toEqual({ active: 50, stale: 50, needs_confirmation: 0 });
+  });
+
+  it('reports configured freshness classes for the matching collection and visible page', () => {
+    const entries = [
+      entry({ id: 'mem-static', content: 'static', freshnessClass: 'static' }),
+      entry({ id: 'mem-fast', content: 'fast', freshnessClass: 'fast' }),
+      entry({ id: 'mem-fast-2', content: 'fast again', freshnessClass: 'fast' }),
+    ];
+
+    expect(countByFreshnessClass(entries)).toEqual({ static: 1, slow: 0, medium: 0, fast: 2 });
+    const parsed = JSON.parse(formatMemoryListJson(entries, entries.slice(0, 2))) as MemoryListJson;
+    expect(parsed.byFreshnessClass).toEqual({ static: 1, slow: 0, medium: 0, fast: 2 });
+    expect(parsed.shownByFreshnessClass).toEqual({ static: 1, slow: 0, medium: 0, fast: 1 });
   });
 
   it('describes the active human-readable list ordering', () => {
