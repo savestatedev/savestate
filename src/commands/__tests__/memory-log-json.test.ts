@@ -74,6 +74,7 @@ describe('savestate memory log --json', () => {
     expect(filterMemoryLogActor([{ ...created, actor_id: undefined }], 'unknown')).toHaveLength(1);
     expect(() => parseMemoryLogActor('editor-1,system')).toThrow('Expected one non-empty actor id');
     expect(() => parseMemoryLogActor('   ')).toThrow('Expected one non-empty actor id');
+    expect(() => parseMemoryLogActor('editor 1')).toThrow('Expected one non-empty actor id');
   });
 
   it('filters audit events by inclusive ISO date boundaries', () => {

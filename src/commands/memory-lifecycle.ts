@@ -171,7 +171,7 @@ export function parseMemoryLogActor(value: string | undefined): string | undefin
   if (value === undefined) return undefined;
 
   const actor = value.trim();
-  if (!actor || actor.includes(',')) {
+  if (!actor || actor.includes(',') || /\s/.test(actor)) {
     throw new Error(`Invalid --actor value "${value}". Expected one non-empty actor id.`);
   }
   return actor;
