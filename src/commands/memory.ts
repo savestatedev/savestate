@@ -1857,13 +1857,15 @@ export function sortMemoryListEntries(
     if (updatedFirst) {
       const aUpdated = new Date(a.updatedAt ?? a.createdAt).getTime();
       const bUpdated = new Date(b.updatedAt ?? b.createdAt).getTime();
-      const aInvalid = Number.isNaN(aUpdated);
-      const bInvalid = Number.isNaN(bUpdated);
-      if (aInvalid !== bInvalid) return aInvalid ? 1 : -1;
-      if (!aInvalid && aUpdated !== bUpdated) return bUpdated - aUpdated;
-
       const aCreated = new Date(a.createdAt).getTime();
       const bCreated = new Date(b.createdAt).getTime();
+      const aSortTime = Number.isNaN(aUpdated) ? aCreated : aUpdated;
+      const bSortTime = Number.isNaN(bUpdated) ? bCreated : bUpdated;
+      const aInvalid = Number.isNaN(aSortTime);
+      const bInvalid = Number.isNaN(bSortTime);
+      if (aInvalid !== bInvalid) return aInvalid ? 1 : -1;
+      if (!aInvalid && aSortTime !== bSortTime) return bSortTime - aSortTime;
+
       if (!Number.isNaN(aCreated) && !Number.isNaN(bCreated) && aCreated !== bCreated) {
         return bCreated - aCreated;
       }

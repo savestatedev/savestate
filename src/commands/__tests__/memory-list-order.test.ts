@@ -73,6 +73,18 @@ describe('savestate memory list ordering', () => {
     ]);
   });
 
+  it('falls back to creation dates when updated timestamps are malformed', () => {
+    const imported = [
+      { ...entry('invalid-updated', '2026-01-02T00:00:00.000Z'), updatedAt: 'not-a-date' },
+      { ...entry('newer', '2026-01-03T00:00:00.000Z'), updatedAt: '2026-01-03T00:00:00.000Z' },
+      { ...entry('older', '2026-01-01T00:00:00.000Z'), updatedAt: '2026-01-01T00:00:00.000Z' },
+    ];
+
+    expect(sortMemoryListEntries(imported, false, false, false, undefined, true).map(({ id }) => id)).toEqual([
+      'newer', 'invalid-updated', 'older',
+    ]);
+  });
+
   it('prioritizes memories needing freshness review', () => {
     const now = new Date('2026-12-07T00:00:00.000Z');
     const review = { ...entry('review', '2026-01-01T00:00:00.000Z'), freshnessClass: 'fast' as const };
