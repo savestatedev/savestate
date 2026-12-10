@@ -834,6 +834,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --unassigned --summary\n' +
         '  $ savestate memory list --content "preferred editor" --json-summary\n' +
         '  $ savestate memory list --sort recent --limit 20\n' +
+        '  $ savestate memory list --sort importance --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
         '  $ savestate memory list --page 2 --page-size 20\n' +
