@@ -2779,6 +2779,9 @@ describe('CLI docs', () => {
     expect(readme).toContain('--sort newest|latest|recent|oldest|important|importance|updated|modified|edited|freshness');
     expect(readme).toContain('`modified` and `edited` are aliases for `updated`');
     expect(readme).toContain('updated ordering surfaces recently edited memories first');
+    const listBlock = memoryCli.slice(memoryCli.indexOf("command('list')"), memoryCli.indexOf("command('promote"));
+    expect(listBlock).toContain('savestate memory list --sort edited --limit 20');
+    expect(docs).toContain('savestate memory list --sort edited --limit 5');
   });
 
   it('documents memory --snapshot as a single snapshot id', () => {

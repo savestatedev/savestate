@@ -810,6 +810,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --since 2026-01-01 --until 2026-01-31\n' +
         '  $ savestate memory list --sort recent --limit 20\n' +
         '  $ savestate memory list --sort updated --limit 20\n' +
+        '  $ savestate memory list --sort edited --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --min-importance 0.8 --max-importance 1 --json\n' +
         '  $ savestate memory list --summary\n' +
@@ -839,6 +840,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --content "preferred editor" --json-summary\n' +
         '  $ savestate memory list --sort recent --limit 20\n' +
         '  $ savestate memory list --sort updated --limit 20\n' +
+        '  $ savestate memory list --sort edited --limit 20\n' +
         '  $ savestate memory list --sort importance --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
