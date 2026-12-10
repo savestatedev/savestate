@@ -30,4 +30,10 @@ describe('savestate memory list filter summary output', () => {
       tags: [' Work ', 'work', 'URGENT', '  '],
     })).toBe('tags=[Work, URGENT]');
   });
+
+  it('uses the CLI-friendly spelling for confirmation freshness', () => {
+    expect(formatMemoryListFilterSummary({ freshness: 'needs_confirmation' })).toBe(
+      'freshness=needs-confirmation',
+    );
+  });
 });

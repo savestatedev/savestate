@@ -2045,7 +2045,12 @@ export function formatMemoryListFilterSummary(
   if (since) filters.push(`since=${since}`);
   const until = options.until === undefined ? undefined : normalizeFilterText(options.until);
   if (until) filters.push(`until=${until}`);
-  if (options.freshness !== undefined) filters.push(`freshness=${options.freshness}`);
+  if (options.freshness !== undefined) {
+    const freshness = options.freshness === 'needs_confirmation'
+      ? 'needs-confirmation'
+      : options.freshness;
+    filters.push(`freshness=${freshness}`);
+  }
   if (options.minImportance !== undefined) filters.push(`min-importance=${options.minImportance}`);
   if (options.maxImportance !== undefined) filters.push(`max-importance=${options.maxImportance}`);
   return filters.length > 0 ? filters.join(', ') : undefined;
