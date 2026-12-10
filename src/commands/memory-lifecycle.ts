@@ -171,7 +171,7 @@ export function parseMemoryLogActor(value: string | undefined): string | undefin
   if (value === undefined) return undefined;
 
   const actor = value.trim();
-  if (!actor || actor.includes(',')) {
+  if (!actor || actor.includes(',') || /\s/.test(actor)) {
     throw new Error(`Invalid --actor value "${value}". Expected one non-empty actor id.`);
   }
   return actor;
@@ -243,14 +243,24 @@ export function filterMemoryLogDateRange(
 ): ProvenanceEntry[] {
   const sinceTime = since === undefined ? undefined : Date.parse(since);
   const untilTime = until === undefined ? undefined : Date.parse(until);
-  if (sinceTime !== undefined && untilTime !== undefined && sinceTime > untilTime) {
-    throw new Error(`Invalid memory log date range: --since (${since}) must be on or before --until (${until}).`);
-  }
+  validateMemoryLogDateRange(since, until, sinceTime, untilTime);
   return entries.filter((entry) => {
     const timestamp = Date.parse(entry.timestamp);
     return (sinceTime === undefined || timestamp >= sinceTime)
       && (untilTime === undefined || timestamp <= untilTime);
   });
+}
+
+/** Validate audit-log date filters before loading storage or prompting for a passphrase. */
+export function validateMemoryLogDateRange(
+  since: string | undefined,
+  until: string | undefined,
+  sinceTime = since === undefined ? undefined : Date.parse(since),
+  untilTime = until === undefined ? undefined : Date.parse(until),
+): void {
+  if (sinceTime !== undefined && untilTime !== undefined && sinceTime > untilTime) {
+    throw new Error(`Invalid memory log date range: --since (${since}) must be on or before --until (${until}).`);
+  }
 }
 
 export function formatMemoryLogJson(

@@ -3005,6 +3005,19 @@ describe('CLI docs', () => {
     expect(memoryLifecycle).toContain('export function parseMemoryLogActions');
   });
 
+  it('documents memory log actor and inclusive date filters', () => {
+    const memorySection = docs.slice(docs.indexOf('id="memory"'), docs.indexOf('id="slo"'));
+    const logBlock = memoryCli.slice(memoryCli.indexOf("command('log"));
+    expect(memorySection).toContain('savestate memory log mem-123 --actor editor-1 --since 2026-10-01 --until 2026-10-31 --json');
+    expect(memorySection).toContain('inclusive ISO-8601 audit timestamps');
+    expect(logBlock).toContain(".option('--actor <id>'");
+    expect(logBlock).toContain(".option('--since <date>'");
+    expect(logBlock).toContain(".option('--until <date>'");
+    expect(memoryLifecycle).toContain('export function parseMemoryLogActor');
+    expect(memoryLifecycle).toContain('export function parseMemoryLogSince');
+    expect(memoryLifecycle).toContain('export function parseMemoryLogUntil');
+  });
+
   it('documents memory expire --limit as a bounded positive integer', () => {
     const memorySection = docs.slice(docs.indexOf('id="memory"'), docs.indexOf('id="slo"'));
     const expireBlock = memoryCli.slice(memoryCli.indexOf("command('expire')"), memoryCli.indexOf("command('log"));

@@ -28,9 +28,14 @@ import {
   memoryLogCommand,
   parseMemoryExpireLimit,
   parseMemoryExpireOffset,
+  parseMemoryLogActions,
+  parseMemoryLogActor,
+  parseMemoryLogSince,
+  parseMemoryLogUntil,
   resolveMemoryExpireLimit,
   resolveMemoryLogPageLimit,
   resolveMemoryLogOffset,
+  validateMemoryLogDateRange,
 } from './memory-lifecycle.js';
 import { loadConfig } from '../config.js';
 import { resolveStorage } from '../storage/index.js';
@@ -44,6 +49,32 @@ const MEMORY_LIST_FORMATS = ['table', 'json', 'json-summary'] as const;
 const MEMORY_LIST_SORTS = ['newest', 'oldest', 'important', 'freshness'] as const;
 type MemoryListFormat = (typeof MEMORY_LIST_FORMATS)[number];
 export type MemoryListSort = (typeof MEMORY_LIST_SORTS)[number];
+
+/** Normalize every memory-log filter before loading encrypted storage. */
+export function parseMemoryLogFilters(options: {
+  action?: string;
+  actor?: string;
+  since?: string;
+  until?: string;
+}): {
+  action?: string;
+  actor?: string;
+  since?: string;
+  until?: string;
+} {
+  const action = parseMemoryLogActions(options.action);
+  const actor = parseMemoryLogActor(options.actor);
+  const since = parseMemoryLogSince(options.since);
+  const until = parseMemoryLogUntil(options.until);
+  validateMemoryLogDateRange(since, until);
+
+  return {
+    action: action?.join(','),
+    actor,
+    since,
+    until,
+  };
+}
 
 /** Parse the explicit memory list output format before loading encrypted storage. */
 export function parseMemoryListFormat(value: string | undefined): MemoryListFormat | undefined {
@@ -1346,6 +1377,7 @@ export function registerMemoryCommands(program: Command): void {
     .action(async (memoryId, options) => {
       try {
         const id = parseMemoryId(memoryId);
+        const filters = parseMemoryLogFilters(options);
         validateMemoryLogPagination(
           options.limit,
           options.pageSize,
@@ -1369,10 +1401,10 @@ export function registerMemoryCommands(program: Command): void {
           pageSize: options.pageSize,
           offset: options.offset,
           page: options.page,
-          action: options.action,
-          actor: options.actor,
-          since: options.since,
-          until: options.until,
+          action: filters.action,
+          actor: filters.actor,
+          since: filters.since,
+          until: filters.until,
         });
       } catch (err) {
         handleError(err);
