@@ -468,7 +468,8 @@ Use `--format table`, `--format json`, `--format json-summary`, or the shorter
 `--format summary` alias when a script or wrapper
 needs to select the output shape explicitly. The JSON formats are equivalent to `--json` and
 `--json-summary`; legacy flags may be used alone, but combining them with a different explicit
-format is rejected to avoid silently changing a caller's output contract:
+format is rejected to avoid silently changing a caller's output contract. For human-readable
+output, `--format human`, `--format pretty`, and `--format text` are aliases for `--format table`:
 
 ```bash
 savestate memory list --format json --limit 20
@@ -529,9 +530,11 @@ older memories should win ties:
 savestate memory list --important-first --limit 5
 ```
 
-For scripts, `--sort newest|latest|recent|oldest|important|importance|freshness` is a single explicit ordering selector.
-`latest` and `recent` are aliases for `newest`, and `importance` is an alias for `important`; `freshness` puts memories needing confirmation first, then stale,
-then active, breaking ties by importance and recency. It cannot
+For scripts, `--sort newest|latest|recent|oldest|important|importance|updated|modified|edited|freshness` is a single explicit ordering selector.
+`latest` and `recent` are aliases for `newest`, `importance` is an alias for `important`, and
+`modified` and `edited` are aliases for `updated`; updated ordering surfaces recently edited memories first,
+using creation time and then the stable memory id to break ties. `freshness` puts memories needing
+confirmation first, then stale, then active, breaking ties by importance and recency. It cannot
 be combined with the ordering flags above.
 
 `--oldest-first` and its `--reverse` alias are mutually exclusive; use either ordering flag, not both.

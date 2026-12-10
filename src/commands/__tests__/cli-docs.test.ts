@@ -202,6 +202,7 @@ describe('CLI docs', () => {
     expect(readme).toContain('savestate memory list --format json-summary --page 2 --page-size 20');
     expect(memorySection).toContain('--format &lt;format&gt;');
     expect(memorySection).toContain('<code>table</code>, <code>json</code>, <code>json-summary</code>, or <code>summary</code>');
+    expect(memorySection).toContain('<code>human</code>, <code>pretty</code>, and <code>text</code> as aliases for <code>table</code>');
   });
 
   it('keeps the memory explain default limit aligned with the CLI', () => {
@@ -2773,6 +2774,15 @@ describe('CLI docs', () => {
     expect(memorySection).toContain('savestate memory list --important-first --limit 5');
     expect(listBlock).toContain(".option('--important-first'");
     expect(readme).toContain('savestate memory list --important-first --limit 5');
+  });
+
+  it('documents updated memory list ordering and its alias', () => {
+    expect(readme).toContain('--sort newest|latest|recent|oldest|important|importance|updated|modified|edited|freshness');
+    expect(readme).toContain('`modified` and `edited` are aliases for `updated`');
+    expect(readme).toContain('updated ordering surfaces recently edited memories first');
+    const listBlock = memoryCli.slice(memoryCli.indexOf("command('list')"), memoryCli.indexOf("command('promote"));
+    expect(listBlock).toContain('savestate memory list --sort edited --limit 20');
+    expect(docs).toContain('savestate memory list --sort edited --limit 5');
   });
 
   it('documents memory --snapshot as a single snapshot id', () => {
