@@ -2775,6 +2775,12 @@ describe('CLI docs', () => {
     expect(readme).toContain('savestate memory list --important-first --limit 5');
   });
 
+  it('documents updated memory list ordering and its alias', () => {
+    expect(readme).toContain('--sort newest|latest|recent|oldest|important|importance|updated|modified|freshness');
+    expect(readme).toContain('`modified` is an alias for `updated`');
+    expect(readme).toContain('updated ordering surfaces recently edited memories first');
+  });
+
   it('documents memory --snapshot as a single snapshot id', () => {
     const memorySection = docs.slice(docs.indexOf('id="memory"'), docs.indexOf('id="slo"'));
     expect(memorySection).toContain('--snapshot');
