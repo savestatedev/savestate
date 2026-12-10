@@ -202,6 +202,7 @@ describe('CLI docs', () => {
     expect(readme).toContain('savestate memory list --format json-summary --page 2 --page-size 20');
     expect(memorySection).toContain('--format &lt;format&gt;');
     expect(memorySection).toContain('<code>table</code>, <code>json</code>, <code>json-summary</code>, or <code>summary</code>');
+    expect(memorySection).toContain('<code>human</code>, <code>pretty</code>, and <code>text</code> as aliases for <code>table</code>');
   });
 
   it('keeps the memory explain default limit aligned with the CLI', () => {

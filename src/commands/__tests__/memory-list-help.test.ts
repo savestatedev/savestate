@@ -25,7 +25,7 @@ describe('savestate memory list help', () => {
 
     expect(help).toContain('--json-summary, --summary');
     expect(help).toContain('--format <format>');
-    expect(help).toContain('pretty, or text (aliases for table)');
+    expect(help).toContain('pretty, text, or human (aliases for table)');
     expect(help).toContain('--metadata-only');
     expect(help).toContain('--tag <tag>');
     expect(help).toContain('-f, --freshness <state>');
@@ -183,6 +183,7 @@ describe('savestate memory list help', () => {
 
   it('parses explicit output formats and preserves legacy flags', () => {
     expect(parseMemoryListFormat(' TEXT ')).toBe('table');
+    expect(parseMemoryListFormat(' human ')).toBe('table');
     expect(parseMemoryListFormat(' JSON-SUMMARY ')).toBe('json-summary');
     expect(parseMemoryListFormat(' Summary ')).toBe('json-summary');
     expect(resolveMemoryListFormat(undefined, true, false, false)).toBe('json');
@@ -192,7 +193,7 @@ describe('savestate memory list help', () => {
 
   it('rejects invalid or contradictory output formats', () => {
     expect(() => parseMemoryListFormat('yaml')).toThrow(
-      'Expected one of table, json, json-summary, summary, or text. Aliases: pretty, text.',
+      'Expected one of table, json, json-summary, summary, or text. Aliases: pretty, text, human.',
     );
     expect(() => resolveMemoryListFormat('table', true, false, false)).toThrow(
       'Cannot combine --format table with legacy JSON output flags.',

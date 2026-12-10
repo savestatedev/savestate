@@ -468,7 +468,8 @@ Use `--format table`, `--format json`, `--format json-summary`, or the shorter
 `--format summary` alias when a script or wrapper
 needs to select the output shape explicitly. The JSON formats are equivalent to `--json` and
 `--json-summary`; legacy flags may be used alone, but combining them with a different explicit
-format is rejected to avoid silently changing a caller's output contract:
+format is rejected to avoid silently changing a caller's output contract. For human-readable
+output, `--format human`, `--format pretty`, and `--format text` are aliases for `--format table`:
 
 ```bash
 savestate memory list --format json --limit 20
