@@ -288,6 +288,20 @@ export function countByFreshness(
   return counts;
 }
 
+/** Count memories by their configured freshness class for JSON consumers. */
+export function countByFreshnessClass(memories: MemoryEntry[]): Record<MemoryFreshnessClass, number> {
+  const counts: Record<MemoryFreshnessClass, number> = {
+    static: 0,
+    slow: 0,
+    medium: 0,
+    fast: 0,
+  };
+  for (const memory of memories) {
+    counts[getMemoryFreshness(memory).class]++;
+  }
+  return counts;
+}
+
 /** Return freshness shares for dashboards that should not rescan entries. */
 export function getMemoryListFreshnessPercentages(
   memories: MemoryEntry[],
@@ -484,7 +498,7 @@ export function formatMemoryListFreshnessSummary(
   now = new Date(),
 ): string {
   const counts = countByFreshness(memories, now);
-  return `${counts.active} active, ${counts.stale} stale, ${counts.needs_confirmation} confirmation needed`;
+  return `${counts.active} active, ${counts.stale} stale, ${counts.needs_confirmation} needs confirmation`;
 }
 
 /** Format effective importance bounds and average for the human-facing list summary. */
@@ -720,6 +734,8 @@ export interface MemoryListJson {
   shownTagPercentages: Record<string, number>;
   byFreshness: Record<MemoryFreshnessState, number>;
   shownByFreshness: Record<MemoryFreshnessState, number>;
+  byFreshnessClass: Record<MemoryFreshnessClass, number>;
+  shownByFreshnessClass: Record<MemoryFreshnessClass, number>;
   freshnessPercentages: Record<MemoryFreshnessState, number>;
   shownFreshnessPercentages: Record<MemoryFreshnessState, number>;
   importance: ReturnType<typeof getMemoryListImportanceSummary>;
@@ -918,6 +934,8 @@ export function formatMemoryListJson(
     shownTagPercentages: getMemoryListTagPercentages(shown),
     byFreshness: countByFreshness(all, now),
     shownByFreshness: countByFreshness(shown, now),
+    byFreshnessClass: countByFreshnessClass(all),
+    shownByFreshnessClass: countByFreshnessClass(shown),
     freshnessPercentages: getMemoryListFreshnessPercentages(all, now),
     shownFreshnessPercentages: getMemoryListFreshnessPercentages(shown, now),
     importance: getMemoryListImportanceSummary(all),
@@ -1003,6 +1021,8 @@ export interface MemoryListMissingJson {
   shownBySource: Record<string, number>;
   byFreshness: Record<MemoryFreshnessState, number>;
   shownByFreshness: Record<MemoryFreshnessState, number>;
+  byFreshnessClass: Record<MemoryFreshnessClass, number>;
+  shownByFreshnessClass: Record<MemoryFreshnessClass, number>;
   freshnessPercentages: Record<MemoryFreshnessState, number>;
   shownFreshnessPercentages: Record<MemoryFreshnessState, number>;
   byNamespace: Record<string, number>;
@@ -1115,6 +1135,8 @@ export function formatMemoryListMissingJson(
       shownBySource: {},
       byFreshness: { active: 0, stale: 0, needs_confirmation: 0 },
       shownByFreshness: { active: 0, stale: 0, needs_confirmation: 0 },
+      byFreshnessClass: { static: 0, slow: 0, medium: 0, fast: 0 },
+      shownByFreshnessClass: { static: 0, slow: 0, medium: 0, fast: 0 },
       freshnessPercentages: { active: 0, stale: 0, needs_confirmation: 0 },
       shownFreshnessPercentages: { active: 0, stale: 0, needs_confirmation: 0 },
       byNamespace: {},
@@ -2045,7 +2067,12 @@ export function formatMemoryListFilterSummary(
   if (since) filters.push(`since=${since}`);
   const until = options.until === undefined ? undefined : normalizeFilterText(options.until);
   if (until) filters.push(`until=${until}`);
-  if (options.freshness !== undefined) filters.push(`freshness=${options.freshness}`);
+  if (options.freshness !== undefined) {
+    const freshness = options.freshness === 'needs_confirmation'
+      ? 'needs-confirmation'
+      : options.freshness;
+    filters.push(`freshness=${freshness}`);
+  }
   if (options.minImportance !== undefined) filters.push(`min-importance=${options.minImportance}`);
   if (options.maxImportance !== undefined) filters.push(`max-importance=${options.maxImportance}`);
   return filters.length > 0 ? filters.join(', ') : undefined;

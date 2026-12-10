@@ -64,7 +64,7 @@ describe('savestate memory list --freshness', () => {
   it('normalizes case and rejects unknown states', () => {
     expect(parseMemoryFreshness(' STALE ')).toBe('stale');
     expect(() => parseMemoryFreshness('expired')).toThrow(
-      'Invalid --freshness value "expired". Expected one of active, stale, or needs_confirmation.',
+      'Invalid --freshness value "expired". Expected one of active, stale, or needs_confirmation (needs-confirmation is also accepted).',
     );
   });
 });
@@ -115,14 +115,14 @@ describe('memory list table freshness display', () => {
       { id: 'active', content: 'active', source: 'test', createdAt: '2026-10-15T11:00:00.000Z', freshnessClass: 'fast', lastVerifiedAt: '2026-10-15T10:00:00.000Z' },
       { id: 'stale', content: 'stale', source: 'test', createdAt: '2026-10-10T00:00:00.000Z', freshnessClass: 'medium', lastVerifiedAt: '2026-10-08T11:00:00.000Z' },
       { id: 'confirm', content: 'confirm', source: 'test', createdAt: '2026-08-01T00:00:00.000Z', freshnessClass: 'medium', lastVerifiedAt: '2026-09-01T00:00:00.000Z' },
-    ], now)).toBe('1 active, 1 stale, 1 confirmation needed');
+    ], now)).toBe('1 active, 1 stale, 1 needs confirmation');
   });
 
   it('labels freshness totals for the visible page', () => {
     const now = new Date('2026-10-15T12:00:00.000Z');
     expect(formatMemoryListPageFreshnessSummary([
       { id: 'active', content: 'active', source: 'test', createdAt: '2026-10-15T11:00:00.000Z', freshnessClass: 'fast', lastVerifiedAt: '2026-10-15T10:00:00.000Z' },
-    ], now)).toBe('Page Freshness: 1 active, 0 stale, 0 confirmation needed');
+    ], now)).toBe('Page Freshness: 1 active, 0 stale, 0 needs confirmation');
   });
 
   it('labels source totals for the visible page', () => {
