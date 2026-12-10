@@ -530,10 +530,10 @@ older memories should win ties:
 savestate memory list --important-first --limit 5
 ```
 
-For scripts, `--sort newest|latest|recent|oldest|important|importance|priority|updated|modified|edited|freshness|needs-confirmation|needs_confirmation` is a single explicit ordering selector.
+For scripts, `--sort newest|latest|recent|oldest|important|importance|priority|updated|modified|edited|freshness|needs-confirmation|needs_confirmation|needs-confirmation-first` is a single explicit ordering selector.
 `latest` and `recent` are aliases for `newest`, `importance` is an alias for `important`, and
 `priority` is also an alias for `important`;
-`modified` and `edited` are aliases for `updated`; `needs-confirmation` and `needs_confirmation` are aliases for `freshness`;
+`modified` and `edited` are aliases for `updated`; `needs-confirmation`, `needs_confirmation`, and `needs confirmation first` are aliases for `freshness`;
 updated ordering surfaces recently edited memories first,
 using creation time and then the stable memory id to break ties. `freshness` puts memories needing
 confirmation first, then stale, then active, breaking ties by importance and recency. It cannot
