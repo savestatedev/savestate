@@ -484,7 +484,7 @@ export function formatMemoryListFreshnessSummary(
   now = new Date(),
 ): string {
   const counts = countByFreshness(memories, now);
-  return `${counts.active} active, ${counts.stale} stale, ${counts.needs_confirmation} confirmation needed`;
+  return `${counts.active} active, ${counts.stale} stale, ${counts.needs_confirmation} needs confirmation`;
 }
 
 /** Format effective importance bounds and average for the human-facing list summary. */
