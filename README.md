@@ -529,8 +529,8 @@ older memories should win ties:
 savestate memory list --important-first --limit 5
 ```
 
-For scripts, `--sort newest|recent|oldest|important|importance|freshness` is a single explicit ordering selector.
-`recent` is an alias for `newest`, and `importance` is an alias for `important`; `freshness` puts memories needing confirmation first, then stale,
+For scripts, `--sort newest|latest|recent|oldest|important|importance|freshness` is a single explicit ordering selector.
+`latest` and `recent` are aliases for `newest`, and `importance` is an alias for `important`; `freshness` puts memories needing confirmation first, then stale,
 then active, breaking ties by importance and recency. It cannot
 be combined with the ordering flags above.
 
