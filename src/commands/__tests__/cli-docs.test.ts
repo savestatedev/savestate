@@ -2776,8 +2776,8 @@ describe('CLI docs', () => {
   });
 
   it('documents updated memory list ordering and its alias', () => {
-    expect(readme).toContain('--sort newest|latest|recent|oldest|important|importance|updated|modified|freshness');
-    expect(readme).toContain('`modified` is an alias for `updated`');
+    expect(readme).toContain('--sort newest|latest|recent|oldest|important|importance|updated|modified|edited|freshness');
+    expect(readme).toContain('`modified` and `edited` are aliases for `updated`');
     expect(readme).toContain('updated ordering surfaces recently edited memories first');
   });
 
