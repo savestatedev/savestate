@@ -1939,6 +1939,11 @@ export function formatMemoryListCreatedAt(createdAt: string): string {
   return Number.isNaN(timestamp.getTime()) ? '—' : timestamp.toISOString().slice(0, 10);
 }
 
+/** Show the last edit date while keeping older archives readable. */
+export function formatMemoryListUpdatedAt(updatedAt: string | undefined, createdAt: string): string {
+  return formatMemoryListCreatedAt(updatedAt ?? createdAt);
+}
+
 /** Show freshness state compactly in the human-facing memory table. */
 export function formatMemoryListFreshness(entry: MemoryEntry, now = new Date()): string {
   const state = getMemoryFreshness(entry, now).state;
@@ -2401,6 +2406,7 @@ export async function listMemories(
     ...(showTags ? ['Tags                    '] : []),
     'Freshness ',
     'Created   ',
+    'Updated   ',
     'Accessed   ',
     'Content (truncated)',
   ];
@@ -2417,6 +2423,7 @@ export async function listMemories(
     const tags = formatMemoryListTags(entry).padEnd(24);
     const freshness = formatMemoryListFreshness(entry).padEnd(10);
     const createdAt = formatMemoryListCreatedAt(entry.createdAt).padEnd(10);
+    const updatedAt = formatMemoryListUpdatedAt(entry.updatedAt, entry.createdAt).padEnd(10);
     const lastAccessed = formatMemoryListLastAccessed(entry.lastAccessedAt).padEnd(10);
     const content = formatMemoryListContent(entry.content);
     console.log([
@@ -2429,6 +2436,7 @@ export async function listMemories(
       ...(showTags ? [tags] : []),
       freshness,
       createdAt,
+      updatedAt,
       lastAccessed,
       content,
     ].join('  '));
