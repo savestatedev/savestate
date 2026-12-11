@@ -536,9 +536,9 @@ older memories should win ties:
 savestate memory list --important-first --limit 5
 ```
 
-For scripts, `--sort newest|latest|recent|oldest|important|importance|priority|updated|modified|edited|freshness|needs-confirmation|needs_confirmation|needs-attention|needs_attention|needs attention|needs confirmation|needs attention first|needs confirmation first|needs-confirmation-first|needs_confirmation_first` is a single explicit ordering selector.
-`latest` and `recent` are aliases for `newest`, `importance` is an alias for `important`, and
-`priority` is also an alias for `important`;
+For scripts, `--sort newest|latest|recent|oldest|important|importance|priority|important-first|important_first|important first|updated|modified|edited|freshness|needs-confirmation|needs_confirmation|needs-attention|needs_attention|needs attention|needs confirmation|needs attention first|needs confirmation first|needs-confirmation-first|needs_confirmation_first` is a single explicit ordering selector.
+`latest` and `recent` are aliases for `newest`; `importance`, `priority`, `important-first`,
+`important_first`, and `important first` are aliases for `important`;
 `modified` and `edited` are aliases for `updated`; `needs-confirmation`, `needs_confirmation`, `needs-attention`, `needs_attention`, `needs attention`, `needs confirmation`, `needs attention first`, `needs confirmation first`, `needs-confirmation-first`, and `needs_confirmation_first` are aliases for `freshness`;
 updated ordering surfaces recently edited memories first,
 using creation time and then the stable memory id to break ties. `freshness` puts memories needing
