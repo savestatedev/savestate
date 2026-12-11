@@ -50,8 +50,15 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--sort "freshness first" --limit 20');
     expect(renderedHelp).toContain('--sort "updated first" --limit 20');
     expect(renderedHelp).toContain('--sort "last updated" --limit 20');
+    expect(renderedHelp).toContain('--sort "last edited" --limit 20');
+    expect(renderedHelp).toContain('--sort "last changed" --limit 20');
+    expect(renderedHelp).toContain('--sort "last modified" --limit 20');
     expect(renderedHelp).toContain('--sort "recently updated" --limit 20');
     expect(renderedHelp).toContain('--sort "most recently updated" --limit 20');
+    expect(renderedHelp).toContain('--sort "recently changed" --limit 20');
+    expect(renderedHelp).toContain('--sort "most recently changed" --limit 20');
+    expect(renderedHelp).toContain('--sort "recently modified" --limit 20');
+    expect(renderedHelp).toContain('--sort "most recently modified" --limit 20');
     expect(renderedHelp).toContain('--sort needs-confirmation --limit 20');
     expect(renderedHelp).toContain('--sort "needs attention first" --limit 20');
     expect(renderedHelp).toContain('--freshness needs-confirmation --json-summary');

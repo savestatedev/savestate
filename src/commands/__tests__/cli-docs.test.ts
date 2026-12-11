@@ -2777,13 +2777,18 @@ describe('CLI docs', () => {
   });
 
   it('documents updated memory list ordering and its alias', () => {
-    expect(readme).toContain('--sort newest|latest|recent|oldest|important|importance|priority|updated|modified|edited|freshness|attention|needs-confirmation|needs_confirmation|needs-attention|needs_attention|needs attention|needs confirmation|needs attention first|needs confirmation first|needs-confirmation-first|needs_confirmation_first');
-    expect(readme).toContain('`modified` and `edited` are aliases for `updated`');
-    expect(readme).toContain('`priority` is also an alias for `important`');
+    expect(readme).toContain('--sort newest|latest|recent|oldest|earliest|important|importance|priority|important-first|important_first|important first|most important first|updated|modified|edited|last updated|last edited|last changed|last modified|recently updated|most recently updated|recently edited|most recently edited|recently changed|most recently changed|recently modified|most recently modified|freshness|attention|needs-confirmation|needs_confirmation|needs-attention|needs_attention|needs attention|needs confirmation|needs attention first|needs confirmation first|needs-confirmation-first|needs_confirmation_first');
+    expect(readme).toContain('`modified`, `edited`, `last updated`, `last edited`, `last changed`, `last modified`, `recently updated`, `most recently updated`, `recently edited`, `most recently edited`, `recently changed`, `most recently changed`, `recently modified`, and `most recently modified` are aliases for `updated`');
+    expect(readme).toContain('`importance`, `priority`, `important-first`,\n`important_first`, `important first`, and `most important first` are aliases for `important`');
     expect(readme).toContain('`attention`, `needs-confirmation`, `needs_confirmation`, `needs-attention`, `needs_attention`, `needs attention`, `needs confirmation`, `needs attention first`, `needs confirmation first`, `needs-confirmation-first`, and `needs_confirmation_first` are aliases for `freshness`');
     expect(readme).toContain('updated ordering surfaces recently edited memories first');
     const listBlock = memoryCli.slice(memoryCli.indexOf("command('list')"), memoryCli.indexOf("command('promote"));
     expect(listBlock).toContain('savestate memory list --sort edited --limit 20');
+    expect(listBlock).toContain('savestate memory list --sort "recently changed" --limit 20');
+    expect(listBlock).toContain('savestate memory list --sort "recently modified" --limit 20');
+    expect(listBlock).toContain('savestate memory list --sort "last edited" --limit 20');
+    expect(listBlock).toContain('savestate memory list --sort "last changed" --limit 20');
+    expect(listBlock).toContain('savestate memory list --sort "last modified" --limit 20');
     expect(docs).toContain('savestate memory list --sort edited --limit 5');
   });
 
