@@ -65,7 +65,7 @@ describe('savestate memory list --freshness', () => {
   it('normalizes case and rejects unknown states', () => {
     expect(parseMemoryFreshness(' STALE ')).toBe('stale');
     expect(() => parseMemoryFreshness('expired')).toThrow(
-      'Invalid --freshness value "expired". Expected one of active, stale, or needs_confirmation (needs-confirmation and needs confirmation are also accepted).',
+      'Invalid --freshness value "expired". Expected one of active, stale, or needs_confirmation (needs-confirmation, needs confirmation, and needs-attention are also accepted).',
     );
   });
 });
