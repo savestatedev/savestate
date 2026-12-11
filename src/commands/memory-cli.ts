@@ -129,7 +129,13 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
 
   const sort = value.trim().toLowerCase().replace(/\s+/g, ' ');
   if (sort === 'recent' || sort === 'latest') return 'newest';
-  if (sort === 'importance' || sort === 'priority' || sort === 'important-first') return 'important';
+  if (
+    sort === 'importance' ||
+    sort === 'priority' ||
+    sort === 'important-first' ||
+    sort === 'important_first' ||
+    sort === 'important first'
+  ) return 'important';
   if (sort === 'modified' || sort === 'edited') return 'updated';
   if (
     sort === 'attention' ||
@@ -149,7 +155,7 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
   }
 
   throw new Error(
-    `Invalid --sort value "${value}". Expected one of newest (latest, recent), oldest, important (importance, priority, important-first), updated (modified, edited), or freshness (attention, needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention, needs confirmation, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first).`,
+    `Invalid --sort value "${value}". Expected one of newest (latest, recent), oldest, important (importance, priority, important-first, important_first, important first), updated (modified, edited), or freshness (attention, needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention, needs confirmation, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first).`,
   );
 }
 
@@ -862,6 +868,9 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort attention --limit 20\n' +
         '  $ savestate memory list --sort importance --limit 20\n' +
         '  $ savestate memory list --sort important-first --limit 20\n' +
+        '  $ savestate memory list --sort "important first" --limit 20\n' +
+        '  $ savestate memory list --sort important-first --limit 20\n' +
+        '  $ savestate memory list --sort "important first" --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --sort needs-confirmation --limit 20\n' +
         '  $ savestate memory list --sort "needs confirmation" --limit 20\n' +
@@ -887,7 +896,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
     .option('--oldest-first', 'Show oldest memories first (default: newest first)')
     .option('--reverse', 'Alias for --oldest-first')
-    .option('--sort <order>', 'Sort by newest (latest, recent), oldest, important (importance, priority, important-first), updated (modified, edited), or freshness (attention, needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention, needs confirmation, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first; use instead of ordering flags)')
+    .option('--sort <order>', 'Sort by newest (latest, recent), oldest, important (importance, priority, important-first, important_first, important first), updated (modified, edited), or freshness (attention, needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention, needs confirmation, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first; use instead of ordering flags)')
     .option('-l, --limit <n>', 'Entries per page (positive integer up to 1000; default: 20)')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
     .option('--page <n>', '1-based page number (use instead of --offset)')
