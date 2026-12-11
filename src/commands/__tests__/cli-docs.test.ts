@@ -2787,6 +2787,13 @@ describe('CLI docs', () => {
     expect(docs).toContain('savestate memory list --sort edited --limit 5');
   });
 
+  it('documents the phrase-style freshness filter alias', () => {
+    expect(readme).toContain('`needs-confirmation` and\n`needs confirmation` for the last state');
+    const listBlock = memoryCli.slice(memoryCli.indexOf("command('list')"), memoryCli.indexOf("command('promote"));
+    expect(listBlock).toContain('needs_confirmation/needs-confirmation/needs confirmation');
+    expect(docs).toContain('phrase-style <code>"needs confirmation"</code> spelling');
+  });
+
   it('documents memory --snapshot as a single snapshot id', () => {
     const memorySection = docs.slice(docs.indexOf('id="memory"'), docs.indexOf('id="slo"'));
     expect(memorySection).toContain('--snapshot');

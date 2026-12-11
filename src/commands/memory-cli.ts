@@ -110,15 +110,16 @@ export function resolveMemoryListFormat(
 export function parseMemoryFreshness(value: string | undefined): MemoryFreshnessState | undefined {
   if (value === undefined) return undefined;
 
-  // Accept the CLI-friendly hyphenated spelling while keeping the JSON/API
-  // state name stable for consumers.
-  const freshness = value.trim().toLowerCase().replace(/-/g, '_');
+  // Accept CLI-friendly hyphenated and phrase-style spellings while keeping
+  // the JSON/API state name stable for consumers.
+  const freshness = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (freshness === 'needs_attention') return 'needs_confirmation';
   if ((MEMORY_FRESHNESS_STATES as readonly string[]).includes(freshness)) {
     return freshness as MemoryFreshnessState;
   }
 
   throw new Error(
-    `Invalid --freshness value "${value}". Expected one of active, stale, or needs_confirmation (needs-confirmation is also accepted).`,
+    `Invalid --freshness value "${value}". Expected one of active, stale, or needs_confirmation (needs-confirmation, needs confirmation, and needs-attention are also accepted).`,
   );
 }
 
@@ -126,7 +127,7 @@ export function parseMemoryFreshness(value: string | undefined): MemoryFreshness
 export function parseMemoryListSort(value: string | undefined): MemoryListSort | undefined {
   if (value === undefined) return undefined;
 
-  const sort = value.trim().toLowerCase();
+  const sort = value.trim().toLowerCase().replace(/\s+/g, ' ');
   if (sort === 'recent' || sort === 'latest') return 'newest';
   if (sort === 'importance' || sort === 'priority') return 'important';
   if (sort === 'modified' || sort === 'edited') return 'updated';
@@ -825,6 +826,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort edited --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --sort needs-confirmation --limit 20\n' +
+        '  $ savestate memory list --sort "needs confirmation" --limit 20\n' +
         '  $ savestate memory list --sort "needs attention first" --limit 20\n' +
         '  $ savestate memory list --min-importance 0.8 --max-importance 1 --json\n' +
         '  $ savestate memory list --summary\n' +
@@ -858,6 +860,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort importance --limit 20\n' +
         '  $ savestate memory list --sort freshness --limit 20\n' +
         '  $ savestate memory list --sort needs-confirmation --limit 20\n' +
+        '  $ savestate memory list --sort "needs confirmation" --limit 20\n' +
         '  $ savestate memory list --sort "needs attention first" --limit 20\n' +
         '  $ savestate memory list --freshness needs-confirmation --json-summary\n' +
         '  $ savestate memory list --page 2 --page-size 20\n' +
@@ -874,7 +877,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--tags <tags>', 'Filter by tags (comma-separated; all must match)')
     .option('--tag <tag>', 'Alias for --tags (also accepts comma-separated tags)')
     .option('--since <date>', 'Show memories created on or after an ISO-8601 date or timestamp (date-only values start at 00:00 UTC)')
-    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation)')
+    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation/needs confirmation/needs-attention)')
     .option('--min-importance <n>', 'Show memories with importance at least this score (0-1)')
     .option('--max-importance <n>', 'Show memories with importance at most this score (0-1)')
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
@@ -1170,7 +1173,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--offset <n>', 'Skip the first N retrieval results (non-negative integer up to 1000)')
     .option('--tags <tags>', 'Filter by tags (comma-separated non-empty tags)')
     .option('--tag <tag>', 'Alias for --tags (also accepts comma-separated tags)')
-    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation)')
+    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation/needs-attention)')
     .option('--min-importance <n>', 'Show memories with importance at least this score (0-1)')
     .option('--max-importance <n>', 'Show memories with importance at most this score (0-1)')
     .option('--min-criticality <n>', 'Show explain matches with criticality at least this score (0-1)')
