@@ -178,10 +178,11 @@ describe('savestate memory list help', () => {
   it('normalizes hyphenated and phrase confirmation states for CLI users', () => {
     expect(parseMemoryFreshness(' needs-confirmation ')).toBe('needs_confirmation');
     expect(parseMemoryFreshness(' needs confirmation ')).toBe('needs_confirmation');
+    expect(parseMemoryFreshness(' needs-attention ')).toBe('needs_confirmation');
   });
 
   it('explains the accepted hyphenated spelling for invalid values', () => {
-    expect(() => parseMemoryFreshness('unknown')).toThrow('needs-confirmation and needs confirmation are also accepted');
+    expect(() => parseMemoryFreshness('unknown')).toThrow('needs-confirmation, needs confirmation, and needs-attention are also accepted');
   });
 
   it('parses explicit output formats and preserves legacy flags', () => {

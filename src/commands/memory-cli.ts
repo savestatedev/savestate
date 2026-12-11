@@ -113,12 +113,13 @@ export function parseMemoryFreshness(value: string | undefined): MemoryFreshness
   // Accept CLI-friendly hyphenated and phrase-style spellings while keeping
   // the JSON/API state name stable for consumers.
   const freshness = value.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (freshness === 'needs_attention') return 'needs_confirmation';
   if ((MEMORY_FRESHNESS_STATES as readonly string[]).includes(freshness)) {
     return freshness as MemoryFreshnessState;
   }
 
   throw new Error(
-    `Invalid --freshness value "${value}". Expected one of active, stale, or needs_confirmation (needs-confirmation and needs confirmation are also accepted).`,
+    `Invalid --freshness value "${value}". Expected one of active, stale, or needs_confirmation (needs-confirmation, needs confirmation, and needs-attention are also accepted).`,
   );
 }
 
@@ -876,7 +877,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--tags <tags>', 'Filter by tags (comma-separated; all must match)')
     .option('--tag <tag>', 'Alias for --tags (also accepts comma-separated tags)')
     .option('--since <date>', 'Show memories created on or after an ISO-8601 date or timestamp (date-only values start at 00:00 UTC)')
-    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation/needs confirmation)')
+    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation/needs confirmation/needs-attention)')
     .option('--min-importance <n>', 'Show memories with importance at least this score (0-1)')
     .option('--max-importance <n>', 'Show memories with importance at most this score (0-1)')
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
@@ -1172,7 +1173,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--offset <n>', 'Skip the first N retrieval results (non-negative integer up to 1000)')
     .option('--tags <tags>', 'Filter by tags (comma-separated non-empty tags)')
     .option('--tag <tag>', 'Alias for --tags (also accepts comma-separated tags)')
-    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation)')
+    .option('-f, --freshness <state>', 'Filter by freshness (active, stale, needs_confirmation/needs-confirmation/needs-attention)')
     .option('--min-importance <n>', 'Show memories with importance at least this score (0-1)')
     .option('--max-importance <n>', 'Show memories with importance at most this score (0-1)')
     .option('--min-criticality <n>', 'Show explain matches with criticality at least this score (0-1)')
