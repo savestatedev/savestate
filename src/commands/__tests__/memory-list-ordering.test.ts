@@ -18,13 +18,31 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' important ')).toBe('important');
     expect(parseMemoryListSort(' recent ')).toBe('newest');
     expect(parseMemoryListSort(' latest ')).toBe('newest');
+    expect(parseMemoryListSort(' most recent ')).toBe('newest');
+    expect(parseMemoryListSort(' newest-first ')).toBe('newest');
+    expect(parseMemoryListSort(' newest first ')).toBe('newest');
+    expect(parseMemoryListSort(' latest first ')).toBe('newest');
+    expect(parseMemoryListSort(' recent first ')).toBe('newest');
+    expect(parseMemoryListSort(' oldest-first ')).toBe('oldest');
+    expect(parseMemoryListSort(' oldest first ')).toBe('oldest');
+    expect(parseMemoryListSort(' least recent ')).toBe('oldest');
+    expect(parseMemoryListSort(' earliest ')).toBe('oldest');
+    expect(parseMemoryListSort(' earliest-first ')).toBe('oldest');
+    expect(parseMemoryListSort(' earliest first ')).toBe('oldest');
     expect(parseMemoryListSort(' importance ')).toBe('important');
     expect(parseMemoryListSort(' priority ')).toBe('important');
     expect(parseMemoryListSort(' important-first ')).toBe('important');
     expect(parseMemoryListSort(' important_first ')).toBe('important');
     expect(parseMemoryListSort(' important first ')).toBe('important');
+    expect(parseMemoryListSort(' most important ')).toBe('important');
+    expect(parseMemoryListSort(' most important first ')).toBe('important');
     expect(parseMemoryListSort(' modified ')).toBe('updated');
     expect(parseMemoryListSort(' edited ')).toBe('updated');
+    expect(parseMemoryListSort(' last updated ')).toBe('updated');
+    expect(parseMemoryListSort(' updated-first ')).toBe('updated');
+    expect(parseMemoryListSort(' updated first ')).toBe('updated');
+    expect(parseMemoryListSort(' edited first ')).toBe('updated');
+    expect(parseMemoryListSort(' most recently updated ')).toBe('updated');
     expect(parseMemoryListSort(' needs-confirmation ')).toBe('freshness');
     expect(parseMemoryListSort(' attention ')).toBe('freshness');
     expect(parseMemoryListSort(' needs_confirmation ')).toBe('freshness');
@@ -38,6 +56,8 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' needs confirmation first ')).toBe('freshness');
     expect(parseMemoryListSort(' needs-confirmation-first ')).toBe('freshness');
     expect(parseMemoryListSort(' needs_confirmation_first ')).toBe('freshness');
+    expect(parseMemoryListSort(' freshness-first ')).toBe('freshness');
+    expect(parseMemoryListSort(' freshness first ')).toBe('freshness');
     expect(resolveMemoryListOrdering('oldest', undefined, undefined, undefined)).toEqual({
       oldestFirst: true,
       importantFirst: false,
