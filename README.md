@@ -536,10 +536,10 @@ older memories should win ties:
 savestate memory list --important-first --limit 5
 ```
 
-For scripts, `--sort newest|latest|recent|oldest|earliest|important|importance|priority|important-first|important_first|important first|most important first|updated|modified|edited|last updated|freshness|attention|needs-confirmation|needs_confirmation|needs-attention|needs_attention|needs attention|needs confirmation|needs attention first|needs confirmation first|needs-confirmation-first|needs_confirmation_first` is a single explicit ordering selector.
+For scripts, `--sort newest|latest|recent|oldest|earliest|important|importance|priority|important-first|important_first|important first|most important first|updated|modified|edited|recently updated|last updated|freshness|attention|needs-confirmation|needs_confirmation|needs-attention|needs_attention|needs attention|needs confirmation|needs attention first|needs confirmation first|needs-confirmation-first|needs_confirmation_first` is a single explicit ordering selector.
 `latest` and `recent` are aliases for `newest`; `earliest` is an alias for `oldest`; `importance`, `priority`, `important-first`,
 `important_first`, `important first`, and `most important first` are aliases for `important`;
-`modified`, `edited`, and `last updated` are aliases for `updated`; `attention`, `needs-confirmation`, `needs_confirmation`, `needs-attention`, `needs_attention`, `needs attention`, `needs confirmation`, `needs attention first`, `needs confirmation first`, `needs-confirmation-first`, and `needs_confirmation_first` are aliases for `freshness`;
+`modified`, `edited`, `recently updated`, and `last updated` are aliases for `updated`; `attention`, `needs-confirmation`, `needs_confirmation`, `needs-attention`, `needs_attention`, `needs attention`, `needs confirmation`, `needs attention first`, `needs confirmation first`, `needs-confirmation-first`, and `needs_confirmation_first` are aliases for `freshness`;
 updated ordering surfaces recently edited memories first,
 using creation time and then the stable memory id to break ties. `freshness` puts memories needing
 confirmation first, then stale, then active, breaking ties by importance and recency. It cannot
