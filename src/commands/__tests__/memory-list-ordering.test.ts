@@ -23,6 +23,7 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' modified ')).toBe('updated');
     expect(parseMemoryListSort(' edited ')).toBe('updated');
     expect(parseMemoryListSort(' needs-confirmation ')).toBe('freshness');
+    expect(parseMemoryListSort(' attention ')).toBe('freshness');
     expect(parseMemoryListSort(' needs_confirmation ')).toBe('freshness');
     expect(parseMemoryListSort(' needs-attention ')).toBe('freshness');
     expect(parseMemoryListSort(' needs_attention ')).toBe('freshness');
