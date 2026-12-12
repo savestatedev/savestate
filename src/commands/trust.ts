@@ -16,6 +16,7 @@ import type { PromotionScope, TransitionEvent, TrustMetrics, TrustState } from '
 
 interface TrustOptions {
   json?: boolean;
+  failOnBreach?: boolean;
   limit?: string;
   pageSize?: string;
   offset?: string;
@@ -477,12 +478,18 @@ export interface TrustJson {
   writeGateP95Ms: number;
   actionGateP95Ms: number;
   criticalBreaches: number;
+  safetyStatus: 'safe' | 'action_required';
   pagination: {
     offset: number;
     limit: number | null;
     state: { total: number; shown: number; hasMore: boolean; nextOffset: number | null };
     scope: { total: number; shown: number; hasMore: boolean; nextOffset: number | null };
   };
+}
+
+/** Return a monitoring-friendly exit code when critical invariants are breached. */
+export function trustStatusExitCode(criticalBreaches: number, failOnBreach = false): number {
+  return failOnBreach && criticalBreaches > 0 ? 2 : 0;
 }
 
 function formatTrustMetricPage<T extends string>(
@@ -523,6 +530,7 @@ export function formatTrustJson(
     writeGateP95Ms: metrics.writeGateP95Ms,
     actionGateP95Ms: metrics.actionGateP95Ms,
     criticalBreaches: metrics.criticalBreaches,
+    safetyStatus: metrics.criticalBreaches === 0 ? 'safe' : 'action_required',
     pagination: {
       offset,
       limit: limit ?? null,
@@ -541,6 +549,15 @@ export function formatTrustJson(
     },
   };
   return JSON.stringify(record, null, 2);
+}
+
+/** Format the invariant count for operators using the human-readable status view. */
+export function formatTrustCriticalBreaches(criticalBreaches: number): string {
+  const value = String(criticalBreaches);
+  const isSafe = criticalBreaches === 0;
+  const coloredValue = isSafe ? chalk.green(value) : chalk.red(value);
+  const state = isSafe ? chalk.green('SAFE') : chalk.red('ACTION REQUIRED');
+  return `  ${chalk.dim('Critical breaches'.padEnd(18))} ${coloredValue} ${state}`;
 }
 
 export interface TrustDenyListEntryJson {
@@ -723,6 +740,7 @@ export async function trustStatusCommand(options: TrustOptions): Promise<void> {
   if (options.json) {
     console.log(formatTrustJson(metrics, options));
     store.close();
+    if (options.failOnBreach) process.exitCode = trustStatusExitCode(metrics.criticalBreaches, true);
     return;
   }
 
@@ -744,9 +762,11 @@ export async function trustStatusCommand(options: TrustOptions): Promise<void> {
   printRow('  Rejections', String(metrics.rejectionsLastHour));
   console.log();
   printRow('Denylist size', String(metrics.denylistSize));
+  console.log(formatTrustCriticalBreaches(metrics.criticalBreaches));
   console.log();
 
   store.close();
+  if (options.failOnBreach) process.exitCode = trustStatusExitCode(metrics.criticalBreaches, true);
 }
 
 export async function trustAuditCommand(options: TrustOptions): Promise<void> {
