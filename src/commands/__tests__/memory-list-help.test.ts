@@ -27,6 +27,7 @@ describe('savestate memory list help', () => {
     expect(help).toContain('--format <format>');
     expect(help).toContain('pretty, text, or human (aliases for table)');
     expect(help).toContain('--metadata-only');
+    expect(renderedHelp).toContain('changed-first, changed_first, and "changed first" aliases');
     expect(help).toContain('--tag <tag>');
     expect(help).toContain('-f, --freshness <state>');
     expect(help).toContain('whitespace and line breaks are normalized');
@@ -64,6 +65,10 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--sort "last changed" --limit 20');
     expect(renderedHelp).toContain('--sort "last modified" --limit 20');
     expect(renderedHelp).toContain('--sort "recently updated" --limit 20');
+    expect(renderedHelp).toContain('--sort "newly updated" --limit 20');
+    expect(renderedHelp).toContain('--sort "newly modified" --limit 20');
+    expect(renderedHelp).toContain('--sort "modified first" --limit 20');
+    expect(renderedHelp).toContain('--sort "changed first" --limit 20');
     expect(renderedHelp).toContain('--sort "most recently updated" --limit 20');
     expect(renderedHelp).toContain('--sort "recently changed" --limit 20');
     expect(renderedHelp).toContain('--sort "most recently changed" --limit 20');
