@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import {
+  filterWorktrailTags,
+  formatWorktrailMarkdown,
+  harvestWorktrailTags,
+  limitWorktrailTags,
+  parseWorktrailLimit,
+  parseWorktrailLine,
+  sortWorktrailTags,
+} from '../worktrail.js';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Command } from 'commander';
+import { registerWorktrailCommands } from '../commands/worktrail.js';
+import { parseWorktrailLine as parsePublicWorktrailLine } from '../index.js';
+
+describe('worktrail tags', () => {
+  it('parses supported comment styles and ignores ordinary prose', () => {
+    expect(parseWorktrailLine('// @next add cache invalidation')).toEqual({
+      kind: 'next',
+      text: 'add cache invalidation',
+    });
+    expect(parseWorktrailLine('# @VERIFY run the focused test')).toEqual({
+      kind: 'verify',
+      text: 'run the focused test',
+    });
+    expect(parseWorktrailLine('This mentions @next but is not a comment')).toBeNull();
+    expect(parsePublicWorktrailLine('// @depends public API export')).toEqual({
+      kind: 'depends',
+      text: 'public API export',
+    });
+  });
+
+  it('harvests tags and prioritizes actionable handoff items', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'savestate-worktrail-'));
+    await mkdir(join(root, 'src'));
+    await mkdir(join(root, 'node_modules'));
+    await writeFile(join(root, 'src', 'second.ts'), '// @why preserve ordering\n// @next update the docs\n');
+    await writeFile(join(root, 'src', 'first.ts'), '# @verify run unit tests\n# @depends src/second.ts\n');
+    await writeFile(join(root, 'node_modules', 'ignored.ts'), '// @next ignore dependencies\n');
+
+    const tags = await harvestWorktrailTags(root);
+    expect(tags.map((tag) => `${tag.kind}:${tag.file}:${tag.line}`)).toEqual([
+      'next:src/second.ts:2',
+      'verify:src/first.ts:1',
+      'why:src/second.ts:1',
+      'depends:src/first.ts:2',
+    ]);
+    expect(formatWorktrailMarkdown(tags)).toContain('- [ ] update the docs — `src/second.ts:2`');
+    expect(filterWorktrailTags(tags, 'NEXT')).toHaveLength(1);
+  });
+
+  it('ranks tags from changed files before the normal kind order', () => {
+    const tags = [
+      { kind: 'next' as const, text: 'old follow-up', file: 'src/old.ts', line: 1 },
+      { kind: 'why' as const, text: 'changed context', file: 'src/changed.ts', line: 1 },
+    ];
+
+    expect(sortWorktrailTags(tags, new Set(['src/changed.ts'])).map((tag) => tag.file)).toEqual([
+      'src/changed.ts',
+      'src/old.ts',
+    ]);
+  });
+
+  it('rejects an unknown tag kind', () => {
+    expect(() => filterWorktrailTags([], 'later')).toThrow(/Expected one of next, verify, why, depends/);
+  });
+
+  it('limits after relevance sorting and validates the limit', () => {
+    const tags = [
+      { kind: 'next' as const, text: 'changed follow-up', file: 'src/changed.ts', line: 1 },
+      { kind: 'verify' as const, text: 'old check', file: 'src/old.ts', line: 1 },
+      { kind: 'why' as const, text: 'changed context', file: 'src/changed.ts', line: 2 },
+    ];
+
+    expect(limitWorktrailTags(sortWorktrailTags(tags, new Set(['src/changed.ts'])), parseWorktrailLimit('2')))
+      .toEqual([tags[0], tags[2]]);
+    expect(() => parseWorktrailLimit('0')).toThrow(/positive integer up to 1000/);
+    expect(() => parseWorktrailLimit('1.5')).toThrow(/positive integer up to 1000/);
+  });
+
+  it('exposes the handoff command and its output modes', () => {
+    const program = new Command();
+    registerWorktrailCommands(program);
+    const command = program.commands.find((candidate) => candidate.name() === 'worktrail');
+
+    expect(command?.helpInformation()).toContain('Harvest @why, @next, @depends, and @verify');
+    expect(command?.helpInformation()).toContain('--json');
+    expect(command?.helpInformation()).toContain('--changed-since <ref>');
+    expect(command?.helpInformation()).toContain('--limit <n>');
+    expect(command?.helpInformation()).toContain('--output <path>');
+  });
+});

@@ -17,6 +17,7 @@
  *   savestate antibodies              Manage failure antibodies
  *   savestate identity                Manage agent identity
  *   savestate integrity               Memory Integrity Grid
+ *   savestate worktrail               Harvest tagged handoff context
  */
 
 import { Command } from 'commander';
@@ -553,12 +554,17 @@ registerSLOCommands(program);
 
 import { registerMCPCommands } from './commands/mcp.js';
 import { registerContextCommands } from './commands/context.js';
+import { registerWorktrailCommands } from './commands/worktrail.js';
 
 registerMCPCommands(program);
 
 // ─── savestate context ─────────────────────────────────────
 
 registerContextCommands(program);
+
+// ─── savestate worktrail ────────────────────────────────────
+
+registerWorktrailCommands(program);
 
 // ─── savestate identity ────────────────────────────────────
 
