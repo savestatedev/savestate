@@ -2783,6 +2783,8 @@ describe('CLI docs', () => {
     expect(readme).toContain('`importance`, `priority`, `important-first`,\n`important_first`, `important first`, and `most important first` are aliases for `important`');
     expect(readme).toContain('`attention`, `needs-confirmation`, `needs_confirmation`, `needs-attention`, `needs_attention`, `needs attention`, `needs confirmation`, `needs attention first`, `needs confirmation first`, `needs-confirmation-first`, and `needs_confirmation_first` are aliases for `freshness`');
     expect(readme).toContain('updated ordering surfaces recently edited memories first');
+    expect(docs).toContain('<code>oldest</code>/<code>earliest</code>/<code>earliest-first</code>/<code>earliest_first</code>/<code>earliest first</code>');
+    expect(docs).toContain('<code>important</code>/<code>importance</code>/<code>priority</code>/<code>most important</code>/<code>most important first</code>');
     const listBlock = memoryCli.slice(memoryCli.indexOf("command('list')"), memoryCli.indexOf("command('promote"));
     expect(listBlock).toContain('savestate memory list --sort edited --limit 20');
     expect(listBlock).toContain('savestate memory list --sort "recently changed" --limit 20');
