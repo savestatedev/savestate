@@ -583,6 +583,12 @@ savestate search <query>              Search across snapshot contents
   --json                             Output results as JSON
   --json-summary, --summary          Output results with pagination and filter metadata
 
+savestate worktrail [path]            Harvest tagged handoff context
+  --kind <kind>                       Only show next, verify, why, or depends tags
+  --changed-since <ref>               Rank tags in files changed since a git ref first
+  --json                              Output tags as JSON
+  -o, --output <path>                 Write the resume sheet to a file
+
 Use `--page-size` when you want a readable page-size flag without changing the
 search result contract, for example:
 

@@ -4,6 +4,7 @@ import {
   formatWorktrailMarkdown,
   harvestWorktrailTags,
   parseWorktrailLine,
+  sortWorktrailTags,
 } from '../worktrail.js';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -48,6 +49,18 @@ describe('worktrail tags', () => {
     expect(filterWorktrailTags(tags, 'NEXT')).toHaveLength(1);
   });
 
+  it('ranks tags from changed files before the normal kind order', () => {
+    const tags = [
+      { kind: 'next' as const, text: 'old follow-up', file: 'src/old.ts', line: 1 },
+      { kind: 'why' as const, text: 'changed context', file: 'src/changed.ts', line: 1 },
+    ];
+
+    expect(sortWorktrailTags(tags, new Set(['src/changed.ts'])).map((tag) => tag.file)).toEqual([
+      'src/changed.ts',
+      'src/old.ts',
+    ]);
+  });
+
   it('rejects an unknown tag kind', () => {
     expect(() => filterWorktrailTags([], 'later')).toThrow(/Expected one of next, verify, why, depends/);
   });
@@ -59,6 +72,7 @@ describe('worktrail tags', () => {
 
     expect(command?.helpInformation()).toContain('Harvest @why, @next, @depends, and @verify');
     expect(command?.helpInformation()).toContain('--json');
+    expect(command?.helpInformation()).toContain('--changed-since <ref>');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
 });

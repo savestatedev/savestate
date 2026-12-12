@@ -44,6 +44,7 @@ export { encrypt, decrypt, verify } from './encryption.js';
 export {
   filterWorktrailTags,
   formatWorktrailMarkdown,
+  getChangedWorktrailFiles,
   harvestWorktrailTags,
   parseWorktrailLine,
   sortWorktrailTags,

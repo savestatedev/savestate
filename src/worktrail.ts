@@ -1,5 +1,9 @@
 import { promises as fs } from 'node:fs';
+import { execFile } from 'node:child_process';
 import { basename, relative, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export const WORKTRAIL_KINDS = ['next', 'verify', 'why', 'depends'] as const;
 export type WorktrailKind = (typeof WORKTRAIL_KINDS)[number];
@@ -30,12 +34,35 @@ export function parseWorktrailLine(line: string): { kind: WorktrailKind; text: s
   return text.length > 0 ? { kind, text } : null;
 }
 
-/** Keep handoff output stable: actionable tags first, then context tags by location. */
-export function sortWorktrailTags(tags: readonly WorktrailTag[]): WorktrailTag[] {
+/** Keep handoff output stable: changed files first, then actionable tags by location. */
+export function sortWorktrailTags(
+  tags: readonly WorktrailTag[],
+  changedFiles?: ReadonlySet<string>,
+): WorktrailTag[] {
   return [...tags].sort((left, right) =>
-    KIND_PRIORITY[left.kind] - KIND_PRIORITY[right.kind]
+    Number(Boolean(changedFiles?.has(right.file))) - Number(Boolean(changedFiles?.has(left.file)))
+    || KIND_PRIORITY[left.kind] - KIND_PRIORITY[right.kind]
     || left.file.localeCompare(right.file)
     || left.line - right.line,
+  );
+}
+
+/** Return repository-relative files changed from a git ref through HEAD. */
+export async function getChangedWorktrailFiles(
+  rootPath: string,
+  gitRef: string,
+): Promise<Set<string>> {
+  const root = resolve(rootPath);
+  const { stdout } = await execFileAsync(
+    'git',
+    ['-C', root, 'diff', '--name-only', '--diff-filter=ACMRTUXB', `${gitRef}...HEAD`],
+    { encoding: 'utf8' },
+  );
+  return new Set(
+    stdout
+      .split(/\r?\n/)
+      .map((file) => file.trim().split(sep).join('/'))
+      .filter(Boolean),
   );
 }
 
@@ -100,6 +127,7 @@ export interface WorktrailOutputOptions {
   json?: boolean;
   kind?: string;
   output?: string;
+  changedSince?: string;
 }
 
 export function filterWorktrailTags(tags: readonly WorktrailTag[], kind?: string): WorktrailTag[] {
@@ -116,7 +144,13 @@ export async function worktrailCommand(
   options: WorktrailOutputOptions,
 ): Promise<void> {
   const root = resolve(pathArg ?? process.cwd());
-  const tags = filterWorktrailTags(await harvestWorktrailTags(root), options.kind);
+  const changedFiles = options.changedSince === undefined
+    ? undefined
+    : await getChangedWorktrailFiles(root, options.changedSince);
+  const tags = sortWorktrailTags(
+    filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
+    changedFiles,
+  );
   const output = options.json
     ? JSON.stringify(tags, null, 2)
     : formatWorktrailMarkdown(tags);
