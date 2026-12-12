@@ -60,6 +60,7 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' highest-priority-first ')).toBe('important');
     expect(parseMemoryListSort(' modified ')).toBe('updated');
     expect(parseMemoryListSort(' edited ')).toBe('updated');
+    expect(parseMemoryListSort(' changed ')).toBe('updated');
     expect(parseMemoryListSort(' recently updated ')).toBe('updated');
     expect(parseMemoryListSort(' recently-updated ')).toBe('updated');
     expect(parseMemoryListSort(' recently_updated ')).toBe('updated');
@@ -99,6 +100,9 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' recently changed ')).toBe('updated');
     expect(parseMemoryListSort(' recently-changed ')).toBe('updated');
     expect(parseMemoryListSort(' recently_changed ')).toBe('updated');
+    expect(parseMemoryListSort(' recently changed first ')).toBe('updated');
+    expect(parseMemoryListSort(' recently-changed-first ')).toBe('updated');
+    expect(parseMemoryListSort(' recently_changed_first ')).toBe('updated');
     expect(parseMemoryListSort(' most recently changed ')).toBe('updated');
     expect(parseMemoryListSort(' most-recently-changed ')).toBe('updated');
     expect(parseMemoryListSort(' most_recently_changed ')).toBe('updated');
