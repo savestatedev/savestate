@@ -25,6 +25,10 @@ describe('worktrail tags', () => {
       kind: 'verify',
       text: 'run the focused test',
     });
+    expect(parseWorktrailLine('-- @depends apply the migration first')).toEqual({
+      kind: 'depends',
+      text: 'apply the migration first',
+    });
     expect(parseWorktrailLine('This mentions @next but is not a comment')).toBeNull();
     expect(parsePublicWorktrailLine('// @depends public API export')).toEqual({
       kind: 'depends',
