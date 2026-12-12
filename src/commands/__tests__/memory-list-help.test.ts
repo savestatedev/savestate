@@ -47,7 +47,9 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--sort "most important" --limit 20');
     expect(renderedHelp).toContain('--sort "most important first" --limit 20');
     expect(renderedHelp).toContain('--sort "high priority" --limit 20');
+    expect(renderedHelp).toContain('--sort "high priority first" --limit 20');
     expect(renderedHelp).toContain('--sort "top priority" --limit 20');
+    expect(renderedHelp).toContain('--sort "top priority first" --limit 20');
     expect(help).toContain('important_first');
     expect(renderedHelp).toContain('--sort important-first --limit 20');
     expect(renderedHelp).toContain('--sort "important first" --limit 20');
