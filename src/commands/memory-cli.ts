@@ -957,6 +957,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort "recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "most recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "recently changed" --limit 20\n' +
+        '  $ savestate memory list --sort "recently changed first" --limit 20\n' +
         '  $ savestate memory list --sort "most recently changed" --limit 20\n' +
         '  $ savestate memory list --sort "recently modified" --limit 20\n' +
         '  $ savestate memory list --sort "most recently modified" --limit 20\n' +
@@ -1014,6 +1015,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort "recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "most recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "recently changed" --limit 20\n' +
+        '  $ savestate memory list --sort "recently changed first" --limit 20\n' +
         '  $ savestate memory list --sort "most recently changed" --limit 20\n' +
         '  $ savestate memory list --sort "recently modified" --limit 20\n' +
         '  $ savestate memory list --sort "most recently modified" --limit 20\n' +
