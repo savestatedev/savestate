@@ -1310,6 +1310,19 @@ describe('CLI docs', () => {
     expect(trust).toContain('export function parseTrustStatusOffset');
   });
 
+  it('documents trust status --fail-on-breach for monitoring', () => {
+    const trustSection = docs.slice(docs.indexOf('id="trust"'), docs.indexOf('id="team"'));
+    const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
+    const statusBlock = trustBlock.slice(
+      trustBlock.indexOf("command('status')"),
+      trustBlock.indexOf("command('audit')"),
+    );
+    expect(trustSection).toContain('--fail-on-breach');
+    expect(trustSection).toContain('savestate trust status --json --fail-on-breach');
+    expect(statusBlock).toContain(".option('--fail-on-breach'");
+    expect(trust).toContain('trustStatusExitCode');
+  });
+
   it('describes trust pagination inputs as decimal integers in CLI help', () => {
     const trustBlock = cli.slice(cli.indexOf("command('trust')"), cli.indexOf("command('prune')"));
     expect(trustBlock).toContain('positive decimal integer up to 1000');

@@ -236,6 +236,7 @@ trustCmd
   .option('--page-size <n>', 'Readable alias for --limit (positive decimal integer up to 1000)')
   .option('--offset <n>', 'Skip the first N state or scope metric rows (non-negative decimal integer up to 1000)')
   .option('--json', 'Output as JSON')
+  .option('--fail-on-breach', 'Exit with status 2 when critical invariants have breached')
   .action(trustStatusCommand);
 
 trustCmd

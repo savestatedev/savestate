@@ -138,7 +138,7 @@
     <p>Two read-only commands surface the kernel's state and audit trail.</p>
 
     <h3 id="cli-status"><code>savestate trust status</code></h3>
-    <p>Snapshot of the trust store: entries by state, entries by scope, last-hour activity, denylist size.</p>
+    <p>Snapshot of the trust store: entries by state, entries by scope, last-hour activity, denylist size, and critical invariant breaches.</p>
     <pre><code>$ savestate trust status
 
 🛡  Trust Kernel
@@ -159,7 +159,8 @@
   Promotions       3
   Rejections       1
 
-  Denylist size    7
+  Denylist size     7
+  Critical breaches 0 SAFE
 </code></pre>
     <p>Pass <code>--json</code> for machine output (suitable for cron + alerting). Status, audit, and denylist JSON responses include pagination metadata; when <code>hasMore</code> is true, pass <code>nextOffset</code> back with <code>--offset</code> to read the next page:</p>
     <pre><code>$ savestate trust status --json
@@ -169,8 +170,12 @@
   "promotionsLastHour": 3,
   "rejectionsLastHour": 1,
   "denylistSize": 7,
+  "criticalBreaches": 0,
+  "safetyStatus": "safe",
   ...
 }</code></pre>
+    <p>For cron or alerting, add <code>--fail-on-breach</code> to keep the output while exiting with status <code>2</code> when any critical invariant has breached. A safe status exits <code>0</code>.</p>
+    <pre><code>$ savestate trust status --json --fail-on-breach</code></pre>
 
     <h3 id="cli-audit"><code>savestate trust audit</code></h3>
     <p>The audit trail. Every state transition that has ever happened, most recent first.</p>

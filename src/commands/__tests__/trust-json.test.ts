@@ -36,6 +36,7 @@ describe('savestate trust --json', () => {
     expect(parsed.writeGateP95Ms).toBe(4);
     expect(parsed.actionGateP95Ms).toBe(8);
     expect(parsed.criticalBreaches).toBe(0);
+    expect(parsed.safetyStatus).toBe('safe');
   });
 
   it('fills missing state and scope counts with zeros', () => {
@@ -65,6 +66,14 @@ describe('savestate trust --json', () => {
       episodic: 0,
     });
     expect(parsed.denylistSize).toBe(0);
+    expect(parsed.safetyStatus).toBe('safe');
+  });
+
+  it('marks JSON status as requiring action when a critical invariant breaches', () => {
+    const parsed = JSON.parse(formatTrustJson({ ...populated, criticalBreaches: 1 })) as TrustJson;
+
+    expect(parsed.criticalBreaches).toBe(1);
+    expect(parsed.safetyStatus).toBe('action_required');
   });
 
   it('applies status pagination to JSON and reports continuation metadata', () => {
