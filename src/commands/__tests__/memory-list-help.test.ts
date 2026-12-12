@@ -27,6 +27,7 @@ describe('savestate memory list help', () => {
     expect(help).toContain('--format <format>');
     expect(help).toContain('pretty, text, or human (aliases for table)');
     expect(help).toContain('--metadata-only');
+    expect(renderedHelp).toContain('changed-first, changed_first, and "changed first" aliases');
     expect(help).toContain('--tag <tag>');
     expect(help).toContain('-f, --freshness <state>');
     expect(help).toContain('whitespace and line breaks are normalized');
