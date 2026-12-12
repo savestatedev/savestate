@@ -546,8 +546,10 @@ export function formatTrustJson(
 /** Format the invariant count for operators using the human-readable status view. */
 export function formatTrustCriticalBreaches(criticalBreaches: number): string {
   const value = String(criticalBreaches);
-  const coloredValue = criticalBreaches === 0 ? chalk.green(value) : chalk.red(value);
-  return `  ${chalk.dim('Critical breaches'.padEnd(18))} ${coloredValue}`;
+  const isSafe = criticalBreaches === 0;
+  const coloredValue = isSafe ? chalk.green(value) : chalk.red(value);
+  const state = isSafe ? chalk.green('SAFE') : chalk.red('ACTION REQUIRED');
+  return `  ${chalk.dim('Critical breaches'.padEnd(18))} ${coloredValue} ${state}`;
 }
 
 export interface TrustDenyListEntryJson {
