@@ -162,6 +162,10 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
     sort === 'priority' ||
     sort === 'most important' ||
     sort === 'most important first' ||
+    sort === 'high priority' ||
+    sort === 'highest priority' ||
+    sort === 'high-priority' ||
+    sort === 'highest-priority' ||
     sort === 'important-first' ||
     sort === 'important_first' ||
     sort === 'important first'
@@ -982,6 +986,7 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort importance --limit 20\n' +
         '  $ savestate memory list --sort "most important" --limit 20\n' +
         '  $ savestate memory list --sort "most important first" --limit 20\n' +
+        '  $ savestate memory list --sort "high priority" --limit 20\n' +
         '  $ savestate memory list --sort important-first --limit 20\n' +
         '  $ savestate memory list --sort "important first" --limit 20\n' +
         '  $ savestate memory list --sort important-first --limit 20\n' +
