@@ -230,7 +230,13 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
     sort === 'updated first' ||
     sort === 'edited-first' ||
     sort === 'edited_first' ||
-    sort === 'edited first'
+    sort === 'edited first' ||
+    sort === 'modified-first' ||
+    sort === 'modified_first' ||
+    sort === 'modified first' ||
+    sort === 'changed-first' ||
+    sort === 'changed_first' ||
+    sort === 'changed first'
   ) return 'updated';
   if (
     sort === 'attention' ||
@@ -940,6 +946,8 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort "recently updated" --limit 20\n' +
         '  $ savestate memory list --sort "newly updated" --limit 20\n' +
         '  $ savestate memory list --sort "newly modified" --limit 20\n' +
+        '  $ savestate memory list --sort "modified first" --limit 20\n' +
+        '  $ savestate memory list --sort "changed first" --limit 20\n' +
         '  $ savestate memory list --sort "most recently updated" --limit 20\n' +
         '  $ savestate memory list --sort "most-recently-updated" --limit 20\n' +
         '  $ savestate memory list --sort "recently edited" --limit 20\n' +
@@ -995,6 +1003,8 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort "recently updated" --limit 20\n' +
         '  $ savestate memory list --sort "newly updated" --limit 20\n' +
         '  $ savestate memory list --sort "newly modified" --limit 20\n' +
+        '  $ savestate memory list --sort "modified first" --limit 20\n' +
+        '  $ savestate memory list --sort "changed first" --limit 20\n' +
         '  $ savestate memory list --sort "most recently updated" --limit 20\n' +
         '  $ savestate memory list --sort "most-recently-updated" --limit 20\n' +
         '  $ savestate memory list --sort "recently edited" --limit 20\n' +

@@ -66,6 +66,8 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--sort "recently updated" --limit 20');
     expect(renderedHelp).toContain('--sort "newly updated" --limit 20');
     expect(renderedHelp).toContain('--sort "newly modified" --limit 20');
+    expect(renderedHelp).toContain('--sort "modified first" --limit 20');
+    expect(renderedHelp).toContain('--sort "changed first" --limit 20');
     expect(renderedHelp).toContain('--sort "most recently updated" --limit 20');
     expect(renderedHelp).toContain('--sort "recently changed" --limit 20');
     expect(renderedHelp).toContain('--sort "most recently changed" --limit 20');
