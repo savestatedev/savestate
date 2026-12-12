@@ -187,6 +187,7 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
   if (
     sort === 'modified' ||
     sort === 'edited' ||
+    sort === 'changed' ||
     sort === 'last updated' ||
     sort === 'last-updated' ||
     sort === 'last edited' ||
@@ -213,9 +214,15 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
     sort === 'recently changed' ||
     sort === 'recently-changed' ||
     sort === 'recently_changed' ||
+    sort === 'recently changed first' ||
+    sort === 'recently-changed-first' ||
+    sort === 'recently_changed_first' ||
     sort === 'most recently changed' ||
     sort === 'most-recently-changed' ||
     sort === 'most_recently_changed' ||
+    sort === 'most recently changed first' ||
+    sort === 'most-recently-changed-first' ||
+    sort === 'most_recently_changed_first' ||
     sort === 'recently modified' ||
     sort === 'recently-modified' ||
     sort === 'recently_modified' ||
@@ -259,7 +266,7 @@ export function parseMemoryListSort(value: string | undefined): MemoryListSort |
   }
 
   throw new Error(
-    `Invalid --sort value "${value}". Expected one of newest (latest, recent, most recent, most-recent, most_recent, most recent first, most-recent-first, most_recent_first, newest-first, newest_first, newest first, latest-first, latest_first, latest first, recent-first, recent_first, recent first), oldest (oldest-first, oldest_first, oldest first, least recent, earliest, earliest-first, earliest_first, earliest first), important (importance, priority, most important, most important first, important-first, important_first, important first), updated (modified, edited, last updated, last-updated, last edited, last-edited, last changed, last-changed, last modified, last-modified, recently updated, recently-updated, recently_updated, newly updated, newly-updated, newly_updated, most recently updated, most-recently-updated, most_recently_updated, recently edited, recently-edited, recently_edited, most recently edited, most-recently-edited, most_recently_edited, recently changed, recently-changed, recently_changed, most recently changed, most-recently-changed, most_recently_changed, recently modified, recently-modified, recently_modified, newly modified, newly-modified, newly_modified, most recently modified, most-recently-modified, most_recently_modified, updated-first, updated_first, updated first, edited-first, edited_first, edited first), or freshness (attention, freshness-first, freshness_first, freshness first, needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention, needs confirmation, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first).`,
+    `Invalid --sort value "${value}". Expected one of newest (latest, recent, most recent, most-recent, most_recent, most recent first, most-recent-first, most_recent_first, newest-first, newest_first, newest first, latest-first, latest_first, latest first, recent-first, recent_first, recent first), oldest (oldest-first, oldest_first, oldest first, least recent, earliest, earliest-first, earliest_first, earliest first), important (importance, priority, most important, most important first, important-first, important_first, important first), updated (modified, edited, changed, last updated, last-updated, last edited, last-edited, last changed, last-changed, last modified, last-modified, recently updated, recently-updated, recently_updated, newly updated, newly-updated, newly_updated, most recently updated, most-recently-updated, most_recently_updated, recently edited, recently-edited, recently_edited, most recently edited, most-recently-edited, most_recently_edited, recently changed, recently-changed, recently_changed, recently changed first, recently-changed-first, recently_changed_first, most recently changed, most-recently-changed, most_recently_changed, most recently changed first, most-recently-changed-first, most_recently_changed_first, recently modified, recently-modified, recently_modified, newly modified, newly-modified, newly_modified, most recently modified, most-recently-modified, updated-first, updated_first, updated first, edited-first, edited_first, edited first, modified-first, modified_first, modified first, changed-first, changed_first, changed first), or freshness (attention, freshness-first, freshness_first, freshness first, needs-confirmation, needs_confirmation, needs-attention, needs_attention, needs attention, needs confirmation, needs attention first, needs confirmation first, needs-confirmation-first, needs_confirmation_first).`,
   );
 }
 
@@ -953,7 +960,9 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort "recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "most recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "recently changed" --limit 20\n' +
+        '  $ savestate memory list --sort "recently changed first" --limit 20\n' +
         '  $ savestate memory list --sort "most recently changed" --limit 20\n' +
+        '  $ savestate memory list --sort "most recently changed first" --limit 20\n' +
         '  $ savestate memory list --sort "recently modified" --limit 20\n' +
         '  $ savestate memory list --sort "most recently modified" --limit 20\n' +
         '  $ savestate memory list --sort edited --limit 20\n' +
@@ -1010,7 +1019,9 @@ export function registerMemoryCommands(program: Command): void {
         '  $ savestate memory list --sort "recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "most recently edited" --limit 20\n' +
         '  $ savestate memory list --sort "recently changed" --limit 20\n' +
+        '  $ savestate memory list --sort "recently changed first" --limit 20\n' +
         '  $ savestate memory list --sort "most recently changed" --limit 20\n' +
+        '  $ savestate memory list --sort "most recently changed first" --limit 20\n' +
         '  $ savestate memory list --sort "recently modified" --limit 20\n' +
         '  $ savestate memory list --sort "most recently modified" --limit 20\n' +
         '  $ savestate memory list --sort "updated first" --limit 20\n' +
@@ -1053,7 +1064,7 @@ export function registerMemoryCommands(program: Command): void {
     .option('--important-first', 'Show highest-importance memories first (ties use creation date)')
     .option('--oldest-first', 'Show oldest memories first (default: newest first)')
     .option('--reverse', 'Alias for --oldest-first')
-    .addHelpText('after', '\nThe updated sort also accepts changed-first, changed_first, and "changed first" aliases.\n')
+    .addHelpText('after', '\nThe updated sort also accepts changed, changed-first, changed_first, and "changed first" aliases, plus most-recently-changed-first, most_recently_changed_first, and "most recently changed first".\n')
     .option('--sort <order>', 'Sort by newest (latest, recent, most recent, most-recent, most_recent, most recent first, most-recent-first, most_recent_first, newest-first, newest first), oldest (oldest-first, oldest first, least recent, earliest, earliest-first, earliest_first, earliest first), important (importance, priority, most important, most important first, high priority, high priority first, highest priority, highest priority first, top priority, top priority first, high_priority, high_priority_first, highest_priority, highest_priority_first, high-priority, high-priority-first, top-priority, top-priority-first, top_priority, top_priority_first, highest-priority, highest-priority-first, important-first, important_first, important first), updated (modified, edited, last updated, last-updated, last edited, last-edited, last changed, last-changed, last modified, last-modified, recently updated, recently-updated, recently_updated, newly updated, newly-updated, newly_updated, most recently updated, most-recently-updated, most_recently_updated, recently edited, recently-edited, recently_edited, most recently edited, most-recently-edited, most_recently_edited, recently changed, recently-changed, recently_changed, most recently changed, most-recently-changed, most_recently_changed, recently modified, recently-modified, recently_modified, newly modified, newly-modified, newly_modified, most recently modified, most-recently-modified, most_recently_modified, updated-first, updated first), or freshness (attention, freshness-first, freshness first, needs-confirmation, needs confirmation, needs attention first; use instead of ordering flags)')
     .option('-l, --limit <n>', 'Entries per page (positive integer up to 1000; default: 20)')
     .option('--page-size <n>', 'Alias for --limit (positive integer up to 1000)')
