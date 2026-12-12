@@ -16,6 +16,7 @@ import type { PromotionScope, TransitionEvent, TrustMetrics, TrustState } from '
 
 interface TrustOptions {
   json?: boolean;
+  failOnBreach?: boolean;
   limit?: string;
   pageSize?: string;
   offset?: string;
@@ -486,6 +487,11 @@ export interface TrustJson {
   };
 }
 
+/** Return a monitoring-friendly exit code when critical invariants are breached. */
+export function trustStatusExitCode(criticalBreaches: number, failOnBreach = false): number {
+  return failOnBreach && criticalBreaches > 0 ? 2 : 0;
+}
+
 function formatTrustMetricPage<T extends string>(
   entries: Record<T, number>,
   options: Pick<TrustOptions, 'limit' | 'pageSize' | 'offset'>,
@@ -734,6 +740,7 @@ export async function trustStatusCommand(options: TrustOptions): Promise<void> {
   if (options.json) {
     console.log(formatTrustJson(metrics, options));
     store.close();
+    if (options.failOnBreach) process.exitCode = trustStatusExitCode(metrics.criticalBreaches, true);
     return;
   }
 
@@ -759,6 +766,7 @@ export async function trustStatusCommand(options: TrustOptions): Promise<void> {
   console.log();
 
   store.close();
+  if (options.failOnBreach) process.exitCode = trustStatusExitCode(metrics.criticalBreaches, true);
 }
 
 export async function trustAuditCommand(options: TrustOptions): Promise<void> {

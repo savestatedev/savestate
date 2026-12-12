@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTrustCriticalBreaches } from '../trust.js';
+import { formatTrustCriticalBreaches, trustStatusExitCode } from '../trust.js';
 
 describe('savestate trust status safety summary', () => {
   it('shows a safe zero when no critical invariants have breached', () => {
@@ -12,5 +12,11 @@ describe('savestate trust status safety summary', () => {
     expect(formatTrustCriticalBreaches(3)).toContain('Critical breaches');
     expect(formatTrustCriticalBreaches(3)).toContain('3');
     expect(formatTrustCriticalBreaches(3)).toContain('ACTION REQUIRED');
+  });
+
+  it('returns a failing exit code only when breach monitoring is enabled', () => {
+    expect(trustStatusExitCode(0, true)).toBe(0);
+    expect(trustStatusExitCode(3, false)).toBe(0);
+    expect(trustStatusExitCode(3, true)).toBe(2);
   });
 });
