@@ -543,6 +543,13 @@ export function formatTrustJson(
   return JSON.stringify(record, null, 2);
 }
 
+/** Format the invariant count for operators using the human-readable status view. */
+export function formatTrustCriticalBreaches(criticalBreaches: number): string {
+  const value = String(criticalBreaches);
+  const coloredValue = criticalBreaches === 0 ? chalk.green(value) : chalk.red(value);
+  return `  ${chalk.dim('Critical breaches'.padEnd(18))} ${coloredValue}`;
+}
+
 export interface TrustDenyListEntryJson {
   id: string;
   pattern: string;
@@ -744,6 +751,7 @@ export async function trustStatusCommand(options: TrustOptions): Promise<void> {
   printRow('  Rejections', String(metrics.rejectionsLastHour));
   console.log();
   printRow('Denylist size', String(metrics.denylistSize));
+  console.log(formatTrustCriticalBreaches(metrics.criticalBreaches));
   console.log();
 
   store.close();
