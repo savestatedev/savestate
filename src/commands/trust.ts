@@ -477,6 +477,7 @@ export interface TrustJson {
   writeGateP95Ms: number;
   actionGateP95Ms: number;
   criticalBreaches: number;
+  safetyStatus: 'safe' | 'action_required';
   pagination: {
     offset: number;
     limit: number | null;
@@ -523,6 +524,7 @@ export function formatTrustJson(
     writeGateP95Ms: metrics.writeGateP95Ms,
     actionGateP95Ms: metrics.actionGateP95Ms,
     criticalBreaches: metrics.criticalBreaches,
+    safetyStatus: metrics.criticalBreaches === 0 ? 'safe' : 'action_required',
     pagination: {
       offset,
       limit: limit ?? null,
