@@ -1,0 +1,16 @@
+import type { Command } from 'commander';
+import {
+  worktrailCommand,
+  type WorktrailOutputOptions,
+} from '../worktrail.js';
+
+export function registerWorktrailCommands(program: Command): void {
+  program
+    .command('worktrail [path]')
+    .description('Harvest @why, @next, @depends, and @verify handoff tags from a repository')
+    .option('--kind <kind>', 'Only show one tag kind: next, verify, why, or depends')
+    .option('--json', 'Output tags as JSON')
+    .option('-o, --output <path>', 'Write the generated resume sheet to a file')
+    .action((pathArg: string | undefined, options: WorktrailOutputOptions) =>
+      worktrailCommand(pathArg, options));
+}
