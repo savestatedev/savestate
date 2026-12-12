@@ -19,6 +19,8 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' recent ')).toBe('newest');
     expect(parseMemoryListSort(' latest ')).toBe('newest');
     expect(parseMemoryListSort(' most recent ')).toBe('newest');
+    expect(parseMemoryListSort(' most-recent ')).toBe('newest');
+    expect(parseMemoryListSort(' most_recent ')).toBe('newest');
     expect(parseMemoryListSort(' most recent first ')).toBe('newest');
     expect(parseMemoryListSort(' most-recent-first ')).toBe('newest');
     expect(parseMemoryListSort(' most_recent_first ')).toBe('newest');

@@ -38,12 +38,15 @@ describe('savestate memory list help', () => {
     expect(renderedHelp).toContain('--content "preferred editor" --json-summary');
     expect(renderedHelp).toContain('--sort recent --limit 20');
     expect(renderedHelp).toContain('--sort "most recent" --limit 20');
+    expect(renderedHelp).toContain('--sort most-recent --limit 20');
     expect(renderedHelp).toContain('--sort "most recent first" --limit 20');
     expect(renderedHelp).toContain('--sort "newest first" --limit 20');
     expect(renderedHelp).toContain('--sort "earliest first" --limit 20');
+    expect(help).toContain('earliest_first');
     expect(renderedHelp).toContain('--sort importance --limit 20');
     expect(renderedHelp).toContain('--sort "most important" --limit 20');
     expect(renderedHelp).toContain('--sort "most important first" --limit 20');
+    expect(help).toContain('important_first');
     expect(renderedHelp).toContain('--sort important-first --limit 20');
     expect(renderedHelp).toContain('--sort "important first" --limit 20');
     expect(renderedHelp).toContain('--sort freshness --limit 20');
