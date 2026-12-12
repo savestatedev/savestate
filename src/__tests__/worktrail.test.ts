@@ -21,6 +21,10 @@ describe('worktrail tags', () => {
       kind: 'next',
       text: 'add cache invalidation',
     });
+    expect(parseWorktrailLine('/// @why keep this compatibility note')).toEqual({
+      kind: 'why',
+      text: 'keep this compatibility note',
+    });
     expect(parseWorktrailLine('# @VERIFY run the focused test')).toEqual({
       kind: 'verify',
       text: 'run the focused test',
