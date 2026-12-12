@@ -43,6 +43,9 @@ describe('savestate memory list ordering', () => {
     expect(parseMemoryListSort(' most important first ')).toBe('important');
     expect(parseMemoryListSort(' high priority ')).toBe('important');
     expect(parseMemoryListSort(' highest priority ')).toBe('important');
+    expect(parseMemoryListSort(' top priority ')).toBe('important');
+    expect(parseMemoryListSort(' top-priority ')).toBe('important');
+    expect(parseMemoryListSort(' top_priority ')).toBe('important');
     expect(parseMemoryListSort(' high-priority ')).toBe('important');
     expect(parseMemoryListSort(' modified ')).toBe('updated');
     expect(parseMemoryListSort(' edited ')).toBe('updated');
