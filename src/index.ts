@@ -46,6 +46,8 @@ export {
   formatWorktrailMarkdown,
   getChangedWorktrailFiles,
   harvestWorktrailTags,
+  limitWorktrailTags,
+  parseWorktrailLimit,
   parseWorktrailLine,
   sortWorktrailTags,
 } from './worktrail.js';

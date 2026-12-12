@@ -10,6 +10,7 @@ export function registerWorktrailCommands(program: Command): void {
     .description('Harvest @why, @next, @depends, and @verify handoff tags from a repository')
     .option('--kind <kind>', 'Only show one tag kind: next, verify, why, or depends')
     .option('--changed-since <ref>', 'Rank tags in files changed since a git ref first')
+    .option('--limit <n>', 'Maximum number of handoff tags to show (positive integer up to 1000)')
     .option('--json', 'Output tags as JSON')
     .option('-o, --output <path>', 'Write the generated resume sheet to a file')
     .action((pathArg: string | undefined, options: WorktrailOutputOptions) =>

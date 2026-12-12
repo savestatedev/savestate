@@ -3,6 +3,8 @@ import {
   filterWorktrailTags,
   formatWorktrailMarkdown,
   harvestWorktrailTags,
+  limitWorktrailTags,
+  parseWorktrailLimit,
   parseWorktrailLine,
   sortWorktrailTags,
 } from '../worktrail.js';
@@ -65,6 +67,19 @@ describe('worktrail tags', () => {
     expect(() => filterWorktrailTags([], 'later')).toThrow(/Expected one of next, verify, why, depends/);
   });
 
+  it('limits after relevance sorting and validates the limit', () => {
+    const tags = [
+      { kind: 'next' as const, text: 'changed follow-up', file: 'src/changed.ts', line: 1 },
+      { kind: 'verify' as const, text: 'old check', file: 'src/old.ts', line: 1 },
+      { kind: 'why' as const, text: 'changed context', file: 'src/changed.ts', line: 2 },
+    ];
+
+    expect(limitWorktrailTags(sortWorktrailTags(tags, new Set(['src/changed.ts'])), parseWorktrailLimit('2')))
+      .toEqual([tags[0], tags[2]]);
+    expect(() => parseWorktrailLimit('0')).toThrow(/positive integer up to 1000/);
+    expect(() => parseWorktrailLimit('1.5')).toThrow(/positive integer up to 1000/);
+  });
+
   it('exposes the handoff command and its output modes', () => {
     const program = new Command();
     registerWorktrailCommands(program);
@@ -73,6 +88,7 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('Harvest @why, @next, @depends, and @verify');
     expect(command?.helpInformation()).toContain('--json');
     expect(command?.helpInformation()).toContain('--changed-since <ref>');
+    expect(command?.helpInformation()).toContain('--limit <n>');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
 });

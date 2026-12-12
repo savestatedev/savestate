@@ -23,6 +23,7 @@ const KIND_PRIORITY: Record<WorktrailKind, number> = {
   depends: 3,
 };
 const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'coverage']);
+const MAX_WORKTRAIL_LIMIT = 1000;
 
 /** Parse one comment line without treating prose or string literals as tags. */
 export function parseWorktrailLine(line: string): { kind: WorktrailKind; text: string } | null {
@@ -128,6 +129,31 @@ export interface WorktrailOutputOptions {
   kind?: string;
   output?: string;
   changedSince?: string;
+  limit?: string | number;
+}
+
+export function parseWorktrailLimit(value: string | number): number {
+  const normalized = String(value).trim();
+  if (!/^\d+$/.test(normalized)) {
+    throw new Error(
+      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_WORKTRAIL_LIMIT}.`,
+    );
+  }
+
+  const limit = Number(normalized);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_WORKTRAIL_LIMIT) {
+    throw new Error(
+      `Invalid --limit value "${value}". Expected a positive integer up to ${MAX_WORKTRAIL_LIMIT}.`,
+    );
+  }
+  return limit;
+}
+
+export function limitWorktrailTags(
+  tags: readonly WorktrailTag[],
+  limit?: string | number,
+): WorktrailTag[] {
+  return limit === undefined ? [...tags] : [...tags].slice(0, parseWorktrailLimit(limit));
 }
 
 export function filterWorktrailTags(tags: readonly WorktrailTag[], kind?: string): WorktrailTag[] {
@@ -151,9 +177,10 @@ export async function worktrailCommand(
     filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
     changedFiles,
   );
+  const limitedTags = limitWorktrailTags(tags, options.limit);
   const output = options.json
-    ? JSON.stringify(tags, null, 2)
-    : formatWorktrailMarkdown(tags);
+    ? JSON.stringify(limitedTags, null, 2)
+    : formatWorktrailMarkdown(limitedTags);
 
   if (options.output) {
     await fs.writeFile(resolve(options.output), `${output}\n`, 'utf8');
