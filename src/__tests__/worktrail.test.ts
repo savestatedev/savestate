@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Command } from 'commander';
 import { registerWorktrailCommands } from '../commands/worktrail.js';
+import { parseWorktrailLine as parsePublicWorktrailLine } from '../index.js';
 
 describe('worktrail tags', () => {
   it('parses supported comment styles and ignores ordinary prose', () => {
@@ -22,6 +23,10 @@ describe('worktrail tags', () => {
       text: 'run the focused test',
     });
     expect(parseWorktrailLine('This mentions @next but is not a comment')).toBeNull();
+    expect(parsePublicWorktrailLine('// @depends public API export')).toEqual({
+      kind: 'depends',
+      text: 'public API export',
+    });
   });
 
   it('harvests tags and prioritizes actionable handoff items', async () => {
