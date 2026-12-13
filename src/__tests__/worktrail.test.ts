@@ -25,6 +25,14 @@ describe('worktrail tags', () => {
       kind: 'why',
       text: 'keep this compatibility note',
     });
+    expect(parseWorktrailLine('//! @next update the crate handoff')).toEqual({
+      kind: 'next',
+      text: 'update the crate handoff',
+    });
+    expect(parseWorktrailLine('/*! @verify run the package smoke test */')).toEqual({
+      kind: 'verify',
+      text: 'run the package smoke test',
+    });
     expect(parseWorktrailLine('# @VERIFY run the focused test')).toEqual({
       kind: 'verify',
       text: 'run the focused test',
