@@ -21,10 +21,35 @@ describe('worktrail tags', () => {
       kind: 'next',
       text: 'add cache invalidation',
     });
+    expect(parseWorktrailLine('/// @why keep this compatibility note')).toEqual({
+      kind: 'why',
+      text: 'keep this compatibility note',
+    });
+    expect(parseWorktrailLine('//! @next update the crate handoff')).toEqual({
+      kind: 'next',
+      text: 'update the crate handoff',
+    });
+    expect(parseWorktrailLine('/*! @verify run the package smoke test */')).toEqual({
+      kind: 'verify',
+      text: 'run the package smoke test',
+    });
     expect(parseWorktrailLine('# @VERIFY run the focused test')).toEqual({
       kind: 'verify',
       text: 'run the focused test',
     });
+    expect(parseWorktrailLine('-- @depends apply the migration first')).toEqual({
+      kind: 'depends',
+      text: 'apply the migration first',
+    });
+    expect(parseWorktrailLine('REM @next update the batch wrapper')).toEqual({
+      kind: 'next',
+      text: 'update the batch wrapper',
+    });
+    expect(parseWorktrailLine(':: @verify run the Windows smoke test')).toEqual({
+      kind: 'verify',
+      text: 'run the Windows smoke test',
+    });
+    expect(parseWorktrailLine('REMEMBER @next is not a batch comment')).toBeNull();
     expect(parseWorktrailLine('This mentions @next but is not a comment')).toBeNull();
     expect(parsePublicWorktrailLine('// @depends public API export')).toEqual({
       kind: 'depends',

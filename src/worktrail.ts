@@ -15,7 +15,7 @@ export interface WorktrailTag {
   line: number;
 }
 
-const TAG_PATTERN = /^\s*(?:\/\/|#|;|<!--|\/\*|\*)\s*@(why|next|depends|verify)\b\s+(.+?)\s*(?:-->|\*\/)?\s*$/i;
+const TAG_PATTERN = /^\s*(?:\/\/[\/!]?|#|;|--|REM\b|::|<!--|\/\*[*!]?|\*)\s*@(why|next|depends|verify)\b\s+(.+?)\s*(?:-->|\*\/)?\s*$/i;
 const KIND_PRIORITY: Record<WorktrailKind, number> = {
   next: 0,
   verify: 1,
