@@ -203,7 +203,13 @@ describe('worktrail tags', () => {
       .toBe('No tags on page 3. Try --offset 2 (or --page 2) to view the last available page.');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 3 }, 1, 5))
       .toBe('Showing tags 4-4 of 5. Next page: --offset 4 (or --page 3).');
-    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5)).toBeNull();
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5))
+      .toBe('Showing tags 3-5 of 5. Previous offset: --offset 0.');
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 0 }, 5, 5)).toBeNull();
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 0 }, 2, 5))
+      .toBe('Showing tags 1-2 of 5. Next offset: --offset 2.');
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 5 }, 0, 5))
+      .toBe('No tags at offset 5. Try --offset 4 to view the last available tag.');
   });
 
   it('exposes the handoff command and its output modes', () => {

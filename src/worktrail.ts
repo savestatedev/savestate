@@ -132,7 +132,26 @@ export function formatWorktrailPaginationHint(
   total: number,
 ): string | null {
   const limit = pagination.limit;
-  if (limit === undefined) return null;
+  if (limit === undefined) {
+    if (total === 0) return null;
+    if (pagination.offset === 0 && shown === total) return null;
+
+    if (shown === 0) {
+      const suggestedOffset = Math.min(Math.max(0, total - 1), MAX_WORKTRAIL_OFFSET);
+      return `No tags at offset ${pagination.offset}. Try --offset ${suggestedOffset} to view the last available tag.`;
+    }
+
+    const first = pagination.offset + 1;
+    const last = pagination.offset + shown;
+    const hints: string[] = [];
+    if (pagination.offset > 0) hints.push('Previous offset: --offset 0.');
+    if (last < total && pagination.offset < MAX_WORKTRAIL_OFFSET) {
+      hints.push(`Next offset: --offset ${Math.min(last, MAX_WORKTRAIL_OFFSET)}.`);
+    }
+    return hints.length === 0
+      ? `Showing tags ${first}-${last} of ${total}. No more tags.`
+      : `Showing tags ${first}-${last} of ${total}. ${hints.join(' ')}`;
+  }
 
   const page = Math.floor(pagination.offset / limit) + 1;
   const pageHint = (targetOffset: number): string =>
