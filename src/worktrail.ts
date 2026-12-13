@@ -197,6 +197,7 @@ export function formatWorktrailPaginationHint(
 }
 
 export interface WorktrailOutputOptions {
+  format?: string;
   json?: boolean;
   jsonSummary?: boolean;
   kind?: string;
@@ -206,6 +207,42 @@ export interface WorktrailOutputOptions {
   pageSize?: string | number;
   page?: string | number;
   offset?: string | number;
+}
+
+const WORKTRAIL_FORMATS = ['table', 'json', 'json-summary'] as const;
+export type WorktrailFormat = (typeof WORKTRAIL_FORMATS)[number];
+
+/** Parse explicit output formats while preserving the existing JSON flags. */
+export function parseWorktrailFormat(value: string | undefined): WorktrailFormat | undefined {
+  if (value === undefined) return undefined;
+
+  const format = value.trim().toLowerCase();
+  if (format === 'pretty' || format === 'text' || format === 'human') return 'table';
+  if (format === 'summary') return 'json-summary';
+  if ((WORKTRAIL_FORMATS as readonly string[]).includes(format)) {
+    return format as WorktrailFormat;
+  }
+
+  throw new Error(
+    `Invalid --format value "${value}". Expected one of table, pretty, text, human, json, json-summary, or summary.`,
+  );
+}
+
+/** Resolve explicit format and legacy JSON flags without silently choosing one. */
+export function resolveWorktrailFormat(
+  formatValue: string | undefined,
+  json = false,
+  jsonSummary = false,
+): WorktrailFormat {
+  const format = parseWorktrailFormat(formatValue);
+  if (json && jsonSummary) {
+    throw new Error('Cannot combine --json with --json-summary; choose one output mode.');
+  }
+  const legacyFormat = jsonSummary ? 'json-summary' : json ? 'json' : undefined;
+  if (format !== undefined && legacyFormat !== undefined && format !== legacyFormat) {
+    throw new Error(`Cannot combine --format ${format} with legacy JSON output flags.`);
+  }
+  return format ?? legacyFormat ?? 'table';
 }
 
 export interface WorktrailJsonSummary {
@@ -424,14 +461,15 @@ export async function worktrailCommand(
     changedFiles,
   );
   const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
-  const output = options.jsonSummary
+  const format = resolveWorktrailFormat(options.format, options.json, options.jsonSummary);
+  const output = format === 'json-summary'
     ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
-    : options.json
+    : format === 'json'
       ? JSON.stringify(limitedTags, null, 2)
-    : `${formatWorktrailMarkdown(
-      limitedTags,
-      tags.length > 0 ? 'No worktrail tags on this page.' : undefined,
-    )}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
+      : `${formatWorktrailMarkdown(
+        limitedTags,
+        tags.length > 0 ? 'No worktrail tags on this page.' : undefined,
+      )}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
 
   if (options.output) {
     await fs.writeFile(resolve(options.output), `${output}\n`, 'utf8');

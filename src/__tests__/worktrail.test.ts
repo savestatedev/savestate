@@ -10,7 +10,9 @@ import {
   parseWorktrailPage,
   parseWorktrailLimit,
   parseWorktrailLine,
+  parseWorktrailFormat,
   resolveWorktrailPageSize,
+  resolveWorktrailFormat,
   resolveWorktrailPagination,
   sortWorktrailTags,
   worktrailCommand,
@@ -23,6 +25,23 @@ import { registerWorktrailCommands } from '../commands/worktrail.js';
 import { parseWorktrailLine as parsePublicWorktrailLine } from '../index.js';
 
 describe('worktrail tags', () => {
+  it('supports explicit output formats alongside legacy JSON flags', () => {
+    expect(parseWorktrailFormat(' pretty ')).toBe('table');
+    expect(parseWorktrailFormat('summary')).toBe('json-summary');
+    expect(resolveWorktrailFormat(undefined)).toBe('table');
+    expect(resolveWorktrailFormat('json-summary')).toBe('json-summary');
+    expect(resolveWorktrailFormat(undefined, true)).toBe('json');
+    expect(() => resolveWorktrailFormat('table', true)).toThrow(
+      'Cannot combine --format table with legacy JSON output flags.',
+    );
+    expect(() => resolveWorktrailFormat(undefined, true, true)).toThrow(
+      'Cannot combine --json with --json-summary; choose one output mode.',
+    );
+    expect(() => parseWorktrailFormat('yaml')).toThrow(
+      'Invalid --format value "yaml"',
+    );
+  });
+
   it('parses supported comment styles and ignores ordinary prose', () => {
     expect(parseWorktrailLine('// @next add cache invalidation')).toEqual({
       kind: 'next',
@@ -275,6 +294,7 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--page-size <n>');
     expect(command?.helpInformation()).toContain('--page <n>');
     expect(command?.helpInformation()).toContain('--offset <n>');
+    expect(command?.helpInformation()).toContain('--format <format>');
     expect(command?.helpInformation()).toContain('--json-summary, --summary');
     expect(command?.helpInformation()).toContain('--output <path>');
   });

@@ -590,6 +590,7 @@ savestate worktrail [path]            Harvest tagged handoff context
   --page-size <n>                      Readable alias for --limit
   --page <n>                           Show a 1-based page (requires --limit or --page-size)
   --offset <n>                         Skip handoff tags before applying --limit (0-1000)
+  --format <format>                   Output format: table, json, json-summary, or summary
   --json                              Output tags as JSON
   --json-summary, --summary            Output tags with pagination metadata as JSON
   -o, --output <path>                 Write the resume sheet to a file
