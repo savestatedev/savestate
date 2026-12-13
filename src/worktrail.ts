@@ -325,6 +325,12 @@ export async function worktrailCommand(
   pathArg: string | undefined,
   options: WorktrailOutputOptions,
 ): Promise<void> {
+  const pagination = resolveWorktrailPagination(
+    options.limit,
+    options.pageSize,
+    options.page,
+    options.offset,
+  );
   const root = resolve(pathArg ?? process.cwd());
   const changedFiles = options.changedSince === undefined
     ? undefined
@@ -332,12 +338,6 @@ export async function worktrailCommand(
   const tags = sortWorktrailTags(
     filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
     changedFiles,
-  );
-  const pagination = resolveWorktrailPagination(
-    options.limit,
-    options.pageSize,
-    options.page,
-    options.offset,
   );
   const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
   const output = options.jsonSummary

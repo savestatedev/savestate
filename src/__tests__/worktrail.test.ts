@@ -12,6 +12,7 @@ import {
   resolveWorktrailPageSize,
   resolveWorktrailPagination,
   sortWorktrailTags,
+  worktrailCommand,
 } from '../worktrail.js';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -135,6 +136,14 @@ describe('worktrail tags', () => {
     );
     expect(() => parseWorktrailOffset('1001')).toThrow(
       'Expected a non-negative integer up to 1000.',
+    );
+  });
+
+  it('validates pagination before reading the repository', async () => {
+    const parent = await mkdtemp(join(tmpdir(), 'savestate-worktrail-pagination-'));
+
+    await expect(worktrailCommand(join(parent, 'missing'), { page: '2' })).rejects.toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
     );
   });
 
