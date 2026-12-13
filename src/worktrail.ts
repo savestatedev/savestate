@@ -24,6 +24,7 @@ const KIND_PRIORITY: Record<WorktrailKind, number> = {
 };
 const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'coverage']);
 const MAX_WORKTRAIL_LIMIT = 1000;
+const MAX_WORKTRAIL_OFFSET = 1000;
 
 /** Parse one comment line without treating prose or string literals as tags. */
 export function parseWorktrailLine(line: string): { kind: WorktrailKind; text: string } | null {
@@ -131,6 +132,8 @@ export interface WorktrailOutputOptions {
   changedSince?: string;
   limit?: string | number;
   pageSize?: string | number;
+  page?: string | number;
+  offset?: string | number;
 }
 
 export function parseWorktrailLimit(value: string | number): number {
@@ -179,6 +182,53 @@ export function resolveWorktrailPageSize(
   }
 }
 
+export function parseWorktrailPage(value: string | number): number {
+  const normalized = String(value).trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer page number.`);
+  }
+  return page;
+}
+
+export function parseWorktrailOffset(value: string | number): number {
+  const normalized = String(value).trim();
+  const offset = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(offset) || offset > MAX_WORKTRAIL_OFFSET) {
+    throw new Error(
+      `Invalid --offset value "${value}". Expected a non-negative integer up to ${MAX_WORKTRAIL_OFFSET}.`,
+    );
+  }
+  return offset;
+}
+
+/** Resolve page navigation before harvesting the repository. */
+export function resolveWorktrailPagination(
+  limit?: string | number,
+  pageSize?: string | number,
+  page?: string | number,
+  offset?: string | number,
+): { limit: number | undefined; offset: number } {
+  const resolvedLimit = resolveWorktrailPageSize(limit, pageSize);
+  const resolvedOffset = offset === undefined ? undefined : parseWorktrailOffset(offset);
+  if (page !== undefined && resolvedOffset !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return { limit: resolvedLimit, offset: resolvedOffset ?? 0 };
+
+  const resolvedPage = parseWorktrailPage(page);
+  if (resolvedLimit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+  const calculatedOffset = (resolvedPage - 1) * resolvedLimit;
+  if (!Number.isSafeInteger(calculatedOffset) || calculatedOffset > MAX_WORKTRAIL_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${page}". The requested page exceeds the maximum supported offset of ${MAX_WORKTRAIL_OFFSET}.`,
+    );
+  }
+  return { limit: resolvedLimit, offset: calculatedOffset };
+}
+
 export function filterWorktrailTags(tags: readonly WorktrailTag[], kind?: string): WorktrailTag[] {
   if (kind === undefined) return [...tags];
   const normalized = kind.trim().toLowerCase();
@@ -200,7 +250,13 @@ export async function worktrailCommand(
     filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
     changedFiles,
   );
-  const limitedTags = limitWorktrailTags(tags, resolveWorktrailPageSize(options.limit, options.pageSize));
+  const pagination = resolveWorktrailPagination(
+    options.limit,
+    options.pageSize,
+    options.page,
+    options.offset,
+  );
+  const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
   const output = options.json
     ? JSON.stringify(limitedTags, null, 2)
     : formatWorktrailMarkdown(limitedTags);

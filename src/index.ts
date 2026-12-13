@@ -47,9 +47,12 @@ export {
   getChangedWorktrailFiles,
   harvestWorktrailTags,
   limitWorktrailTags,
+  parseWorktrailOffset,
+  parseWorktrailPage,
   parseWorktrailLimit,
   parseWorktrailLine,
   resolveWorktrailPageSize,
+  resolveWorktrailPagination,
   sortWorktrailTags,
 } from './worktrail.js';
 export type {

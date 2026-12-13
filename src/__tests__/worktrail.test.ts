@@ -4,9 +4,12 @@ import {
   formatWorktrailMarkdown,
   harvestWorktrailTags,
   limitWorktrailTags,
+  parseWorktrailOffset,
+  parseWorktrailPage,
   parseWorktrailLimit,
   parseWorktrailLine,
   resolveWorktrailPageSize,
+  resolveWorktrailPagination,
   sortWorktrailTags,
 } from '../worktrail.js';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
@@ -116,6 +119,24 @@ describe('worktrail tags', () => {
     );
   });
 
+  it('resolves page navigation without requiring manual offsets', () => {
+    expect(parseWorktrailPage('2')).toBe(2);
+    expect(parseWorktrailOffset('10')).toBe(10);
+    expect(resolveWorktrailPagination(undefined, '10', '3', undefined)).toEqual({
+      limit: 10,
+      offset: 20,
+    });
+    expect(() => resolveWorktrailPagination(undefined, undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size',
+    );
+    expect(() => resolveWorktrailPagination('10', undefined, '2', '10')).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => parseWorktrailOffset('1001')).toThrow(
+      'Expected a non-negative integer up to 1000.',
+    );
+  });
+
   it('exposes the handoff command and its output modes', () => {
     const program = new Command();
     registerWorktrailCommands(program);
@@ -126,6 +147,8 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--changed-since <ref>');
     expect(command?.helpInformation()).toContain('--limit <n>');
     expect(command?.helpInformation()).toContain('--page-size <n>');
+    expect(command?.helpInformation()).toContain('--page <n>');
+    expect(command?.helpInformation()).toContain('--offset <n>');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
 });
