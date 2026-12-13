@@ -103,10 +103,13 @@ export async function harvestWorktrailTags(rootPath: string): Promise<WorktrailT
   return sortWorktrailTags(tags);
 }
 
-export function formatWorktrailMarkdown(tags: readonly WorktrailTag[]): string {
+export function formatWorktrailMarkdown(
+  tags: readonly WorktrailTag[],
+  emptyMessage = 'No worktrail tags found.',
+): string {
   const lines = ['# SaveState worktrail', ''];
   if (tags.length === 0) {
-    lines.push('No worktrail tags found.', '');
+    lines.push(emptyMessage, '');
     return lines.join('\n');
   }
 
@@ -172,14 +175,23 @@ export function formatWorktrailPaginationHint(
   const nextOffset = pagination.offset < MAX_WORKTRAIL_OFFSET && last < total
     ? Math.min(last, MAX_WORKTRAIL_OFFSET)
     : null;
+  const capped = pagination.offset >= MAX_WORKTRAIL_OFFSET && last < total;
   const previousOffset = pagination.offset > 0
     ? Math.max(0, pagination.offset - limit)
     : null;
-  const navigation = nextOffset === null
-    ? previousOffset === null
-      ? 'No more pages.'
-      : `Previous page: --offset ${previousOffset}${pageHint(previousOffset)}.`
-    : `Next page: --offset ${nextOffset}${pageHint(nextOffset)}.`;
+  const navigationHints: string[] = [];
+  if (previousOffset !== null) {
+    navigationHints.push(`Previous page: --offset ${previousOffset}${pageHint(previousOffset)}.`);
+  }
+  if (nextOffset !== null) {
+    navigationHints.push(`Next page: --offset ${nextOffset}${pageHint(nextOffset)}.`);
+  }
+  const boundaryHint = capped
+    ? `Maximum supported offset reached; ${total - last} tag${total - last === 1 ? '' : 's'} remain${total - last === 1 ? 's' : ''} beyond it.`
+    : null;
+  const navigation = navigationHints.length === 0
+    ? boundaryHint ?? 'No more pages.'
+    : [...navigationHints, boundaryHint].filter((hint): hint is string => hint !== null).join(' ');
 
   return `Showing tags ${first}-${last} of ${total}. ${navigation}`;
 }
@@ -249,7 +261,14 @@ export function formatWorktrailJsonSummary(
       : limit === null ? 0 : Math.max(0, pagination.offset - limit)
     : null;
   const nextOffset = hasMore ? Math.min(pagination.offset + shown, MAX_WORKTRAIL_OFFSET) : null;
-  const page = limit === null ? null : Math.floor(pagination.offset / limit) + 1;
+  const remaining = Math.max(0, total - pagination.offset - shown);
+  const page = limit === null || pagination.offset % limit !== 0
+    ? null
+    : Math.floor(pagination.offset / limit) + 1;
+  const pageForOffset = (offset: number): number | null => {
+    if (limit === null || offset % limit !== 0) return null;
+    return Math.floor(offset / limit) + 1;
+  };
   const guidance = suggestedOffset !== null
     ? { action: 'retry' as const, offset: suggestedOffset }
     : nextOffset !== null
@@ -264,21 +283,17 @@ export function formatWorktrailJsonSummary(
       maxOffset: MAX_WORKTRAIL_OFFSET,
       total,
       shown,
-      remaining: Math.max(0, total - pagination.offset - shown),
+      remaining,
       offset: pagination.offset,
       limit,
       pageSize: limit,
       page,
       totalPages,
-      nextPage: nextOffset !== null && limit !== null
-        ? Math.floor(nextOffset / limit) + 1
-        : null,
-      previousPage: previousOffset !== null && limit !== null
-        ? Math.floor(previousOffset / limit) + 1
-        : null,
+      nextPage: nextOffset === null ? null : pageForOffset(nextOffset),
+      previousPage: previousOffset === null ? null : pageForOffset(previousOffset),
       emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
       hasMore,
-      isLastPage: !hasMore,
+      isLastPage: !hasMore && remaining === 0,
       nextOffset,
       hasPrevious,
       previousOffset,
@@ -413,7 +428,10 @@ export async function worktrailCommand(
     ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
     : options.json
       ? JSON.stringify(limitedTags, null, 2)
-    : `${formatWorktrailMarkdown(limitedTags)}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
+    : `${formatWorktrailMarkdown(
+      limitedTags,
+      tags.length > 0 ? 'No worktrail tags on this page.' : undefined,
+    )}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
 
   if (options.output) {
     await fs.writeFile(resolve(options.output), `${output}\n`, 'utf8');
