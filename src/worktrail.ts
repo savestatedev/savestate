@@ -103,10 +103,13 @@ export async function harvestWorktrailTags(rootPath: string): Promise<WorktrailT
   return sortWorktrailTags(tags);
 }
 
-export function formatWorktrailMarkdown(tags: readonly WorktrailTag[]): string {
+export function formatWorktrailMarkdown(
+  tags: readonly WorktrailTag[],
+  emptyMessage = 'No worktrail tags found.',
+): string {
   const lines = ['# SaveState worktrail', ''];
   if (tags.length === 0) {
-    lines.push('No worktrail tags found.', '');
+    lines.push(emptyMessage, '');
     return lines.join('\n');
   }
 
@@ -418,7 +421,10 @@ export async function worktrailCommand(
     ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
     : options.json
       ? JSON.stringify(limitedTags, null, 2)
-    : `${formatWorktrailMarkdown(limitedTags)}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
+    : `${formatWorktrailMarkdown(
+      limitedTags,
+      tags.length > 0 ? 'No worktrail tags on this page.' : undefined,
+    )}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
 
   if (options.output) {
     await fs.writeFile(resolve(options.output), `${output}\n`, 'utf8');
