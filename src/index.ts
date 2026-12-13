@@ -49,6 +49,7 @@ export {
   limitWorktrailTags,
   parseWorktrailLimit,
   parseWorktrailLine,
+  resolveWorktrailPageSize,
   sortWorktrailTags,
 } from './worktrail.js';
 export type {

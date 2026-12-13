@@ -6,6 +6,7 @@ import {
   limitWorktrailTags,
   parseWorktrailLimit,
   parseWorktrailLine,
+  resolveWorktrailPageSize,
   sortWorktrailTags,
 } from '../worktrail.js';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
@@ -105,6 +106,16 @@ describe('worktrail tags', () => {
     expect(() => parseWorktrailLimit('1.5')).toThrow(/positive integer up to 1000/);
   });
 
+  it('accepts page-size as a readable limit alias without ambiguity', () => {
+    expect(resolveWorktrailPageSize(undefined, '2')).toBe(2);
+    expect(() => resolveWorktrailPageSize('2', '3')).toThrow(
+      /Cannot use --limit and --page-size together/,
+    );
+    expect(() => resolveWorktrailPageSize(undefined, '0')).toThrow(
+      /Invalid --page-size value "0"/,
+    );
+  });
+
   it('exposes the handoff command and its output modes', () => {
     const program = new Command();
     registerWorktrailCommands(program);
@@ -114,6 +125,7 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--json');
     expect(command?.helpInformation()).toContain('--changed-since <ref>');
     expect(command?.helpInformation()).toContain('--limit <n>');
+    expect(command?.helpInformation()).toContain('--page-size <n>');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
 });

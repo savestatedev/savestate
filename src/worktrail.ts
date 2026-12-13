@@ -130,6 +130,7 @@ export interface WorktrailOutputOptions {
   output?: string;
   changedSince?: string;
   limit?: string | number;
+  pageSize?: string | number;
 }
 
 export function parseWorktrailLimit(value: string | number): number {
@@ -156,6 +157,28 @@ export function limitWorktrailTags(
   return limit === undefined ? [...tags] : [...tags].slice(0, parseWorktrailLimit(limit));
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveWorktrailPageSize(
+  limit?: string | number,
+  pageSize?: string | number,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+
+  const value = pageSize ?? limit;
+  if (value === undefined) return undefined;
+
+  try {
+    return parseWorktrailLimit(value);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
 export function filterWorktrailTags(tags: readonly WorktrailTag[], kind?: string): WorktrailTag[] {
   if (kind === undefined) return [...tags];
   const normalized = kind.trim().toLowerCase();
@@ -177,7 +200,7 @@ export async function worktrailCommand(
     filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
     changedFiles,
   );
-  const limitedTags = limitWorktrailTags(tags, options.limit);
+  const limitedTags = limitWorktrailTags(tags, resolveWorktrailPageSize(options.limit, options.pageSize));
   const output = options.json
     ? JSON.stringify(limitedTags, null, 2)
     : formatWorktrailMarkdown(limitedTags);

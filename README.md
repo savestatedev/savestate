@@ -587,6 +587,7 @@ savestate worktrail [path]            Harvest tagged handoff context
   --kind <kind>                       Only show next, verify, why, or depends tags
   --changed-since <ref>               Rank tags in files changed since a git ref first
   --limit <n>                          Maximum number of handoff tags to show (positive integer up to 1000)
+  --page-size <n>                      Readable alias for --limit
   --json                              Output tags as JSON
   -o, --output <path>                 Write the resume sheet to a file
 
