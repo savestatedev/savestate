@@ -147,23 +147,40 @@ describe('worktrail tags', () => {
     expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
       tags,
       pagination: {
+        maxOffset: 1000,
         total: 5,
         shown: 2,
         offset: 2,
         limit: 2,
+        pageSize: 2,
         page: 2,
         totalPages: 3,
+        nextPage: 3,
+        previousPage: 1,
+        emptyReason: null,
         hasMore: true,
         nextOffset: 4,
+        hasPrevious: true,
+        previousOffset: 0,
+        suggestedOffset: null,
+        guidance: { action: 'next', offset: 4 },
       },
     });
     expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4).pagination).toMatchObject({
+      maxOffset: 1000,
       shown: 0,
       offset: 4,
       page: 3,
       totalPages: 2,
+      nextPage: null,
+      previousPage: 2,
+      emptyReason: 'page',
       hasMore: false,
       nextOffset: null,
+      hasPrevious: true,
+      previousOffset: 2,
+      suggestedOffset: 2,
+      guidance: { action: 'retry', offset: 2 },
     });
   });
 

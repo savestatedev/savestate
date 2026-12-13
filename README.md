@@ -594,6 +594,10 @@ savestate worktrail [path]            Harvest tagged handoff context
   --json-summary, --summary            Output tags with pagination metadata as JSON
   -o, --output <path>                 Write the resume sheet to a file
 
+`--json-summary` includes bounded pagination guidance (`nextOffset`,
+`previousOffset`, `suggestedOffset`, and `guidance`) so scripts can recover from
+an empty page without recalculating the nearest available offset.
+
 Use `--page-size` when you want a readable page-size flag without changing the
 search result contract, for example:
 
