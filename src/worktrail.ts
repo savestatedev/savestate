@@ -22,7 +22,22 @@ const KIND_PRIORITY: Record<WorktrailKind, number> = {
   why: 2,
   depends: 3,
 };
-const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'coverage']);
+// Generated trees can contain copied source comments and make handoff output noisy.
+const IGNORED_DIRECTORIES = new Set([
+  '.git',
+  '.next',
+  '.nuxt',
+  '.parcel-cache',
+  '.turbo',
+  '.venv',
+  '__pycache__',
+  'coverage',
+  'dist',
+  'node_modules',
+  'out',
+  'target',
+  'venv',
+]);
 const MAX_WORKTRAIL_LIMIT = 1000;
 const MAX_WORKTRAIL_OFFSET = 1000;
 
