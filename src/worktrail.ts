@@ -171,7 +171,9 @@ export function formatWorktrailPaginationHint(
       : `Showing tags ${first}-${last} of ${total}. ${hints.join(' ')}`;
   }
 
-  const page = Math.floor(pagination.offset / limit) + 1;
+  const page = pagination.offset % limit === 0
+    ? Math.floor(pagination.offset / limit) + 1
+    : null;
   const pageHint = (targetOffset: number): string =>
     targetOffset % limit === 0
       ? ` (or --page ${Math.floor(targetOffset / limit) + 1})`
@@ -182,7 +184,8 @@ export function formatWorktrailPaginationHint(
       Math.floor((total - 1) / limit) * limit,
       MAX_WORKTRAIL_OFFSET,
     );
-    return `No tags on page ${page}. Try --offset ${suggestedOffset}${pageHint(suggestedOffset)} to view the last available page.`;
+    const location = page === null ? `at offset ${pagination.offset}` : `on page ${page}`;
+    return `No tags ${location}. Try --offset ${suggestedOffset}${pageHint(suggestedOffset)} to view the last available page.`;
   }
 
   const first = pagination.offset + 1;
