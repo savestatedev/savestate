@@ -15,6 +15,7 @@ export function registerWorktrailCommands(program: Command): void {
     .option('--page <n>', 'Show a 1-based page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip handoff tags before applying --limit (0-1000)')
     .option('--json', 'Output tags as JSON')
+    .option('--json-summary, --summary', 'Output tags with pagination metadata as JSON')
     .option('-o, --output <path>', 'Write the generated resume sheet to a file')
     .action((pathArg: string | undefined, options: WorktrailOutputOptions) =>
       worktrailCommand(pathArg, options));

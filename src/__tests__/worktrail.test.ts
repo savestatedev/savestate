@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterWorktrailTags,
+  formatWorktrailJsonSummary,
   formatWorktrailMarkdown,
   harvestWorktrailTags,
   limitWorktrailTags,
@@ -137,6 +138,35 @@ describe('worktrail tags', () => {
     );
   });
 
+  it('formats paged JSON with continuation metadata', () => {
+    const tags = [
+      { kind: 'next' as const, text: 'one', file: 'a.ts', line: 1 },
+      { kind: 'verify' as const, text: 'two', file: 'b.ts', line: 2 },
+    ];
+
+    expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
+      tags,
+      pagination: {
+        total: 5,
+        shown: 2,
+        offset: 2,
+        limit: 2,
+        page: 2,
+        totalPages: 3,
+        hasMore: true,
+        nextOffset: 4,
+      },
+    });
+    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4).pagination).toMatchObject({
+      shown: 0,
+      offset: 4,
+      page: 3,
+      totalPages: 2,
+      hasMore: false,
+      nextOffset: null,
+    });
+  });
+
   it('exposes the handoff command and its output modes', () => {
     const program = new Command();
     registerWorktrailCommands(program);
@@ -149,6 +179,7 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--page-size <n>');
     expect(command?.helpInformation()).toContain('--page <n>');
     expect(command?.helpInformation()).toContain('--offset <n>');
+    expect(command?.helpInformation()).toContain('--json-summary, --summary');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
 });

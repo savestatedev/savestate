@@ -127,6 +127,7 @@ export function formatWorktrailMarkdown(tags: readonly WorktrailTag[]): string {
 
 export interface WorktrailOutputOptions {
   json?: boolean;
+  jsonSummary?: boolean;
   kind?: string;
   output?: string;
   changedSince?: string;
@@ -134,6 +135,48 @@ export interface WorktrailOutputOptions {
   pageSize?: string | number;
   page?: string | number;
   offset?: string | number;
+}
+
+export interface WorktrailJsonSummary {
+  tags: WorktrailTag[];
+  pagination: {
+    total: number;
+    shown: number;
+    offset: number;
+    limit: number | null;
+    page: number | null;
+    totalPages: number;
+    hasMore: boolean;
+    nextOffset: number | null;
+  };
+}
+
+/** Build a stable machine-readable envelope for paged handoff output. */
+export function formatWorktrailJsonSummary(
+  tags: readonly WorktrailTag[],
+  pagination: { limit: number | undefined; offset: number },
+  total: number,
+): WorktrailJsonSummary {
+  const limit = pagination.limit ?? null;
+  const shown = tags.length;
+  const totalPages = limit === null
+    ? (total > 0 ? 1 : 0)
+    : Math.ceil(total / limit);
+  const hasMore = limit !== null && pagination.offset + shown < total;
+
+  return {
+    tags: [...tags],
+    pagination: {
+      total,
+      shown,
+      offset: pagination.offset,
+      limit,
+      page: limit === null ? null : Math.floor(pagination.offset / limit) + 1,
+      totalPages,
+      hasMore,
+      nextOffset: hasMore ? pagination.offset + shown : null,
+    },
+  };
 }
 
 export function parseWorktrailLimit(value: string | number): number {
@@ -257,8 +300,10 @@ export async function worktrailCommand(
     options.offset,
   );
   const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
-  const output = options.json
-    ? JSON.stringify(limitedTags, null, 2)
+  const output = options.jsonSummary
+    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
+    : options.json
+      ? JSON.stringify(limitedTags, null, 2)
     : formatWorktrailMarkdown(limitedTags);
 
   if (options.output) {
