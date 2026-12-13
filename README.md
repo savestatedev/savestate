@@ -587,8 +587,16 @@ savestate worktrail [path]            Harvest tagged handoff context
   --kind <kind>                       Only show next, verify, why, or depends tags
   --changed-since <ref>               Rank tags in files changed since a git ref first
   --limit <n>                          Maximum number of handoff tags to show (positive integer up to 1000)
+  --page-size <n>                      Readable alias for --limit
+  --page <n>                           Show a 1-based page (requires --limit or --page-size)
+  --offset <n>                         Skip handoff tags before applying --limit (0-1000)
   --json                              Output tags as JSON
+  --json-summary, --summary            Output tags with pagination metadata as JSON
   -o, --output <path>                 Write the resume sheet to a file
+
+`--json-summary` includes bounded pagination guidance (`nextOffset`,
+`previousOffset`, `suggestedOffset`, and `guidance`) so scripts can recover from
+an empty page without recalculating the nearest available offset.
 
 Use `--page-size` when you want a readable page-size flag without changing the
 search result contract, for example:

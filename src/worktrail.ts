@@ -24,6 +24,7 @@ const KIND_PRIORITY: Record<WorktrailKind, number> = {
 };
 const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'coverage']);
 const MAX_WORKTRAIL_LIMIT = 1000;
+const MAX_WORKTRAIL_OFFSET = 1000;
 
 /** Parse one comment line without treating prose or string literals as tags. */
 export function parseWorktrailLine(line: string): { kind: WorktrailKind; text: string } | null {
@@ -126,10 +127,96 @@ export function formatWorktrailMarkdown(tags: readonly WorktrailTag[]): string {
 
 export interface WorktrailOutputOptions {
   json?: boolean;
+  jsonSummary?: boolean;
   kind?: string;
   output?: string;
   changedSince?: string;
   limit?: string | number;
+  pageSize?: string | number;
+  page?: string | number;
+  offset?: string | number;
+}
+
+export interface WorktrailJsonSummary {
+  tags: WorktrailTag[];
+  pagination: {
+    maxOffset: number;
+    total: number;
+    shown: number;
+    offset: number;
+    limit: number | null;
+    pageSize: number | null;
+    page: number | null;
+    totalPages: number;
+    nextPage: number | null;
+    previousPage: number | null;
+    emptyReason: 'collection' | 'page' | null;
+    hasMore: boolean;
+    nextOffset: number | null;
+    hasPrevious: boolean;
+    previousOffset: number | null;
+    suggestedOffset: number | null;
+    guidance: {
+      action: 'next' | 'previous' | 'retry' | 'none';
+      offset: number;
+    };
+  };
+}
+
+/** Build a stable machine-readable envelope for paged handoff output. */
+export function formatWorktrailJsonSummary(
+  tags: readonly WorktrailTag[],
+  pagination: { limit: number | undefined; offset: number },
+  total: number,
+): WorktrailJsonSummary {
+  const limit = pagination.limit ?? null;
+  const shown = tags.length;
+  const totalPages = limit === null
+    ? (total > 0 ? 1 : 0)
+    : Math.min(Math.ceil(total / limit), Math.floor(MAX_WORKTRAIL_OFFSET / limit) + 1);
+  const hasMore = limit !== null
+    && shown > 0
+    && pagination.offset < MAX_WORKTRAIL_OFFSET
+    && pagination.offset + shown < total;
+  const hasPrevious = pagination.offset > 0 && total > 0;
+  const previousOffset = hasPrevious
+    ? limit === null ? 0 : Math.max(0, pagination.offset - limit)
+    : null;
+  const suggestedOffset = limit !== null && shown === 0 && total > 0
+    ? Math.min(Math.floor((total - 1) / limit) * limit, MAX_WORKTRAIL_OFFSET)
+    : null;
+  const nextOffset = hasMore ? Math.min(pagination.offset + shown, MAX_WORKTRAIL_OFFSET) : null;
+  const page = limit === null ? null : Math.floor(pagination.offset / limit) + 1;
+  const guidance = suggestedOffset !== null
+    ? { action: 'retry' as const, offset: suggestedOffset }
+    : nextOffset !== null
+      ? { action: 'next' as const, offset: nextOffset }
+      : previousOffset !== null
+        ? { action: 'previous' as const, offset: previousOffset }
+        : { action: 'none' as const, offset: pagination.offset };
+
+  return {
+    tags: [...tags],
+    pagination: {
+      maxOffset: MAX_WORKTRAIL_OFFSET,
+      total,
+      shown,
+      offset: pagination.offset,
+      limit,
+      pageSize: limit,
+      page,
+      totalPages,
+      nextPage: nextOffset !== null && page !== null ? page + 1 : null,
+      previousPage: previousOffset !== null && page !== null && page > 1 ? page - 1 : null,
+      emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
+      hasMore,
+      nextOffset,
+      hasPrevious,
+      previousOffset,
+      suggestedOffset,
+      guidance,
+    },
+  };
 }
 
 export function parseWorktrailLimit(value: string | number): number {
@@ -156,6 +243,75 @@ export function limitWorktrailTags(
   return limit === undefined ? [...tags] : [...tags].slice(0, parseWorktrailLimit(limit));
 }
 
+/** Resolve the readable page-size alias without silently choosing between two limits. */
+export function resolveWorktrailPageSize(
+  limit?: string | number,
+  pageSize?: string | number,
+): number | undefined {
+  if (limit !== undefined && pageSize !== undefined) {
+    throw new Error('Cannot use --limit and --page-size together; choose one page-size option.');
+  }
+
+  const value = pageSize ?? limit;
+  if (value === undefined) return undefined;
+
+  try {
+    return parseWorktrailLimit(value);
+  } catch (error) {
+    if (pageSize !== undefined && error instanceof Error) {
+      throw new Error(error.message.replace('--limit', '--page-size'), { cause: error });
+    }
+    throw error;
+  }
+}
+
+export function parseWorktrailPage(value: string | number): number {
+  const normalized = String(value).trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error(`Invalid --page value "${value}". Expected a positive integer page number.`);
+  }
+  return page;
+}
+
+export function parseWorktrailOffset(value: string | number): number {
+  const normalized = String(value).trim();
+  const offset = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(offset) || offset > MAX_WORKTRAIL_OFFSET) {
+    throw new Error(
+      `Invalid --offset value "${value}". Expected a non-negative integer up to ${MAX_WORKTRAIL_OFFSET}.`,
+    );
+  }
+  return offset;
+}
+
+/** Resolve page navigation before harvesting the repository. */
+export function resolveWorktrailPagination(
+  limit?: string | number,
+  pageSize?: string | number,
+  page?: string | number,
+  offset?: string | number,
+): { limit: number | undefined; offset: number } {
+  const resolvedLimit = resolveWorktrailPageSize(limit, pageSize);
+  const resolvedOffset = offset === undefined ? undefined : parseWorktrailOffset(offset);
+  if (page !== undefined && resolvedOffset !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return { limit: resolvedLimit, offset: resolvedOffset ?? 0 };
+
+  const resolvedPage = parseWorktrailPage(page);
+  if (resolvedLimit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+  const calculatedOffset = (resolvedPage - 1) * resolvedLimit;
+  if (!Number.isSafeInteger(calculatedOffset) || calculatedOffset > MAX_WORKTRAIL_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${page}". The requested page exceeds the maximum supported offset of ${MAX_WORKTRAIL_OFFSET}.`,
+    );
+  }
+  return { limit: resolvedLimit, offset: calculatedOffset };
+}
+
 export function filterWorktrailTags(tags: readonly WorktrailTag[], kind?: string): WorktrailTag[] {
   if (kind === undefined) return [...tags];
   const normalized = kind.trim().toLowerCase();
@@ -177,9 +333,17 @@ export async function worktrailCommand(
     filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
     changedFiles,
   );
-  const limitedTags = limitWorktrailTags(tags, options.limit);
-  const output = options.json
-    ? JSON.stringify(limitedTags, null, 2)
+  const pagination = resolveWorktrailPagination(
+    options.limit,
+    options.pageSize,
+    options.page,
+    options.offset,
+  );
+  const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
+  const output = options.jsonSummary
+    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
+    : options.json
+      ? JSON.stringify(limitedTags, null, 2)
     : formatWorktrailMarkdown(limitedTags);
 
   if (options.output) {

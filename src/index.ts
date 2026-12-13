@@ -43,16 +43,22 @@ export { encrypt, decrypt, verify } from './encryption.js';
 // Worktrail tags
 export {
   filterWorktrailTags,
+  formatWorktrailJsonSummary,
   formatWorktrailMarkdown,
   getChangedWorktrailFiles,
   harvestWorktrailTags,
   limitWorktrailTags,
+  parseWorktrailOffset,
+  parseWorktrailPage,
   parseWorktrailLimit,
   parseWorktrailLine,
+  resolveWorktrailPageSize,
+  resolveWorktrailPagination,
   sortWorktrailTags,
 } from './worktrail.js';
 export type {
   WorktrailKind,
+  WorktrailJsonSummary,
   WorktrailOutputOptions,
   WorktrailTag,
 } from './worktrail.js';

@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterWorktrailTags,
+  formatWorktrailJsonSummary,
   formatWorktrailMarkdown,
   harvestWorktrailTags,
   limitWorktrailTags,
+  parseWorktrailOffset,
+  parseWorktrailPage,
   parseWorktrailLimit,
   parseWorktrailLine,
+  resolveWorktrailPageSize,
+  resolveWorktrailPagination,
   sortWorktrailTags,
 } from '../worktrail.js';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
@@ -105,6 +110,80 @@ describe('worktrail tags', () => {
     expect(() => parseWorktrailLimit('1.5')).toThrow(/positive integer up to 1000/);
   });
 
+  it('accepts page-size as a readable limit alias without ambiguity', () => {
+    expect(resolveWorktrailPageSize(undefined, '2')).toBe(2);
+    expect(() => resolveWorktrailPageSize('2', '3')).toThrow(
+      /Cannot use --limit and --page-size together/,
+    );
+    expect(() => resolveWorktrailPageSize(undefined, '0')).toThrow(
+      /Invalid --page-size value "0"/,
+    );
+  });
+
+  it('resolves page navigation without requiring manual offsets', () => {
+    expect(parseWorktrailPage('2')).toBe(2);
+    expect(parseWorktrailOffset('10')).toBe(10);
+    expect(resolveWorktrailPagination(undefined, '10', '3', undefined)).toEqual({
+      limit: 10,
+      offset: 20,
+    });
+    expect(() => resolveWorktrailPagination(undefined, undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size',
+    );
+    expect(() => resolveWorktrailPagination('10', undefined, '2', '10')).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => parseWorktrailOffset('1001')).toThrow(
+      'Expected a non-negative integer up to 1000.',
+    );
+  });
+
+  it('formats paged JSON with continuation metadata', () => {
+    const tags = [
+      { kind: 'next' as const, text: 'one', file: 'a.ts', line: 1 },
+      { kind: 'verify' as const, text: 'two', file: 'b.ts', line: 2 },
+    ];
+
+    expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
+      tags,
+      pagination: {
+        maxOffset: 1000,
+        total: 5,
+        shown: 2,
+        offset: 2,
+        limit: 2,
+        pageSize: 2,
+        page: 2,
+        totalPages: 3,
+        nextPage: 3,
+        previousPage: 1,
+        emptyReason: null,
+        hasMore: true,
+        nextOffset: 4,
+        hasPrevious: true,
+        previousOffset: 0,
+        suggestedOffset: null,
+        guidance: { action: 'next', offset: 4 },
+      },
+    });
+    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4).pagination).toMatchObject({
+      maxOffset: 1000,
+      shown: 0,
+      offset: 4,
+      page: 3,
+      totalPages: 2,
+      nextPage: null,
+      previousPage: 2,
+      emptyReason: 'page',
+      hasMore: false,
+      nextOffset: null,
+      hasPrevious: true,
+      previousOffset: 2,
+      suggestedOffset: 2,
+      guidance: { action: 'retry', offset: 2 },
+    });
+  });
+
   it('exposes the handoff command and its output modes', () => {
     const program = new Command();
     registerWorktrailCommands(program);
@@ -114,6 +193,10 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--json');
     expect(command?.helpInformation()).toContain('--changed-since <ref>');
     expect(command?.helpInformation()).toContain('--limit <n>');
+    expect(command?.helpInformation()).toContain('--page-size <n>');
+    expect(command?.helpInformation()).toContain('--page <n>');
+    expect(command?.helpInformation()).toContain('--offset <n>');
+    expect(command?.helpInformation()).toContain('--json-summary, --summary');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
 });
