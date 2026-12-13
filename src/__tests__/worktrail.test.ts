@@ -196,11 +196,13 @@ describe('worktrail tags', () => {
 
   it('adds continuation guidance to paged human-readable output', () => {
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 0 }, 2, 5))
-      .toBe('Showing tags 1-2 of 5. Next page: --offset 2.');
+      .toBe('Showing tags 1-2 of 5. Next page: --offset 2 (or --page 2).');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 1, 5))
-      .toBe('Showing tags 5-5 of 5. Previous page: --offset 2.');
+      .toBe('Showing tags 5-5 of 5. Previous page: --offset 2 (or --page 2).');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 0, 4))
-      .toBe('No tags on page 3. Try --offset 2 to view the last available page.');
+      .toBe('No tags on page 3. Try --offset 2 (or --page 2) to view the last available page.');
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 3 }, 1, 5))
+      .toBe('Showing tags 4-4 of 5. Next page: --offset 4.');
     expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5)).toBeNull();
   });
 
