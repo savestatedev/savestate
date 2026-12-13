@@ -227,6 +227,16 @@ describe('worktrail tags', () => {
       nextOffset: 4,
       previousOffset: 1,
     });
+    expect(formatWorktrailJsonSummary(
+      [{ kind: 'next' as const, text: 'one', file: 'a.ts', line: 1 }],
+      { limit: 2, offset: 1000 },
+      1002,
+    ).pagination).toMatchObject({
+      remaining: 1,
+      hasMore: false,
+      isLastPage: false,
+      nextOffset: null,
+    });
   });
 
   it('adds continuation guidance to paged human-readable output', () => {
@@ -249,6 +259,8 @@ describe('worktrail tags', () => {
       .toBe('Showing tags 1-2 of 5. Next offset: --offset 2.');
     expect(formatWorktrailPaginationHint({ limit: undefined, offset: 5 }, 0, 5))
       .toBe('No tags at offset 5. Try --offset 4 to view the last available tag.');
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 1000 }, 1, 1002))
+      .toBe('Showing tags 1001-1001 of 1002. Previous page: --offset 998 (or --page 500). Maximum supported offset reached; 1 tag remains beyond it.');
   });
 
   it('exposes the handoff command and its output modes', () => {

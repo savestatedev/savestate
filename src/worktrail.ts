@@ -175,6 +175,7 @@ export function formatWorktrailPaginationHint(
   const nextOffset = pagination.offset < MAX_WORKTRAIL_OFFSET && last < total
     ? Math.min(last, MAX_WORKTRAIL_OFFSET)
     : null;
+  const capped = pagination.offset >= MAX_WORKTRAIL_OFFSET && last < total;
   const previousOffset = pagination.offset > 0
     ? Math.max(0, pagination.offset - limit)
     : null;
@@ -185,9 +186,12 @@ export function formatWorktrailPaginationHint(
   if (nextOffset !== null) {
     navigationHints.push(`Next page: --offset ${nextOffset}${pageHint(nextOffset)}.`);
   }
+  const boundaryHint = capped
+    ? `Maximum supported offset reached; ${total - last} tag${total - last === 1 ? '' : 's'} remain${total - last === 1 ? 's' : ''} beyond it.`
+    : null;
   const navigation = navigationHints.length === 0
-    ? 'No more pages.'
-    : navigationHints.join(' ');
+    ? boundaryHint ?? 'No more pages.'
+    : [...navigationHints, boundaryHint].filter((hint): hint is string => hint !== null).join(' ');
 
   return `Showing tags ${first}-${last} of ${total}. ${navigation}`;
 }
@@ -257,6 +261,7 @@ export function formatWorktrailJsonSummary(
       : limit === null ? 0 : Math.max(0, pagination.offset - limit)
     : null;
   const nextOffset = hasMore ? Math.min(pagination.offset + shown, MAX_WORKTRAIL_OFFSET) : null;
+  const remaining = Math.max(0, total - pagination.offset - shown);
   const page = limit === null || pagination.offset % limit !== 0
     ? null
     : Math.floor(pagination.offset / limit) + 1;
@@ -278,7 +283,7 @@ export function formatWorktrailJsonSummary(
       maxOffset: MAX_WORKTRAIL_OFFSET,
       total,
       shown,
-      remaining: Math.max(0, total - pagination.offset - shown),
+      remaining,
       offset: pagination.offset,
       limit,
       pageSize: limit,
@@ -288,7 +293,7 @@ export function formatWorktrailJsonSummary(
       previousPage: previousOffset === null ? null : pageForOffset(previousOffset),
       emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
       hasMore,
-      isLastPage: !hasMore,
+      isLastPage: !hasMore && remaining === 0,
       nextOffset,
       hasPrevious,
       previousOffset,

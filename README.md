@@ -605,6 +605,9 @@ Human-readable worktrail pages include a short continuation hint after the
 resume sheet, such as `Next page: --offset 20 (or --page 2)`; an empty page
 points to the nearest available offset.
 
+If a page reaches the maximum supported offset while tags still remain,
+the output calls out that boundary instead of implying the collection is complete.
+
 When using `--offset` without a page size, the resume sheet also reports the
 previous offset and any remaining next offset so interactive handoffs can
 continue without calculating a page size first.
