@@ -202,6 +202,7 @@ export interface WorktrailJsonSummary {
     maxOffset: number;
     total: number;
     shown: number;
+    remaining: number;
     offset: number;
     limit: number | null;
     pageSize: number | null;
@@ -211,6 +212,7 @@ export interface WorktrailJsonSummary {
     previousPage: number | null;
     emptyReason: 'collection' | 'page' | null;
     hasMore: boolean;
+    isLastPage: boolean;
     nextOffset: number | null;
     hasPrevious: boolean;
     previousOffset: number | null;
@@ -260,6 +262,7 @@ export function formatWorktrailJsonSummary(
       maxOffset: MAX_WORKTRAIL_OFFSET,
       total,
       shown,
+      remaining: Math.max(0, total - pagination.offset - shown),
       offset: pagination.offset,
       limit,
       pageSize: limit,
@@ -269,6 +272,7 @@ export function formatWorktrailJsonSummary(
       previousPage: previousOffset !== null && page !== null && page > 1 ? page - 1 : null,
       emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
       hasMore,
+      isLastPage: !hasMore,
       nextOffset,
       hasPrevious,
       previousOffset,
