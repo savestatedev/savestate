@@ -223,10 +223,12 @@ describe('worktrail tags', () => {
       .toBe('Showing tags 1-2 of 5. Next page: --offset 2 (or --page 2).');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 1, 5))
       .toBe('Showing tags 5-5 of 5. Previous page: --offset 2 (or --page 2).');
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 2 }, 2, 5))
+      .toBe('Showing tags 3-4 of 5. Previous page: --offset 0 (or --page 1). Next page: --offset 4 (or --page 3).');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 0, 4))
       .toBe('No tags on page 3. Try --offset 2 (or --page 2) to view the last available page.');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 3 }, 1, 5))
-      .toBe('Showing tags 4-4 of 5. Next page: --offset 4 (or --page 3).');
+      .toBe('Showing tags 4-4 of 5. Previous page: --offset 1. Next page: --offset 4 (or --page 3).');
     expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5))
       .toBe('Showing tags 3-5 of 5. Previous offset: --offset 0.');
     expect(formatWorktrailPaginationHint({ limit: undefined, offset: 0 }, 5, 5)).toBeNull();

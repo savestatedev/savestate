@@ -175,11 +175,16 @@ export function formatWorktrailPaginationHint(
   const previousOffset = pagination.offset > 0
     ? Math.max(0, pagination.offset - limit)
     : null;
-  const navigation = nextOffset === null
-    ? previousOffset === null
-      ? 'No more pages.'
-      : `Previous page: --offset ${previousOffset}${pageHint(previousOffset)}.`
-    : `Next page: --offset ${nextOffset}${pageHint(nextOffset)}.`;
+  const navigationHints: string[] = [];
+  if (previousOffset !== null) {
+    navigationHints.push(`Previous page: --offset ${previousOffset}${pageHint(previousOffset)}.`);
+  }
+  if (nextOffset !== null) {
+    navigationHints.push(`Next page: --offset ${nextOffset}${pageHint(nextOffset)}.`);
+  }
+  const navigation = navigationHints.length === 0
+    ? 'No more pages.'
+    : navigationHints.join(' ');
 
   return `Showing tags ${first}-${last} of ${total}. ${navigation}`;
 }
