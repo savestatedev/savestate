@@ -135,17 +135,17 @@ export function formatWorktrailPaginationHint(
   if (limit === undefined) return null;
 
   const page = Math.floor(pagination.offset / limit) + 1;
-  const pageAligned = pagination.offset % limit === 0;
-  const pageHint = (targetPage: number): string =>
-    pageAligned ? ` (or --page ${targetPage})` : '';
+  const pageHint = (targetOffset: number): string =>
+    targetOffset % limit === 0
+      ? ` (or --page ${Math.floor(targetOffset / limit) + 1})`
+      : '';
   if (shown === 0) {
     if (total === 0) return null;
     const suggestedOffset = Math.min(
       Math.floor((total - 1) / limit) * limit,
       MAX_WORKTRAIL_OFFSET,
     );
-    const suggestedPage = Math.floor(suggestedOffset / limit) + 1;
-    return `No tags on page ${page}. Try --offset ${suggestedOffset}${pageHint(suggestedPage)} to view the last available page.`;
+    return `No tags on page ${page}. Try --offset ${suggestedOffset}${pageHint(suggestedOffset)} to view the last available page.`;
   }
 
   const first = pagination.offset + 1;
@@ -159,8 +159,8 @@ export function formatWorktrailPaginationHint(
   const navigation = nextOffset === null
     ? previousOffset === null
       ? 'No more pages.'
-      : `Previous page: --offset ${previousOffset}${pageHint(page - 1)}.`
-    : `Next page: --offset ${nextOffset}${pageHint(page + 1)}.`;
+      : `Previous page: --offset ${previousOffset}${pageHint(previousOffset)}.`
+    : `Next page: --offset ${nextOffset}${pageHint(nextOffset)}.`;
 
   return `Showing tags ${first}-${last} of ${total}. ${navigation}`;
 }
