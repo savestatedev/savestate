@@ -3,6 +3,7 @@ import {
   filterWorktrailTags,
   formatWorktrailJsonSummary,
   formatWorktrailMarkdown,
+  formatWorktrailPaginationHint,
   harvestWorktrailTags,
   limitWorktrailTags,
   parseWorktrailOffset,
@@ -191,6 +192,16 @@ describe('worktrail tags', () => {
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
     });
+  });
+
+  it('adds continuation guidance to paged human-readable output', () => {
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 0 }, 2, 5))
+      .toBe('Showing tags 1-2 of 5. Next page: --offset 2.');
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 1, 5))
+      .toBe('Showing tags 5-5 of 5. Previous page: --offset 2.');
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 0, 4))
+      .toBe('No tags on page 3. Try --offset 2 to view the last available page.');
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5)).toBeNull();
   });
 
   it('exposes the handoff command and its output modes', () => {

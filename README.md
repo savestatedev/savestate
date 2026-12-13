@@ -598,6 +598,10 @@ savestate worktrail [path]            Harvest tagged handoff context
 `previousOffset`, `suggestedOffset`, and `guidance`) so scripts can recover from
 an empty page without recalculating the nearest available offset.
 
+Human-readable worktrail pages include a short continuation hint after the
+resume sheet, such as `Next page: --offset 20`; an empty page points to the
+nearest available offset.
+
 Use `--page-size` when you want a readable page-size flag without changing the
 search result contract, for example:
 

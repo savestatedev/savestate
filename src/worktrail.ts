@@ -125,6 +125,40 @@ export function formatWorktrailMarkdown(tags: readonly WorktrailTag[]): string {
   return lines.join('\n');
 }
 
+/** Explain how to continue when human-readable output is paginated. */
+export function formatWorktrailPaginationHint(
+  pagination: { limit: number | undefined; offset: number },
+  shown: number,
+  total: number,
+): string | null {
+  const limit = pagination.limit;
+  if (limit === undefined) return null;
+
+  const page = Math.floor(pagination.offset / limit) + 1;
+  if (shown === 0) {
+    if (total === 0) return null;
+    const suggestedOffset = Math.min(
+      Math.floor((total - 1) / limit) * limit,
+      MAX_WORKTRAIL_OFFSET,
+    );
+    return `No tags on page ${page}. Try --offset ${suggestedOffset} to view the last available page.`;
+  }
+
+  const first = pagination.offset + 1;
+  const last = pagination.offset + shown;
+  const nextOffset = pagination.offset < MAX_WORKTRAIL_OFFSET && last < total
+    ? Math.min(last, MAX_WORKTRAIL_OFFSET)
+    : null;
+  const previousOffset = pagination.offset > 0
+    ? Math.max(0, pagination.offset - limit)
+    : null;
+  const navigation = nextOffset === null
+    ? previousOffset === null ? 'No more pages.' : `Previous page: --offset ${previousOffset}.`
+    : `Next page: --offset ${nextOffset}.`;
+
+  return `Showing tags ${first}-${last} of ${total}. ${navigation}`;
+}
+
 export interface WorktrailOutputOptions {
   json?: boolean;
   jsonSummary?: boolean;
@@ -344,7 +378,7 @@ export async function worktrailCommand(
     ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
     : options.json
       ? JSON.stringify(limitedTags, null, 2)
-    : formatWorktrailMarkdown(limitedTags);
+    : `${formatWorktrailMarkdown(limitedTags)}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
 
   if (options.output) {
     await fs.writeFile(resolve(options.output), `${output}\n`, 'utf8');
