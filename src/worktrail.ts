@@ -270,7 +270,9 @@ export function formatWorktrailJsonSummary(
       pageSize: limit,
       page,
       totalPages,
-      nextPage: nextOffset !== null && page !== null ? page + 1 : null,
+      nextPage: nextOffset !== null && limit !== null
+        ? Math.floor(nextOffset / limit) + 1
+        : null,
       previousPage: previousOffset !== null && limit !== null
         ? Math.floor(previousOffset / limit) + 1
         : null,

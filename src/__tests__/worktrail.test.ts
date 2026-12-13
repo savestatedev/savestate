@@ -202,6 +202,20 @@ describe('worktrail tags', () => {
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
     });
+    expect(formatWorktrailJsonSummary(
+      [
+        { kind: 'next' as const, text: 'one', file: 'a.ts', line: 1 },
+        { kind: 'verify' as const, text: 'two', file: 'b.ts', line: 2 },
+      ],
+      { limit: 3, offset: 999 },
+      1002,
+    ).pagination).toMatchObject({
+      offset: 999,
+      nextOffset: 1000,
+      nextPage: 334,
+      totalPages: 334,
+      guidance: { action: 'next', offset: 1000 },
+    });
   });
 
   it('adds continuation guidance to paged human-readable output', () => {
