@@ -212,9 +212,20 @@ describe('worktrail tags', () => {
     ).pagination).toMatchObject({
       offset: 999,
       nextOffset: 1000,
-      nextPage: 334,
+      nextPage: null,
       totalPages: 334,
       guidance: { action: 'next', offset: 1000 },
+    });
+    expect(formatWorktrailJsonSummary(
+      [{ kind: 'next' as const, text: 'one', file: 'a.ts', line: 1 }],
+      { limit: 2, offset: 3 },
+      5,
+    ).pagination).toMatchObject({
+      page: null,
+      nextPage: 3,
+      previousPage: null,
+      nextOffset: 4,
+      previousOffset: 1,
     });
   });
 
