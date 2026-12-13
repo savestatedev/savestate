@@ -294,7 +294,9 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--page-size <n>');
     expect(command?.helpInformation()).toContain('--page <n>');
     expect(command?.helpInformation()).toContain('--offset <n>');
-    expect(command?.helpInformation()).toContain('--format <format>');
+    expect(command?.helpInformation()).toContain(
+      'Output format: table, pretty, text, human, json,',
+    );
     expect(command?.helpInformation()).toContain('--json-summary, --summary');
     expect(command?.helpInformation()).toContain('--output <path>');
   });
