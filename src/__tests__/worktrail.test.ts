@@ -22,7 +22,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Command } from 'commander';
 import { registerWorktrailCommands } from '../commands/worktrail.js';
-import { parseWorktrailLine as parsePublicWorktrailLine } from '../index.js';
+import {
+  parseWorktrailFormat as parsePublicWorktrailFormat,
+  parseWorktrailLine as parsePublicWorktrailLine,
+  resolveWorktrailFormat as resolvePublicWorktrailFormat,
+} from '../index.js';
 
 describe('worktrail tags', () => {
   it('supports explicit output formats alongside legacy JSON flags', () => {
@@ -40,6 +44,8 @@ describe('worktrail tags', () => {
     expect(() => parseWorktrailFormat('yaml')).toThrow(
       'Invalid --format value "yaml"',
     );
+    expect(parsePublicWorktrailFormat('human')).toBe('table');
+    expect(resolvePublicWorktrailFormat('summary')).toBe('json-summary');
   });
 
   it('parses supported comment styles and ignores ordinary prose', () => {

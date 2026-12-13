@@ -51,13 +51,16 @@ export {
   parseWorktrailOffset,
   parseWorktrailPage,
   parseWorktrailLimit,
+  parseWorktrailFormat,
   parseWorktrailLine,
   resolveWorktrailPageSize,
+  resolveWorktrailFormat,
   resolveWorktrailPagination,
   sortWorktrailTags,
 } from './worktrail.js';
 export type {
   WorktrailKind,
+  WorktrailFormat,
   WorktrailJsonSummary,
   WorktrailOutputOptions,
   WorktrailTag,
