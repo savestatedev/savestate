@@ -240,11 +240,13 @@ export function formatWorktrailJsonSummary(
     && pagination.offset < MAX_WORKTRAIL_OFFSET
     && pagination.offset + shown < total;
   const hasPrevious = pagination.offset > 0 && total > 0;
-  const previousOffset = hasPrevious
-    ? limit === null ? 0 : Math.max(0, pagination.offset - limit)
-    : null;
   const suggestedOffset = limit !== null && shown === 0 && total > 0
     ? Math.min(Math.floor((total - 1) / limit) * limit, MAX_WORKTRAIL_OFFSET)
+    : null;
+  const previousOffset = hasPrevious
+    ? suggestedOffset !== null && suggestedOffset !== pagination.offset
+      ? suggestedOffset
+      : limit === null ? 0 : Math.max(0, pagination.offset - limit)
     : null;
   const nextOffset = hasMore ? Math.min(pagination.offset + shown, MAX_WORKTRAIL_OFFSET) : null;
   const page = limit === null ? null : Math.floor(pagination.offset / limit) + 1;
@@ -269,7 +271,9 @@ export function formatWorktrailJsonSummary(
       page,
       totalPages,
       nextPage: nextOffset !== null && page !== null ? page + 1 : null,
-      previousPage: previousOffset !== null && page !== null && page > 1 ? page - 1 : null,
+      previousPage: previousOffset !== null && limit !== null
+        ? Math.floor(previousOffset / limit) + 1
+        : null,
       emptyReason: shown > 0 ? null : total === 0 ? 'collection' : 'page',
       hasMore,
       isLastPage: !hasMore,

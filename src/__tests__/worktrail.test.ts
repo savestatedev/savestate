@@ -196,6 +196,12 @@ describe('worktrail tags', () => {
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
     });
+    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 6 }, 4).pagination).toMatchObject({
+      previousOffset: 2,
+      previousPage: 2,
+      suggestedOffset: 2,
+      guidance: { action: 'retry', offset: 2 },
+    });
   });
 
   it('adds continuation guidance to paged human-readable output', () => {
