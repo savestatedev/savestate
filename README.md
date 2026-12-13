@@ -596,11 +596,18 @@ savestate worktrail [path]            Harvest tagged handoff context
 
 `--json-summary` includes bounded pagination guidance (`nextOffset`,
 `previousOffset`, `suggestedOffset`, and `guidance`) so scripts can recover from
-an empty page without recalculating the nearest available offset.
+an empty page without recalculating the nearest available offset. It also
+reports `remaining` and `isLastPage` for consumers that need to decide whether
+to request another page. On an empty page, `previousOffset` and `guidance`
+both point to the nearest available page.
 
 Human-readable worktrail pages include a short continuation hint after the
 resume sheet, such as `Next page: --offset 20 (or --page 2)`; an empty page
 points to the nearest available offset.
+
+When using `--offset` without a page size, the resume sheet also reports the
+previous offset and any remaining next offset so interactive handoffs can
+continue without calculating a page size first.
 
 Use `--page-size` when you want a readable page-size flag without changing the
 search result contract, for example:

@@ -160,6 +160,7 @@ describe('worktrail tags', () => {
         maxOffset: 1000,
         total: 5,
         shown: 2,
+        remaining: 1,
         offset: 2,
         limit: 2,
         pageSize: 2,
@@ -169,6 +170,7 @@ describe('worktrail tags', () => {
         previousPage: 1,
         emptyReason: null,
         hasMore: true,
+        isLastPage: false,
         nextOffset: 4,
         hasPrevious: true,
         previousOffset: 0,
@@ -179,6 +181,7 @@ describe('worktrail tags', () => {
     expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4).pagination).toMatchObject({
       maxOffset: 1000,
       shown: 0,
+      remaining: 0,
       offset: 4,
       page: 3,
       totalPages: 2,
@@ -186,11 +189,32 @@ describe('worktrail tags', () => {
       previousPage: 2,
       emptyReason: 'page',
       hasMore: false,
+      isLastPage: true,
       nextOffset: null,
       hasPrevious: true,
       previousOffset: 2,
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
+    });
+    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 6 }, 4).pagination).toMatchObject({
+      previousOffset: 2,
+      previousPage: 2,
+      suggestedOffset: 2,
+      guidance: { action: 'retry', offset: 2 },
+    });
+    expect(formatWorktrailJsonSummary(
+      [
+        { kind: 'next' as const, text: 'one', file: 'a.ts', line: 1 },
+        { kind: 'verify' as const, text: 'two', file: 'b.ts', line: 2 },
+      ],
+      { limit: 3, offset: 999 },
+      1002,
+    ).pagination).toMatchObject({
+      offset: 999,
+      nextOffset: 1000,
+      nextPage: 334,
+      totalPages: 334,
+      guidance: { action: 'next', offset: 1000 },
     });
   });
 
@@ -203,7 +227,13 @@ describe('worktrail tags', () => {
       .toBe('No tags on page 3. Try --offset 2 (or --page 2) to view the last available page.');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 3 }, 1, 5))
       .toBe('Showing tags 4-4 of 5. Next page: --offset 4 (or --page 3).');
-    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5)).toBeNull();
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 2 }, 3, 5))
+      .toBe('Showing tags 3-5 of 5. Previous offset: --offset 0.');
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 0 }, 5, 5)).toBeNull();
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 0 }, 2, 5))
+      .toBe('Showing tags 1-2 of 5. Next offset: --offset 2.');
+    expect(formatWorktrailPaginationHint({ limit: undefined, offset: 5 }, 0, 5))
+      .toBe('No tags at offset 5. Try --offset 4 to view the last available tag.');
   });
 
   it('exposes the handoff command and its output modes', () => {
