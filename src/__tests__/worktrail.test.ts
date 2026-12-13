@@ -33,6 +33,15 @@ describe('worktrail tags', () => {
       kind: 'depends',
       text: 'apply the migration first',
     });
+    expect(parseWorktrailLine('REM @next update the batch wrapper')).toEqual({
+      kind: 'next',
+      text: 'update the batch wrapper',
+    });
+    expect(parseWorktrailLine(':: @verify run the Windows smoke test')).toEqual({
+      kind: 'verify',
+      text: 'run the Windows smoke test',
+    });
+    expect(parseWorktrailLine('REMEMBER @next is not a batch comment')).toBeNull();
     expect(parseWorktrailLine('This mentions @next but is not a comment')).toBeNull();
     expect(parsePublicWorktrailLine('// @depends public API export')).toEqual({
       kind: 'depends',
