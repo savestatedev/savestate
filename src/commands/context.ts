@@ -58,6 +58,8 @@ export interface ContextConfigJson {
   pagination: {
     offset: number;
     limit: number | null;
+    page: number | null;
+    totalPages: number | null;
     pageSize: number;
     shownWeights: number;
     shownBudget: number;
@@ -694,6 +696,12 @@ export function formatContextConfigJson(
     pagination: {
       offset: pageOffset,
       limit: limit ?? null,
+      page: limit === undefined ? null : Math.floor(pageOffset / limit) + 1,
+      totalPages: limit === undefined
+        ? null
+        : totalEntries === 0
+          ? 0
+          : Math.ceil(totalEntries / limit),
       pageSize,
       shownWeights: weightEntries.length,
       shownBudget: budgetEntries.length,

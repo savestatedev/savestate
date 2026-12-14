@@ -306,6 +306,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       pageSize: Math.max(Object.keys(parsed.weights).length, Object.keys(parsed.budget).length),
       shownWeights: Object.keys(parsed.weights).length,
       shownBudget: Object.keys(parsed.budget).length,
@@ -325,6 +327,10 @@ describe('savestate context --json', () => {
     expect(Object.keys(parsed.budget)).toHaveLength(1);
     expect(parsed.pagination.offset).toBe(1);
     expect(parsed.pagination.limit).toBe(1);
+    expect(parsed.pagination.page).toBe(2);
+    expect(parsed.pagination.totalPages).toBe(
+      Math.max(parsed.pagination.totalWeights, parsed.pagination.totalBudget),
+    );
     expect(parsed.pagination.pageSize).toBe(1);
     expect(parsed.pagination.shownWeights).toBe(1);
     expect(parsed.pagination.shownBudget).toBe(1);
