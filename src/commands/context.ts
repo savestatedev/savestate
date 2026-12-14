@@ -126,6 +126,8 @@ export interface ContextValidateJson {
   pagination: {
     offset: number;
     limit: number | null;
+    page: number | null;
+    totalPages: number | null;
     totalErrors: number;
     totalWarnings: number;
     hasMore: boolean;
@@ -720,6 +722,12 @@ export function getContextValidatePagination(
   return {
     offset: pageOffset,
     limit: limit ?? null,
+    page: limit === undefined ? null : Math.floor(pageOffset / limit) + 1,
+    totalPages: limit === undefined
+      ? null
+      : totalIssues === 0
+        ? 0
+        : Math.ceil(totalIssues / limit),
     totalErrors: result.errors.length,
     totalWarnings: result.warnings.length,
     hasMore,

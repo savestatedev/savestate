@@ -749,6 +749,9 @@ distinguish an intentionally empty config from a stale offset.
 When `context explain --json` uses a page-size option, its pagination envelope
 also includes the 1-based `page` and `totalPages` values; both are `null` when
 no page size was requested.
+When `context validate --json` uses a page-size option, its pagination envelope
+also includes the 1-based `page` and `totalPages` values; both are `null` when
+no page size was requested.
 
 savestate diff <a> <b>                Compare two snapshots
 savestate config                      View/edit configuration
