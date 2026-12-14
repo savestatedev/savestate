@@ -2591,6 +2591,18 @@ describe('CLI docs', () => {
     expect(context).toContain('export function parseContextOffset');
   });
 
+  it('documents context explain --page as bounded page navigation', () => {
+    const contextSection = docs.slice(docs.indexOf('id="context"'), docs.indexOf('id="memory"'));
+    const explainBlock = context.slice(context.indexOf("command('explain"), context.indexOf("command('validate"));
+    expect(contextSection).toContain('savestate context explain run_abc123 --page 2 --page-size 5');
+    expect(contextSection).toContain('1-based candidate page');
+    expect(contextSection).toContain('page</code> and <code>totalPages</code>');
+    expect(readme).toContain('context explain --json` uses a page-size option');
+    expect(explainBlock).toContain(".option('--page <n>'");
+    expect(context).toContain('export function parseContextPage');
+    expect(context).toContain('export function resolveContextExplainOffset');
+  });
+
   it('documents context validate --limit as a bounded positive integer', () => {
     const contextSection = docs.slice(docs.indexOf('id="context"'), docs.indexOf('id="memory"'));
     const validateBlock = context.slice(context.indexOf("command('validate')"), context.indexOf("command('config')"));

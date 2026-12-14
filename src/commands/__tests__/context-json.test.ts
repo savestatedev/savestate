@@ -7,8 +7,11 @@ import {
   formatContextExplainJson,
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
+  formatContextValidatePaginationMessages,
   getContextValidatePagination,
+  parseContextPage,
   resolveContextCompilePageSize,
+  resolveContextExplainOffset,
   resolveContextPageSize,
   resolveContextValidatePageSize,
   type ContextCompileJson,
@@ -25,6 +28,25 @@ describe('savestate context explain --page-size', () => {
     );
     expect(() => resolveContextPageSize(undefined, 'many')).toThrow(
       'Invalid --page-size value "many". Expected a positive integer up to 1000.',
+    );
+  });
+});
+
+describe('savestate context explain --page', () => {
+  it('resolves a one-based page to an offset', () => {
+    expect(parseContextPage(' 2 ')).toBe(2);
+    expect(resolveContextExplainOffset(undefined, '2', 5)).toBe(5);
+  });
+
+  it('requires a page size and rejects mixed navigation modes', () => {
+    expect(() => resolveContextExplainOffset(undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveContextExplainOffset('5', '2', 5)).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => parseContextPage('0')).toThrow(
+      'Invalid --page value "0". Expected a positive integer page number.',
     );
   });
 });
@@ -236,6 +258,16 @@ describe('savestate context --json', () => {
     ]);
   });
 
+  it('formats explain navigation hints with page arguments', () => {
+    expect(formatContextExplainPaginationMessages(explanation({
+      total_candidates: 5,
+      candidates: [candidate(), candidate(), candidate()],
+    }), 2, 2, 'page')).toEqual([
+      'More explanation candidates available; rerun with --page 3 --page-size 2.',
+      'Earlier explanation candidates available; rerun with --page 1 --page-size 2.',
+    ]);
+  });
+
   it('keeps the requested page size when an offset is past the last section', () => {
     const parsed = JSON.parse(formatContextCompileJson(brief(), 2, 8)) as ContextCompileJson;
     expect(parsed.sections).toEqual([]);
@@ -373,6 +405,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       total: 3,
       pageSize: 3,
       hasMore: false,
@@ -399,6 +433,8 @@ describe('savestate context --json', () => {
     expect(empty.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       total: 0,
       pageSize: 0,
       hasMore: false,
@@ -444,6 +480,8 @@ describe('savestate context --json', () => {
     expect(paged.pagination).toEqual({
       offset: 2,
       limit: 2,
+      page: 2,
+      totalPages: 3,
       total: 5,
       pageSize: 2,
       hasMore: true,
@@ -468,6 +506,8 @@ describe('savestate context --json', () => {
     expect(emptyPage.pagination).toEqual({
       offset: 6,
       limit: 2,
+      page: 4,
+      totalPages: 3,
       total: 5,
       pageSize: 2,
       hasMore: false,
@@ -513,6 +553,8 @@ describe('savestate context --json', () => {
       pagination: {
         offset: 0,
         limit: null,
+        page: null,
+        totalPages: null,
         totalErrors: 0,
         totalWarnings: 1,
         hasMore: false,
@@ -548,6 +590,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       totalErrors: 2,
       totalWarnings: 0,
       hasMore: false,
@@ -582,6 +626,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 1,
       limit: 1,
+      page: 2,
+      totalPages: 3,
       totalErrors: 3,
       totalWarnings: 2,
       hasMore: true,
@@ -610,6 +656,8 @@ describe('savestate context --json', () => {
     ).toEqual({
       offset: 1,
       limit: 1,
+      page: 2,
+      totalPages: 3,
       totalErrors: 3,
       totalWarnings: 2,
       hasMore: true,
@@ -617,6 +665,32 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+  });
+
+  it('preserves offset navigation in validation hints', () => {
+    const pagination = getContextValidatePagination(
+      {
+        valid: false,
+        errors: ['e1', 'e2', 'e3'],
+        warnings: [],
+        coverage: {
+          constraints_covered: 0,
+          constraints_total: 0,
+          required_facts_present: false,
+        },
+      },
+      1,
+      1,
+    );
+
+    expect(formatContextValidatePaginationMessages(pagination)).toEqual([
+      'More validation issues available; rerun with --offset 2.',
+      'Earlier validation issues available; rerun with --offset 0.',
+    ]);
+    expect(formatContextValidatePaginationMessages(pagination, 'page')).toEqual([
+      'More validation issues available; rerun with --page 3 --page-size 1.',
+      'Earlier validation issues available; rerun with --page 1 --page-size 1.',
+    ]);
   });
 
   it('suggests the last validation page for a stale offset', () => {

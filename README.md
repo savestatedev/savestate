@@ -725,6 +725,7 @@ savestate context compile              Compile context for an agent run
 savestate context explain <run_id>     Explain a compiled context run
   --limit <n>                          Max candidates to show
   --page-size <n>                      Readable alias for --limit
+  --page <n>                           Show a 1-based candidate page (requires --limit or --page-size)
   --offset <n>                         Skip candidates before --limit
   --json                               Output candidates and pagination metadata
 savestate context validate --file <f>  Validate a context brief JSON file
@@ -745,6 +746,12 @@ Context JSON pages include `guidance` with a single recommended action (`next`,
 reimplementing pagination rules. The `context config --json` envelope also
 includes `emptyReason` (`collection`, `page`, or `null`) so scripts can
 distinguish an intentionally empty config from a stale offset.
+When `context explain --json` uses a page-size option, its pagination envelope
+also includes the 1-based `page` and `totalPages` values; both are `null` when
+no page size was requested.
+When `context validate --json` uses a page-size option, its pagination envelope
+also includes the 1-based `page` and `totalPages` values; both are `null` when
+no page size was requested.
 
 savestate diff <a> <b>                Compare two snapshots
 savestate config                      View/edit configuration
