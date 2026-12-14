@@ -267,6 +267,7 @@ export interface WorktrailJsonSummary {
   tags: WorktrailTag[];
   filters: {
     kind: WorktrailKind | null;
+    changedSince: string | null;
   };
   pagination: {
     maxOffset: number;
@@ -300,6 +301,7 @@ export function formatWorktrailJsonSummary(
   pagination: { limit: number | undefined; offset: number },
   total: number,
   kind: WorktrailKind | null = null,
+  changedSince: string | null = null,
 ): WorktrailJsonSummary {
   const limit = pagination.limit ?? null;
   const shown = tags.length;
@@ -338,7 +340,7 @@ export function formatWorktrailJsonSummary(
 
   return {
     tags: [...tags],
-    filters: { kind },
+    filters: { kind, changedSince },
     pagination: {
       maxOffset: MAX_WORKTRAIL_OFFSET,
       total,
@@ -487,7 +489,7 @@ export async function worktrailCommand(
   const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
   const format = resolveWorktrailFormat(options.format, options.json, options.jsonSummary);
   const output = format === 'json-summary'
-    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length, kind), null, 2)
+    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length, kind, options.changedSince ?? null), null, 2)
     : format === 'json'
       ? JSON.stringify(limitedTags, null, 2)
       : `${formatWorktrailMarkdown(

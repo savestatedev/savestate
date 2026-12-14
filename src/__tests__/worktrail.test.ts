@@ -185,7 +185,7 @@ describe('worktrail tags', () => {
 
     expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
       tags,
-      filters: { kind: null },
+      filters: { kind: null, changedSince: null },
       pagination: {
         maxOffset: 1000,
         total: 5,
@@ -226,8 +226,8 @@ describe('worktrail tags', () => {
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
     });
-    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4, 'verify').filters)
-      .toEqual({ kind: 'verify' });
+    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4, 'verify', 'origin/main').filters)
+      .toEqual({ kind: 'verify', changedSince: 'origin/main' });
     expect(formatWorktrailJsonSummary([], { limit: 2, offset: 6 }, 4).pagination).toMatchObject({
       previousOffset: 2,
       previousPage: 2,
