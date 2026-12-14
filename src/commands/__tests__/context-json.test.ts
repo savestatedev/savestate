@@ -193,6 +193,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       pageSize: 8,
       totalSections: 8,
       hasMore: false,
@@ -238,6 +240,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 1,
       limit: 2,
+      page: 1,
+      totalPages: 4,
       pageSize: 2,
       totalSections: 8,
       hasMore: true,
@@ -255,6 +259,10 @@ describe('savestate context --json', () => {
     expect(formatContextCompilePaginationMessages(8, 2, 8)).toEqual([
       'Earlier RunBrief sections available; rerun with --offset 6.',
       'No RunBrief sections found at this offset; rerun with --offset 6.',
+    ]);
+    expect(formatContextCompilePaginationMessages(8, 2, 2, 'page')).toEqual([
+      'More RunBrief sections available; rerun with --page 3 --page-size 2.',
+      'Earlier RunBrief sections available; rerun with --page 1 --page-size 2.',
     ]);
   });
 
@@ -275,6 +283,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 8,
       limit: 2,
+      page: 5,
+      totalPages: 4,
       pageSize: 2,
       totalSections: 8,
       hasMore: false,
