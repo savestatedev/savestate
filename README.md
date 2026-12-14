@@ -811,6 +811,7 @@ savestate verify <file>               Verify a .savestate file and list componen
 savestate trace list                  List Askable Echoes trace runs (no positional arguments)
   --json                             Output as JSON
   --json-summary, --summary          Output an envelope with pagination metadata (including maxOffset)
+  --adapter <id>                     Show only runs from this adapter
   --offset <n>                       Skip the first N runs (0–1000)
   --page <n>                         Show a 1-based page (requires --limit or --page-size)
   --limit <n>                        Max runs to show (1–1000)
@@ -835,6 +836,7 @@ savestate trace export                Export trace as JSONL (stdout; no position
 `trace show` rejects extra run ids instead of silently ignoring them. `trace list` and
 `trace export` reject positional arguments. For an export, `--offset` paginates the full
 run list, so it cannot be combined with `--run <id>`.
+Use `trace list --adapter <id>` to filter runs before applying `--offset` and the page size.
 Use `--page` as a one-based alternative to `--offset`; it requires `--limit` or
 `--page-size`, and cannot be combined with `--offset`.
 

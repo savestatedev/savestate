@@ -15,6 +15,7 @@ import {
 interface TraceListOptions {
   json?: boolean;
   jsonSummary?: boolean;
+  adapter?: string;
   limit?: string;
   pageSize?: string;
   page?: string;
@@ -98,6 +99,20 @@ export function parseTraceShowRunId(value: string | undefined): string {
   }
 
   return runId;
+}
+
+/** Parse trace list --adapter without silently accepting an empty filter. */
+export function parseTraceAdapter(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+
+  const adapter = value.trim().toLowerCase();
+  if (adapter.length === 0 || /\s/.test(adapter)) {
+    throw new Error(
+      `Invalid --adapter value "${value}". Expected a single non-empty adapter id.`,
+    );
+  }
+
+  return adapter;
 }
 
 const MAX_TRACE_LIST_LIMIT = 1000;
@@ -220,6 +235,15 @@ export function applyTraceListFilters<T>(
     selectTraceRunOffset(runs, parseTraceListOffset(options.offset)),
     parseTraceListLimit(options.limit),
   );
+}
+
+/** Keep only trace runs produced by the requested adapter before pagination. */
+export function filterTraceRunsByAdapter<T extends { adapter: string }>(
+  runs: T[],
+  adapter?: string,
+): T[] {
+  if (adapter === undefined) return runs;
+  return runs.filter((run) => run.adapter.toLowerCase() === adapter);
 }
 
 /** Describe a trace page so interactive users can continue or recover pagination. */
@@ -447,8 +471,11 @@ export function validateTraceCommandArgs(
 /** Reject options that Commander accepts globally but the selected action ignores. */
 export function validateTraceCommandOptions(
   subcommand: TraceSubcommand,
-  options: Pick<TraceCommandOptions, 'format' | 'run'>,
+  options: Pick<TraceCommandOptions, 'adapter' | 'format' | 'run'>,
 ): void {
+  if (subcommand !== 'list' && options.adapter !== undefined) {
+    throw new Error(`Invalid option --adapter for trace ${subcommand}. Use --adapter with trace list.`);
+  }
   if (subcommand !== 'export' && options.format !== undefined) {
     throw new Error(`Invalid option --format for trace ${subcommand}. Use --format with trace export.`);
   }
@@ -799,6 +826,7 @@ export function formatTraceExportJson(input: {
 interface TraceCommandOptions {
   json?: boolean;
   jsonSummary?: boolean;
+  adapter?: string;
   format?: string;
   run?: string;
   limit?: string;
@@ -831,6 +859,7 @@ export function registerTraceCommands(program: Command): void {
     .description('Inspect Askable Echoes trace runs (list, show, export; single non-empty subcommand: list, show, or export; show requires a single non-empty run id)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output paginated JSON summaries for list, show, or export (implies --json)')
+    .option('--adapter <id>', 'Show only trace runs from this adapter (list)')
     // Keep the default in parseTraceExportFormat so validation can distinguish
     // an omitted export-only option from one used on list or show.
     .option('--format <format>', 'Export format')
@@ -844,6 +873,7 @@ export function registerTraceCommands(program: Command): void {
 
 export async function traceListCommand(options: TraceListOptions): Promise<void> {
   validateTraceOutputFlags(options.json, options.jsonSummary);
+  const adapter = parseTraceAdapter(options.adapter);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceListLimit);
   const offset = resolveTraceOffset(
     options.page,
@@ -875,14 +905,15 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
 
   const store = new TraceStore();
   const allRuns = await store.listRuns();
-  const runs = applyTraceListFilters(allRuns, filterOptions);
+  const matchingRuns = filterTraceRunsByAdapter(allRuns, adapter);
+  const runs = applyTraceListFilters(matchingRuns, filterOptions);
 
   if (options.jsonSummary) {
     console.log(formatTraceListSummaryJson({
       runs,
       offset,
       limit,
-      total: allRuns.length,
+      total: matchingRuns.length,
     }));
     return;
   }
@@ -897,11 +928,11 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
 
   if (runs.length === 0) {
     console.log(chalk.dim(
-      allRuns.length === 0
+      matchingRuns.length === 0
         ? '  No trace runs found in .savestate/traces.'
         : '  No trace runs found at this page.',
     ));
-    const hint = formatTracePaginationHint('trace runs', runs.length, allRuns.length, offset, limit, options.page === undefined ? 'offset' : 'page');
+    const hint = formatTracePaginationHint('trace runs', runs.length, matchingRuns.length, offset, limit, options.page === undefined ? 'offset' : 'page');
     if (hint) console.log(chalk.dim(`  ${hint}`));
     console.log();
     return;
@@ -932,7 +963,7 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
     console.log(`  ${row}`);
   }
 
-  const hint = formatTracePaginationHint('trace runs', runs.length, allRuns.length, offset, limit, options.page === undefined ? 'offset' : 'page');
+  const hint = formatTracePaginationHint('trace runs', runs.length, matchingRuns.length, offset, limit, options.page === undefined ? 'offset' : 'page');
   if (hint) console.log(chalk.dim(`  ${hint}`));
 
   console.log();
