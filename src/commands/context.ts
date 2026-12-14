@@ -97,6 +97,8 @@ export interface ContextExplainJson {
   pagination: {
     offset: number;
     limit: number | null;
+    page: number | null;
+    totalPages: number | null;
     total: number;
     pageSize: number;
     hasMore: boolean;
@@ -816,6 +818,12 @@ export function formatContextExplainJson(
     pagination: {
       offset: pageOffset,
       limit: limit ?? null,
+      page: limit === undefined ? null : Math.floor(pageOffset / limit) + 1,
+      totalPages: limit === undefined
+        ? null
+        : explanation.total_candidates === 0
+          ? 0
+          : Math.ceil(explanation.total_candidates / limit),
       total: explanation.total_candidates,
       pageSize,
       hasMore,
@@ -844,7 +852,8 @@ export function formatContextExplainPaginationMessages(
   const messages: string[] = [];
 
   if (hasMore) {
-    messages.push(`More explanation candidates available; rerun with ${rerunHint(pageOffset + shown)}.`);
+    const nextOffset = navigation === 'page' ? pageOffset + pageSize : pageOffset + shown;
+    messages.push(`More explanation candidates available; rerun with ${rerunHint(nextOffset)}.`);
   }
   if (pageOffset > 0) {
     messages.push(`Earlier explanation candidates available; rerun with ${rerunHint(Math.max(0, pageOffset - pageSize))}.`);

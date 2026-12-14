@@ -2596,6 +2596,8 @@ describe('CLI docs', () => {
     const explainBlock = context.slice(context.indexOf("command('explain"), context.indexOf("command('validate"));
     expect(contextSection).toContain('savestate context explain run_abc123 --page 2 --page-size 5');
     expect(contextSection).toContain('1-based candidate page');
+    expect(contextSection).toContain('page</code> and <code>totalPages</code>');
+    expect(readme).toContain('context explain --json` uses a page-size option');
     expect(explainBlock).toContain(".option('--page <n>'");
     expect(context).toContain('export function parseContextPage');
     expect(context).toContain('export function resolveContextExplainOffset');

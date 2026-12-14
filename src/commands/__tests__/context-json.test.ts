@@ -404,6 +404,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       total: 3,
       pageSize: 3,
       hasMore: false,
@@ -430,6 +432,8 @@ describe('savestate context --json', () => {
     expect(empty.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       total: 0,
       pageSize: 0,
       hasMore: false,
@@ -475,6 +479,8 @@ describe('savestate context --json', () => {
     expect(paged.pagination).toEqual({
       offset: 2,
       limit: 2,
+      page: 2,
+      totalPages: 3,
       total: 5,
       pageSize: 2,
       hasMore: true,
@@ -499,6 +505,8 @@ describe('savestate context --json', () => {
     expect(emptyPage.pagination).toEqual({
       offset: 6,
       limit: 2,
+      page: 4,
+      totalPages: 3,
       total: 5,
       pageSize: 2,
       hasMore: false,
