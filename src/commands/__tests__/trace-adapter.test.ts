@@ -68,4 +68,15 @@ describe('savestate trace list --adapter', () => {
       'Invalid option --tag for trace show. Use --tag with trace list or trace export.',
     );
   });
+
+  it('matches legacy adapter and tag values with surrounding whitespace', () => {
+    expect(filterTraceRunsByAdapter([
+      { adapter: ' Claude-Code ', runId: 'run-1' },
+      { adapter: 'chatgpt', runId: 'run-2' },
+    ], 'claude-code').map((run) => run.runId)).toEqual(['run-1']);
+    expect(filterTraceRunsByTag([
+      { tags: [' MVP '], runId: 'run-1' },
+      { tags: ['production'], runId: 'run-2' },
+    ], 'mvp').map((run) => run.runId)).toEqual(['run-1']);
+  });
 });

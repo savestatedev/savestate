@@ -260,7 +260,7 @@ export function filterTraceRunsByAdapter<T extends { adapter: string }>(
   adapter?: string,
 ): T[] {
   if (adapter === undefined) return runs;
-  return runs.filter((run) => run.adapter.toLowerCase() === adapter);
+  return runs.filter((run) => run.adapter.trim().toLowerCase() === adapter);
 }
 
 /** Keep only trace runs carrying the requested tag before pagination. */
@@ -269,7 +269,7 @@ export function filterTraceRunsByTag<T extends { tags?: string[] }>(
   tag?: string,
 ): T[] {
   if (tag === undefined) return runs;
-  return runs.filter((run) => (run.tags ?? []).some((entry) => entry.toLowerCase() === tag));
+  return runs.filter((run) => (run.tags ?? []).some((entry) => entry.trim().toLowerCase() === tag));
 }
 
 /** Describe a trace page so interactive users can continue or recover pagination. */
