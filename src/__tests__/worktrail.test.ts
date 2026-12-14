@@ -95,11 +95,17 @@ describe('worktrail tags', () => {
     await mkdir(join(root, 'src'));
     await mkdir(join(root, 'node_modules'));
     await mkdir(join(root, '.next'));
+    await mkdir(join(root, '.cache'));
+    await mkdir(join(root, 'build'));
+    await mkdir(join(root, 'vendor'));
     await mkdir(join(root, 'nested', '__pycache__'), { recursive: true });
     await writeFile(join(root, 'src', 'second.ts'), '// @why preserve ordering\n// @next update the docs\n');
     await writeFile(join(root, 'src', 'first.ts'), '# @verify run unit tests\n# @depends src/second.ts\n');
     await writeFile(join(root, 'node_modules', 'ignored.ts'), '// @next ignore dependencies\n');
     await writeFile(join(root, '.next', 'ignored.ts'), '// @next ignore generated output\n');
+    await writeFile(join(root, '.cache', 'ignored.ts'), '// @next ignore cache output\n');
+    await writeFile(join(root, 'build', 'ignored.ts'), '// @next ignore build output\n');
+    await writeFile(join(root, 'vendor', 'ignored.ts'), '// @next ignore vendored output\n');
     await writeFile(join(root, 'nested', '__pycache__', 'ignored.pyc'), '# @next ignore bytecode\n');
 
     const tags = await harvestWorktrailTags(root);
