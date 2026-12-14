@@ -26,11 +26,13 @@ import { registerWorktrailCommands } from '../commands/worktrail.js';
 import {
   parseWorktrailFormat as parsePublicWorktrailFormat,
   parseWorktrailLine as parsePublicWorktrailLine,
+  formatWorktrailPaginationHint as formatPublicWorktrailPaginationHint,
   resolveWorktrailFormat as resolvePublicWorktrailFormat,
 } from '../index.js';
 
 describe('worktrail tags', () => {
   it('supports explicit output formats alongside legacy JSON flags', () => {
+    expect(parseWorktrailFormat(' markdown ')).toBe('table');
     expect(parseWorktrailFormat(' pretty ')).toBe('table');
     expect(parseWorktrailFormat('summary')).toBe('json-summary');
     expect(resolveWorktrailFormat(undefined)).toBe('table');
@@ -43,10 +45,12 @@ describe('worktrail tags', () => {
       'Cannot combine --json with --json-summary; choose one output mode.',
     );
     expect(() => parseWorktrailFormat('yaml')).toThrow(
-      'Invalid --format value "yaml"',
+      'Expected one of table, markdown, pretty, text, human, json, json-summary, or summary.',
     );
     expect(parsePublicWorktrailFormat('human')).toBe('table');
     expect(resolvePublicWorktrailFormat('summary')).toBe('json-summary');
+    expect(formatPublicWorktrailPaginationHint({ limit: 2, offset: 0 }, 2, 5))
+      .toBe('Showing tags 1-2 of 5. Next page: --offset 2 (or --page 2).');
   });
 
   it('parses supported comment styles and ignores ordinary prose', () => {
@@ -95,11 +99,17 @@ describe('worktrail tags', () => {
     await mkdir(join(root, 'src'));
     await mkdir(join(root, 'node_modules'));
     await mkdir(join(root, '.next'));
+    await mkdir(join(root, '.cache'));
+    await mkdir(join(root, 'build'));
+    await mkdir(join(root, 'vendor'));
     await mkdir(join(root, 'nested', '__pycache__'), { recursive: true });
     await writeFile(join(root, 'src', 'second.ts'), '// @why preserve ordering\n// @next update the docs\n');
     await writeFile(join(root, 'src', 'first.ts'), '# @verify run unit tests\n# @depends src/second.ts\n');
     await writeFile(join(root, 'node_modules', 'ignored.ts'), '// @next ignore dependencies\n');
     await writeFile(join(root, '.next', 'ignored.ts'), '// @next ignore generated output\n');
+    await writeFile(join(root, '.cache', 'ignored.ts'), '// @next ignore cache output\n');
+    await writeFile(join(root, 'build', 'ignored.ts'), '// @next ignore build output\n');
+    await writeFile(join(root, 'vendor', 'ignored.ts'), '// @next ignore vendored output\n');
     await writeFile(join(root, 'nested', '__pycache__', 'ignored.pyc'), '# @next ignore bytecode\n');
 
     const tags = await harvestWorktrailTags(root);
@@ -111,6 +121,16 @@ describe('worktrail tags', () => {
     ]);
     expect(formatWorktrailMarkdown(tags)).toContain('- [ ] update the docs — `src/second.ts:2`');
     expect(filterWorktrailTags(tags, 'NEXT')).toHaveLength(1);
+
+    const includeGeneratedTags = await harvestWorktrailTags(root, { includeGenerated: true });
+    expect(includeGeneratedTags).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'next', file: '.next/ignored.ts' }),
+      expect.objectContaining({ kind: 'next', file: 'build/ignored.ts' }),
+    ]));
+    expect(includeGeneratedTags).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ file: 'node_modules/ignored.ts' }),
+      expect.objectContaining({ file: 'vendor/ignored.ts' }),
+    ]));
   });
 
   it('ranks tags from changed files before the normal kind order', () => {
@@ -312,12 +332,13 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('Harvest @why, @next, @depends, and @verify');
     expect(command?.helpInformation()).toContain('--json');
     expect(command?.helpInformation()).toContain('--changed-since <ref>');
+    expect(command?.helpInformation()).toContain('--include-generated');
     expect(command?.helpInformation()).toContain('--limit <n>');
     expect(command?.helpInformation()).toContain('--page-size <n>');
     expect(command?.helpInformation()).toContain('--page <n>');
     expect(command?.helpInformation()).toContain('--offset <n>');
     expect(command?.helpInformation()).toContain(
-      'Output format: table, pretty, text, human, json,',
+      'Output format: table, markdown, pretty, text,',
     );
     expect(command?.helpInformation()).toContain('--json-summary, --summary');
     expect(command?.helpInformation()).toContain('--output <path>');

@@ -586,11 +586,12 @@ savestate search <query>              Search across snapshot contents
 savestate worktrail [path]            Harvest tagged handoff context
   --kind <kind>                       Only show next, verify, why, or depends tags
   --changed-since <ref>               Rank tags in files changed since a git ref first
+  --include-generated                 Include generated/cache trees (dependencies and vendor remain excluded)
   --limit <n>                          Maximum number of handoff tags to show (positive integer up to 1000)
   --page-size <n>                      Readable alias for --limit
   --page <n>                           Show a 1-based page (requires --limit or --page-size)
   --offset <n>                         Skip handoff tags before applying --limit (0-1000)
-  --format <format>                   Output format: table, pretty, text, human, json, json-summary, or summary
+  --format <format>                   Output format: table, markdown, pretty, text, human, json, json-summary, or summary
   --json                              Output tags as JSON
   --json-summary, --summary            Output tags with pagination metadata as JSON
   -o, --output <path>                 Write the resume sheet to a file
