@@ -265,14 +265,16 @@ export function parseWorktrailFormat(value: string | undefined): WorktrailFormat
   if (value === undefined) return undefined;
 
   const format = value.trim().toLowerCase();
-  if (format === 'pretty' || format === 'text' || format === 'human') return 'table';
+  if (format === 'markdown' || format === 'pretty' || format === 'text' || format === 'human') {
+    return 'table';
+  }
   if (format === 'summary') return 'json-summary';
   if ((WORKTRAIL_FORMATS as readonly string[]).includes(format)) {
     return format as WorktrailFormat;
   }
 
   throw new Error(
-    `Invalid --format value "${value}". Expected one of table, pretty, text, human, json, json-summary, or summary.`,
+    `Invalid --format value "${value}". Expected one of table, markdown, pretty, text, human, json, json-summary, or summary.`,
   );
 }
 

@@ -32,6 +32,7 @@ import {
 
 describe('worktrail tags', () => {
   it('supports explicit output formats alongside legacy JSON flags', () => {
+    expect(parseWorktrailFormat(' markdown ')).toBe('table');
     expect(parseWorktrailFormat(' pretty ')).toBe('table');
     expect(parseWorktrailFormat('summary')).toBe('json-summary');
     expect(resolveWorktrailFormat(undefined)).toBe('table');
@@ -44,7 +45,7 @@ describe('worktrail tags', () => {
       'Cannot combine --json with --json-summary; choose one output mode.',
     );
     expect(() => parseWorktrailFormat('yaml')).toThrow(
-      'Invalid --format value "yaml"',
+      'Expected one of table, markdown, pretty, text, human, json, json-summary, or summary.',
     );
     expect(parsePublicWorktrailFormat('human')).toBe('table');
     expect(resolvePublicWorktrailFormat('summary')).toBe('json-summary');
@@ -337,7 +338,7 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('--page <n>');
     expect(command?.helpInformation()).toContain('--offset <n>');
     expect(command?.helpInformation()).toContain(
-      'Output format: table, pretty, text, human, json,',
+      'Output format: table, markdown, pretty, text,',
     );
     expect(command?.helpInformation()).toContain('--json-summary, --summary');
     expect(command?.helpInformation()).toContain('--output <path>');
