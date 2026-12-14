@@ -720,6 +720,7 @@ savestate context compile              Compile context for an agent run
   --task <text>                        Task intent to compile for
   --limit <n>                          Max RunBrief sections to show
   --page-size <n>                      Readable alias for --limit
+  --page <n>                           Show a 1-based page (requires --limit or --page-size)
   --offset <n>                         Skip RunBrief sections before --limit
   --json                               Output section counts and pagination metadata
 savestate context explain <run_id>     Explain a compiled context run
@@ -738,6 +739,7 @@ savestate context config               View scoring weights and budget allocatio
   --budget                             Show budget allocation only
   --limit <n>                          Max config rows to show
   --page-size <n>                      Readable alias for --limit
+  --page <n>                           Show a 1-based page (requires --limit or --page-size)
   --offset <n>                         Skip config rows before --limit
   --json                               Output config, pagination, and guidance metadata
 
@@ -746,12 +748,17 @@ Context JSON pages include `guidance` with a single recommended action (`next`,
 reimplementing pagination rules. The `context config --json` envelope also
 includes `emptyReason` (`collection`, `page`, or `null`) so scripts can
 distinguish an intentionally empty config from a stale offset.
+When a page-size option is used, its pagination envelope also includes the
+1-based `page` and `totalPages` values; both are `null` when no page size was
+requested.
 When `context explain --json` uses a page-size option, its pagination envelope
 also includes the 1-based `page` and `totalPages` values; both are `null` when
 no page size was requested.
 When `context validate --json` uses a page-size option, its pagination envelope
 also includes the 1-based `page` and `totalPages` values; both are `null` when
 no page size was requested.
+`context config` also accepts `--page` with `--limit` or `--page-size`, using
+the same one-based navigation as the other context commands.
 
 savestate diff <a> <b>                Compare two snapshots
 savestate config                      View/edit configuration

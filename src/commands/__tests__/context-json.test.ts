@@ -9,6 +9,7 @@ import {
   formatContextValidateJson,
   formatContextValidatePaginationMessages,
   getContextValidatePagination,
+  formatContextConfigPaginationMessages,
   parseContextPage,
   resolveContextCompilePageSize,
   resolveContextExplainOffset,
@@ -193,6 +194,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       pageSize: 8,
       totalSections: 8,
       hasMore: false,
@@ -200,6 +203,7 @@ describe('savestate context --json', () => {
       previousOffset: null,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'none', offset: null });
   });
 
   it('records empty sections as 0', () => {
@@ -238,6 +242,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 1,
       limit: 2,
+      page: 1,
+      totalPages: 4,
       pageSize: 2,
       totalSections: 8,
       hasMore: true,
@@ -245,6 +251,7 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'next', offset: 3 });
   });
 
   it('formats compile navigation hints for human output', () => {
@@ -255,6 +262,10 @@ describe('savestate context --json', () => {
     expect(formatContextCompilePaginationMessages(8, 2, 8)).toEqual([
       'Earlier RunBrief sections available; rerun with --offset 6.',
       'No RunBrief sections found at this offset; rerun with --offset 6.',
+    ]);
+    expect(formatContextCompilePaginationMessages(8, 2, 2, 'page')).toEqual([
+      'More RunBrief sections available; rerun with --page 3 --page-size 2.',
+      'Earlier RunBrief sections available; rerun with --page 1 --page-size 2.',
     ]);
   });
 
@@ -275,6 +286,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 8,
       limit: 2,
+      page: 5,
+      totalPages: 4,
       pageSize: 2,
       totalSections: 8,
       hasMore: false,
@@ -295,6 +308,8 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
+      page: null,
+      totalPages: null,
       pageSize: Math.max(Object.keys(parsed.weights).length, Object.keys(parsed.budget).length),
       shownWeights: Object.keys(parsed.weights).length,
       shownBudget: Object.keys(parsed.budget).length,
@@ -314,6 +329,10 @@ describe('savestate context --json', () => {
     expect(Object.keys(parsed.budget)).toHaveLength(1);
     expect(parsed.pagination.offset).toBe(1);
     expect(parsed.pagination.limit).toBe(1);
+    expect(parsed.pagination.page).toBe(2);
+    expect(parsed.pagination.totalPages).toBe(
+      Math.max(parsed.pagination.totalWeights, parsed.pagination.totalBudget),
+    );
     expect(parsed.pagination.pageSize).toBe(1);
     expect(parsed.pagination.shownWeights).toBe(1);
     expect(parsed.pagination.shownBudget).toBe(1);
@@ -355,6 +374,15 @@ describe('savestate context --json', () => {
     const parsed = JSON.parse(formatContextConfigJson(undefined, 1000)) as ContextConfigJson;
     expect(parsed.pagination.suggestedOffset).toBe(0);
     expect(parsed.guidance).toEqual({ action: 'retry', offset: 0 });
+  });
+
+  it('formats config navigation as one-based page hints when requested', () => {
+    expect(formatContextConfigPaginationMessages(2, 0, true, true, 'page')[0]).toContain(
+      '--page 2 --page-size 2',
+    );
+    expect(formatContextConfigPaginationMessages(2, 2, true, true, 'page')).toContain(
+      'Earlier context config rows available; rerun with --page 1 --page-size 2.',
+    );
   });
 
   it('does not suggest an invalid retry offset when both config sections are hidden', () => {
@@ -489,6 +517,7 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+    expect(paged.guidance).toEqual({ action: 'next', offset: 4 });
 
     const emptyPage = JSON.parse(
       formatContextExplainJson(
@@ -515,6 +544,7 @@ describe('savestate context --json', () => {
       previousOffset: 4,
       suggestedOffset: 4,
     });
+    expect(emptyPage.guidance).toEqual({ action: 'retry', offset: 4 });
   });
 
   it('formats navigation hints for human-readable explanations', () => {
@@ -562,6 +592,7 @@ describe('savestate context --json', () => {
         previousOffset: null,
         suggestedOffset: null,
       },
+      guidance: { action: 'none', offset: null },
       coverage: {
         constraintsCovered: 2,
         constraintsTotal: 2,
@@ -599,6 +630,7 @@ describe('savestate context --json', () => {
       previousOffset: null,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'none', offset: null });
     expect(parsed.coverage.constraintsCovered).toBe(0);
     expect(parsed.coverage.requiredFactsPresent).toBe(false);
   });
@@ -635,6 +667,7 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'next', offset: 2 });
   });
 
   it('reports the next validation offset for human-readable paging', () => {

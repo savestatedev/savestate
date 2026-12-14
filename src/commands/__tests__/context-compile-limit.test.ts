@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   parseContextCompileLimit,
   parseContextCompileOffset,
+  parseContextPage,
+  resolveContextCompileOffset,
   selectContextCompileEntries,
 } from '../context.js';
 
@@ -62,5 +64,16 @@ describe('savestate context compile --limit', () => {
     expect(parseContextCompileOffset('1000')).toBe(1000);
     expect(() => parseContextCompileOffset('-1')).toThrow();
     expect(() => parseContextCompileOffset('1001')).toThrow();
+  });
+
+  it('resolves a one-based page using the selected page size', () => {
+    expect(resolveContextCompileOffset(undefined, '2', 2)).toBe(2);
+    expect(() => resolveContextCompileOffset(undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveContextCompileOffset('2', '2', 2)).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => parseContextPage('0')).toThrow();
   });
 });

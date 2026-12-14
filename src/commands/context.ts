@@ -36,6 +36,8 @@ export interface ContextCompileJson {
   pagination: {
     offset: number;
     limit: number | null;
+    page: number | null;
+    totalPages: number | null;
     pageSize: number;
     totalSections: number;
     hasMore: boolean;
@@ -43,6 +45,12 @@ export interface ContextCompileJson {
     previousOffset: number | null;
     suggestedOffset: number | null;
   };
+  guidance: ContextPaginationGuidance;
+}
+
+export interface ContextPaginationGuidance {
+  action: 'next' | 'previous' | 'retry' | 'none';
+  offset: number | null;
 }
 
 export interface ContextConfigJson {
@@ -56,6 +64,8 @@ export interface ContextConfigJson {
   pagination: {
     offset: number;
     limit: number | null;
+    page: number | null;
+    totalPages: number | null;
     pageSize: number;
     shownWeights: number;
     shownBudget: number;
@@ -106,6 +116,7 @@ export interface ContextExplainJson {
     previousOffset: number | null;
     suggestedOffset: number | null;
   };
+  guidance: ContextPaginationGuidance;
   candidates: ContextExplainCandidateJson[];
 }
 
@@ -135,6 +146,7 @@ export interface ContextValidateJson {
     previousOffset: number | null;
     suggestedOffset: number | null;
   };
+  guidance: ContextPaginationGuidance;
   coverage: {
     constraintsCovered: number;
     constraintsTotal: number;
@@ -156,6 +168,18 @@ const DEFAULT_CONTEXT_EXPLAIN_LIMIT = 10;
 const MAX_CONTEXT_EXPLAIN_LIMIT = 1000;
 const MAX_CONTEXT_EXPLAIN_OFFSET = 1000;
 const MAX_CONTEXT_COMPILE_OFFSET = 1000;
+
+function getContextPaginationGuidance(
+  hasMore: boolean,
+  nextOffset: number | null,
+  previousOffset: number | null,
+  suggestedOffset: number | null,
+): ContextPaginationGuidance {
+  if (hasMore && nextOffset !== null) return { action: 'next', offset: nextOffset };
+  if (suggestedOffset !== null) return { action: 'retry', offset: suggestedOffset };
+  if (previousOffset !== null) return { action: 'previous', offset: previousOffset };
+  return { action: 'none', offset: null };
+}
 
 /** Parse context explain --limit without turning user input errors into an empty candidate list. */
 export function parseContextLimit(value: string | undefined): number | undefined {
@@ -280,6 +304,31 @@ export function parseContextCompileOffset(value: string | undefined): number | u
   return offset;
 }
 
+/** Resolve a one-based compile page into the bounded offset contract. */
+export function resolveContextCompileOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseContextCompileOffset(offsetValue);
+  const page = parseContextPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_CONTEXT_COMPILE_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_CONTEXT_COMPILE_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 /** Page RunBrief section rows with --offset and --limit. */
 export function selectContextCompileEntries<T>(
   entries: T[],
@@ -394,6 +443,31 @@ export function parseContextConfigOffset(value: string | undefined): number | un
     );
   }
   return offset;
+}
+
+/** Resolve a one-based config page into the bounded offset contract. */
+export function resolveContextConfigOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseContextConfigOffset(offsetValue);
+  const page = parseContextPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_CONTEXT_CONFIG_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_CONTEXT_CONFIG_OFFSET}.`,
+    );
+  }
+  return resolved;
 }
 
 const MAX_CONTEXT_COMPILE_LIMIT = 1000;
@@ -549,6 +623,8 @@ export function formatContextCompileJson(
     pagination: {
       offset: pageOffset,
       limit: limit ?? null,
+      page: limit === undefined ? null : Math.floor(pageOffset / limit) + 1,
+      totalPages: limit === undefined ? null : Math.ceil(sectionRows.length / limit),
       pageSize,
       totalSections: sectionRows.length,
       hasMore,
@@ -556,6 +632,12 @@ export function formatContextCompileJson(
       previousOffset,
       suggestedOffset,
     },
+    guidance: getContextPaginationGuidance(
+      hasMore,
+      hasMore ? pageOffset + sections.length : null,
+      previousOffset,
+      suggestedOffset,
+    ),
   };
   return JSON.stringify(record, null, 2);
 }
@@ -564,23 +646,28 @@ export function formatContextCompilePaginationMessages(
   totalSections: number,
   limit?: number,
   offset?: number,
+  navigation: 'offset' | 'page' = 'offset',
 ): string[] {
   const pageOffset = offset ?? 0;
   const pageSize = limit ?? totalSections;
   const shown = selectContextCompileEntries(Array.from({ length: totalSections }), limit, offset).length;
+  const rerunHint = (targetOffset: number): string => navigation === 'page' && limit !== undefined
+    ? `--page ${Math.floor(targetOffset / limit) + 1} --page-size ${limit}`
+    : `--offset ${targetOffset}`;
   const messages: string[] = [];
 
   if (pageOffset + shown < totalSections) {
-    messages.push(`More RunBrief sections available; rerun with --offset ${pageOffset + shown}.`);
+    const nextOffset = navigation === 'page' && limit !== undefined ? pageOffset + limit : pageOffset + shown;
+    messages.push(`More RunBrief sections available; rerun with ${rerunHint(nextOffset)}.`);
   }
   if (limit !== undefined && pageOffset > 0) {
-    messages.push(`Earlier RunBrief sections available; rerun with --offset ${Math.max(0, pageOffset - pageSize)}.`);
+    messages.push(`Earlier RunBrief sections available; rerun with ${rerunHint(Math.max(0, pageOffset - pageSize))}.`);
   }
   if (shown === 0 && totalSections > 0) {
     const suggestedOffset = limit === undefined
       ? 0
       : Math.floor((totalSections - 1) / pageSize) * pageSize;
-    messages.push(`No RunBrief sections found at this offset; rerun with --offset ${suggestedOffset}.`);
+    messages.push(`No RunBrief sections found at this offset; rerun with ${rerunHint(suggestedOffset)}.`);
   }
   return messages;
 }
@@ -635,6 +722,12 @@ export function formatContextConfigJson(
     pagination: {
       offset: pageOffset,
       limit: limit ?? null,
+      page: limit === undefined ? null : Math.floor(pageOffset / limit) + 1,
+      totalPages: limit === undefined
+        ? null
+        : totalEntries === 0
+          ? 0
+          : Math.ceil(totalEntries / limit),
       pageSize,
       shownWeights: weightEntries.length,
       shownBudget: budgetEntries.length,
@@ -656,6 +749,7 @@ export function formatContextConfigPaginationMessages(
   offset?: number,
   showWeights = true,
   showBudget = true,
+  navigation: 'offset' | 'page' = 'offset',
 ): string[] {
   const total = Math.max(
     showWeights ? Object.keys(DEFAULT_SCORING_WEIGHTS).length : 0,
@@ -664,19 +758,23 @@ export function formatContextConfigPaginationMessages(
   const pageOffset = offset ?? 0;
   const pageSize = limit ?? total;
   const shown = Math.min(Math.max(total - pageOffset, 0), pageSize);
+  const rerunHint = (targetOffset: number): string => navigation === 'page' && limit !== undefined
+    ? `--page ${Math.floor(targetOffset / limit) + 1} --page-size ${limit}`
+    : `--offset ${targetOffset}`;
   const messages: string[] = [];
 
   if (pageOffset + shown < total) {
-    messages.push(`More context config rows available; rerun with --offset ${pageOffset + shown}.`);
+    const nextOffset = navigation === 'page' && limit !== undefined ? pageOffset + limit : pageOffset + shown;
+    messages.push(`More context config rows available; rerun with ${rerunHint(nextOffset)}.`);
   }
   if (limit !== undefined && pageOffset > 0) {
-    messages.push(`Earlier context config rows available; rerun with --offset ${Math.max(0, pageOffset - pageSize)}.`);
+    messages.push(`Earlier context config rows available; rerun with ${rerunHint(Math.max(0, pageOffset - pageSize))}.`);
   }
   if (shown === 0 && total > 0) {
     const suggestedOffset = limit === undefined
       ? 0
       : Math.floor((total - 1) / pageSize) * pageSize;
-    messages.push(`No context config rows found at this offset; rerun with --offset ${suggestedOffset}.`);
+    messages.push(`No context config rows found at this offset; rerun with ${rerunHint(suggestedOffset)}.`);
   }
   return messages;
 }
@@ -694,6 +792,12 @@ export function formatContextValidateJson(
     errors: selectContextValidateIssues(result.errors, limit, offset),
     warnings: selectContextValidateIssues(result.warnings, limit, offset),
     pagination,
+    guidance: getContextPaginationGuidance(
+      pagination.hasMore,
+      pagination.nextOffset,
+      pagination.previousOffset,
+      pagination.suggestedOffset,
+    ),
     coverage: {
       constraintsCovered: result.coverage.constraints_covered,
       constraintsTotal: result.coverage.constraints_total,
@@ -840,6 +944,12 @@ export function formatContextExplainJson(
       previousOffset,
       suggestedOffset,
     },
+    guidance: getContextPaginationGuidance(
+      hasMore,
+      hasMore ? pageOffset + candidates.length : null,
+      previousOffset,
+      suggestedOffset,
+    ),
     candidates,
   };
   return JSON.stringify(record, null, 2);
@@ -985,6 +1095,7 @@ export function registerContextCommands(program: Command): void {
     .option('-b, --budget <tokens>', 'Token budget', '4000')
     .option('--limit <n>', 'Maximum number of RunBrief section rows to show')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based RunBrief section page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N RunBrief section rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action(async (options) => {
@@ -992,7 +1103,7 @@ export function registerContextCommands(program: Command): void {
       const agentId = parseContextAgent(options.agent);
       const task = parseContextTask(options.task);
       const limit = resolveContextCompilePageSize(options.limit, options.pageSize);
-      const offset = parseContextCompileOffset(options.offset);
+      const offset = resolveContextCompileOffset(options.offset, options.page, limit);
 
       const request: CompileRequest = {
         agent_id: agentId ?? options.agent,
@@ -1038,7 +1149,12 @@ export function registerContextCommands(program: Command): void {
       for (const row of selectContextCompileEntries(sectionRows, limit, offset)) {
         console.log(row);
       }
-      for (const message of formatContextCompilePaginationMessages(sectionRows.length, limit, offset)) {
+      for (const message of formatContextCompilePaginationMessages(
+        sectionRows.length,
+        limit,
+        offset,
+        options.page === undefined ? 'offset' : 'page',
+      )) {
         console.log(message);
       }
     });
@@ -1189,11 +1305,12 @@ export function registerContextCommands(program: Command): void {
     .option('--budget', 'Show budget allocation')
     .option('--limit <n>', 'Maximum number of scoring weight or budget allocation rows to show')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based config page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N scoring weight or budget allocation rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action((options) => {
       const limit = resolveContextConfigPageSize(options.limit, options.pageSize);
-      const offset = parseContextConfigOffset(options.offset);
+      const offset = resolveContextConfigOffset(options.offset, options.page, limit);
       if (options.json) {
         const showWeights = options.weights || (!options.weights && !options.budget);
         const showBudget = options.budget || (!options.weights && !options.budget);
@@ -1219,7 +1336,13 @@ export function registerContextCommands(program: Command): void {
 
       const showWeights = options.weights || (!options.weights && !options.budget);
       const showBudget = options.budget || (!options.weights && !options.budget);
-      for (const message of formatContextConfigPaginationMessages(limit, offset, showWeights, showBudget)) {
+      for (const message of formatContextConfigPaginationMessages(
+        limit,
+        offset,
+        showWeights,
+        showBudget,
+        options.page === undefined ? 'offset' : 'page',
+      )) {
         console.log(message);
       }
     });
