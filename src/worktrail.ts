@@ -143,6 +143,17 @@ export function formatWorktrailMarkdown(
   return lines.join('\n');
 }
 
+/** Keep human-readable handoffs explicit about the filters that shaped them. */
+export function formatWorktrailFilterHint(
+  kind: WorktrailKind | null = null,
+  changedSince: string | null = null,
+): string | null {
+  const filters: string[] = [];
+  if (kind !== null) filters.push(`kind=@${kind}`);
+  if (changedSince !== null) filters.push(`changed since ${changedSince}`);
+  return filters.length === 0 ? null : `Scope: ${filters.join('; ')}.\n\n`;
+}
+
 /** Explain how to continue when human-readable output is paginated. */
 export function formatWorktrailPaginationHint(
   pagination: { limit: number | undefined; offset: number },
@@ -171,7 +182,9 @@ export function formatWorktrailPaginationHint(
       : `Showing tags ${first}-${last} of ${total}. ${hints.join(' ')}`;
   }
 
-  const page = Math.floor(pagination.offset / limit) + 1;
+  const page = pagination.offset % limit === 0
+    ? Math.floor(pagination.offset / limit) + 1
+    : null;
   const pageHint = (targetOffset: number): string =>
     targetOffset % limit === 0
       ? ` (or --page ${Math.floor(targetOffset / limit) + 1})`
@@ -182,7 +195,8 @@ export function formatWorktrailPaginationHint(
       Math.floor((total - 1) / limit) * limit,
       MAX_WORKTRAIL_OFFSET,
     );
-    return `No tags on page ${page}. Try --offset ${suggestedOffset}${pageHint(suggestedOffset)} to view the last available page.`;
+    const location = page === null ? `at offset ${pagination.offset}` : `on page ${page}`;
+    return `No tags ${location}. Try --offset ${suggestedOffset}${pageHint(suggestedOffset)} to view the last available page.`;
   }
 
   const first = pagination.offset + 1;
@@ -262,6 +276,10 @@ export function resolveWorktrailFormat(
 
 export interface WorktrailJsonSummary {
   tags: WorktrailTag[];
+  filters: {
+    kind: WorktrailKind | null;
+    changedSince: string | null;
+  };
   pagination: {
     maxOffset: number;
     total: number;
@@ -293,6 +311,8 @@ export function formatWorktrailJsonSummary(
   tags: readonly WorktrailTag[],
   pagination: { limit: number | undefined; offset: number },
   total: number,
+  kind: WorktrailKind | null = null,
+  changedSince: string | null = null,
 ): WorktrailJsonSummary {
   const limit = pagination.limit ?? null;
   const shown = tags.length;
@@ -331,6 +351,7 @@ export function formatWorktrailJsonSummary(
 
   return {
     tags: [...tags],
+    filters: { kind, changedSince },
     pagination: {
       maxOffset: MAX_WORKTRAIL_OFFSET,
       total,
@@ -475,15 +496,19 @@ export async function worktrailCommand(
     filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
     changedFiles,
   );
+  const kind = options.kind === undefined ? null : options.kind.trim().toLowerCase() as WorktrailKind;
   const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
   const format = resolveWorktrailFormat(options.format, options.json, options.jsonSummary);
   const output = format === 'json-summary'
-    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length), null, 2)
+    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length, kind, options.changedSince ?? null), null, 2)
     : format === 'json'
       ? JSON.stringify(limitedTags, null, 2)
       : `${formatWorktrailMarkdown(
         limitedTags,
         tags.length > 0 ? 'No worktrail tags on this page.' : undefined,
+      ).replace(
+        '# SaveState worktrail\n\n',
+        `# SaveState worktrail\n\n${formatWorktrailFilterHint(kind, options.changedSince ?? null) ?? ''}`,
       )}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
 
   if (options.output) {

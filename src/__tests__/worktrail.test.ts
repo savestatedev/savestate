@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterWorktrailTags,
   formatWorktrailJsonSummary,
+  formatWorktrailFilterHint,
   formatWorktrailMarkdown,
   formatWorktrailPaginationHint,
   harvestWorktrailTags,
@@ -185,6 +186,7 @@ describe('worktrail tags', () => {
 
     expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
       tags,
+      filters: { kind: null, changedSince: null },
       pagination: {
         maxOffset: 1000,
         total: 5,
@@ -225,6 +227,8 @@ describe('worktrail tags', () => {
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
     });
+    expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4, 'verify', 'origin/main').filters)
+      .toEqual({ kind: 'verify', changedSince: 'origin/main' });
     expect(formatWorktrailJsonSummary([], { limit: 2, offset: 6 }, 4).pagination).toMatchObject({
       previousOffset: 2,
       previousPage: 2,
@@ -268,6 +272,12 @@ describe('worktrail tags', () => {
     });
   });
 
+  it('makes human-readable filtered handoffs self-describing', () => {
+    expect(formatWorktrailFilterHint('verify', 'origin/main'))
+      .toBe('Scope: kind=@verify; changed since origin/main.\n\n');
+    expect(formatWorktrailFilterHint()).toBeNull();
+  });
+
   it('adds continuation guidance to paged human-readable output', () => {
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 0 }, 2, 5))
       .toBe('Showing tags 1-2 of 5. Next page: --offset 2 (or --page 2).');
@@ -277,6 +287,8 @@ describe('worktrail tags', () => {
       .toBe('Showing tags 3-4 of 5. Previous page: --offset 0 (or --page 1). Next page: --offset 4 (or --page 3).');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 4 }, 0, 4))
       .toBe('No tags on page 3. Try --offset 2 (or --page 2) to view the last available page.');
+    expect(formatWorktrailPaginationHint({ limit: 2, offset: 3 }, 0, 3))
+      .toBe('No tags at offset 3. Try --offset 2 (or --page 2) to view the last available page.');
     expect(formatWorktrailMarkdown([], 'No worktrail tags on this page.'))
       .toContain('No worktrail tags on this page.');
     expect(formatWorktrailPaginationHint({ limit: 2, offset: 3 }, 1, 5))

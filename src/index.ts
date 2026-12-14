@@ -43,6 +43,7 @@ export { encrypt, decrypt, verify } from './encryption.js';
 // Worktrail tags
 export {
   filterWorktrailTags,
+  formatWorktrailFilterHint,
   formatWorktrailJsonSummary,
   formatWorktrailMarkdown,
   getChangedWorktrailFiles,

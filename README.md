@@ -599,8 +599,13 @@ savestate worktrail [path]            Harvest tagged handoff context
 `previousOffset`, `suggestedOffset`, and `guidance`) so scripts can recover from
 an empty page without recalculating the nearest available offset. It also
 reports `remaining` and `isLastPage` for consumers that need to decide whether
-to request another page. On an empty page, `previousOffset` and `guidance`
-both point to the nearest available page.
+to request another page. The `filters.kind` field preserves the active
+`--kind` filter (or `null` when all tag kinds are included). On an empty page,
+`previousOffset` and `guidance` both point to the nearest available page.
+
+Human-readable worktrail output includes a `Scope` line when `--kind` or
+`--changed-since` is active, so a copied handoff stays clear about which tags it
+contains.
 
 Human-readable worktrail pages include a short continuation hint after the
 resume sheet, such as `Next page: --offset 20 (or --page 2)`; an empty page
