@@ -7,6 +7,7 @@ import {
   formatContextExplainJson,
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
+  formatContextValidatePaginationMessages,
   getContextValidatePagination,
   parseContextPage,
   resolveContextCompilePageSize,
@@ -664,6 +665,32 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+  });
+
+  it('preserves offset navigation in validation hints', () => {
+    const pagination = getContextValidatePagination(
+      {
+        valid: false,
+        errors: ['e1', 'e2', 'e3'],
+        warnings: [],
+        coverage: {
+          constraints_covered: 0,
+          constraints_total: 0,
+          required_facts_present: false,
+        },
+      },
+      1,
+      1,
+    );
+
+    expect(formatContextValidatePaginationMessages(pagination)).toEqual([
+      'More validation issues available; rerun with --offset 2.',
+      'Earlier validation issues available; rerun with --offset 0.',
+    ]);
+    expect(formatContextValidatePaginationMessages(pagination, 'page')).toEqual([
+      'More validation issues available; rerun with --page 3 --page-size 1.',
+      'Earlier validation issues available; rerun with --page 1 --page-size 1.',
+    ]);
   });
 
   it('suggests the last validation page for a stale offset', () => {

@@ -739,9 +739,10 @@ export function getContextValidatePagination(
 
 export function formatContextValidatePaginationMessages(
   pagination: ContextValidatePagination,
+  navigation: 'offset' | 'page' = 'offset',
 ): string[] {
   const rerunHint = (offset: number): string => {
-    if (pagination.limit === null) return `--offset ${offset}`;
+    if (navigation === 'offset' || pagination.limit === null) return `--offset ${offset}`;
     const page = Math.floor(offset / pagination.limit) + 1;
     return `--page ${page} --page-size ${pagination.limit}`;
   };
@@ -1168,7 +1169,10 @@ export function registerContextCommands(program: Command): void {
         }
       }
       const pagination = getContextValidatePagination(result, limit, offset);
-      for (const message of formatContextValidatePaginationMessages(pagination)) {
+      for (const message of formatContextValidatePaginationMessages(
+        pagination,
+        options.page === undefined ? 'offset' : 'page',
+      )) {
         console.log(message);
       }
       console.log(
