@@ -203,6 +203,7 @@ describe('savestate context --json', () => {
       previousOffset: null,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'none', offset: null });
   });
 
   it('records empty sections as 0', () => {
@@ -250,6 +251,7 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'next', offset: 3 });
   });
 
   it('formats compile navigation hints for human output', () => {
@@ -515,6 +517,7 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+    expect(paged.guidance).toEqual({ action: 'next', offset: 4 });
 
     const emptyPage = JSON.parse(
       formatContextExplainJson(
@@ -541,6 +544,7 @@ describe('savestate context --json', () => {
       previousOffset: 4,
       suggestedOffset: 4,
     });
+    expect(emptyPage.guidance).toEqual({ action: 'retry', offset: 4 });
   });
 
   it('formats navigation hints for human-readable explanations', () => {
@@ -588,6 +592,7 @@ describe('savestate context --json', () => {
         previousOffset: null,
         suggestedOffset: null,
       },
+      guidance: { action: 'none', offset: null },
       coverage: {
         constraintsCovered: 2,
         constraintsTotal: 2,
@@ -625,6 +630,7 @@ describe('savestate context --json', () => {
       previousOffset: null,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'none', offset: null });
     expect(parsed.coverage.constraintsCovered).toBe(0);
     expect(parsed.coverage.requiredFactsPresent).toBe(false);
   });
@@ -661,6 +667,7 @@ describe('savestate context --json', () => {
       previousOffset: 0,
       suggestedOffset: null,
     });
+    expect(parsed.guidance).toEqual({ action: 'next', offset: 2 });
   });
 
   it('reports the next validation offset for human-readable paging', () => {

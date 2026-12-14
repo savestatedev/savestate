@@ -45,6 +45,12 @@ export interface ContextCompileJson {
     previousOffset: number | null;
     suggestedOffset: number | null;
   };
+  guidance: ContextPaginationGuidance;
+}
+
+export interface ContextPaginationGuidance {
+  action: 'next' | 'previous' | 'retry' | 'none';
+  offset: number | null;
 }
 
 export interface ContextConfigJson {
@@ -110,6 +116,7 @@ export interface ContextExplainJson {
     previousOffset: number | null;
     suggestedOffset: number | null;
   };
+  guidance: ContextPaginationGuidance;
   candidates: ContextExplainCandidateJson[];
 }
 
@@ -139,6 +146,7 @@ export interface ContextValidateJson {
     previousOffset: number | null;
     suggestedOffset: number | null;
   };
+  guidance: ContextPaginationGuidance;
   coverage: {
     constraintsCovered: number;
     constraintsTotal: number;
@@ -160,6 +168,18 @@ const DEFAULT_CONTEXT_EXPLAIN_LIMIT = 10;
 const MAX_CONTEXT_EXPLAIN_LIMIT = 1000;
 const MAX_CONTEXT_EXPLAIN_OFFSET = 1000;
 const MAX_CONTEXT_COMPILE_OFFSET = 1000;
+
+function getContextPaginationGuidance(
+  hasMore: boolean,
+  nextOffset: number | null,
+  previousOffset: number | null,
+  suggestedOffset: number | null,
+): ContextPaginationGuidance {
+  if (hasMore && nextOffset !== null) return { action: 'next', offset: nextOffset };
+  if (suggestedOffset !== null) return { action: 'retry', offset: suggestedOffset };
+  if (previousOffset !== null) return { action: 'previous', offset: previousOffset };
+  return { action: 'none', offset: null };
+}
 
 /** Parse context explain --limit without turning user input errors into an empty candidate list. */
 export function parseContextLimit(value: string | undefined): number | undefined {
@@ -612,6 +632,12 @@ export function formatContextCompileJson(
       previousOffset,
       suggestedOffset,
     },
+    guidance: getContextPaginationGuidance(
+      hasMore,
+      hasMore ? pageOffset + sections.length : null,
+      previousOffset,
+      suggestedOffset,
+    ),
   };
   return JSON.stringify(record, null, 2);
 }
@@ -766,6 +792,12 @@ export function formatContextValidateJson(
     errors: selectContextValidateIssues(result.errors, limit, offset),
     warnings: selectContextValidateIssues(result.warnings, limit, offset),
     pagination,
+    guidance: getContextPaginationGuidance(
+      pagination.hasMore,
+      pagination.nextOffset,
+      pagination.previousOffset,
+      pagination.suggestedOffset,
+    ),
     coverage: {
       constraintsCovered: result.coverage.constraints_covered,
       constraintsTotal: result.coverage.constraints_total,
@@ -912,6 +944,12 @@ export function formatContextExplainJson(
       previousOffset,
       suggestedOffset,
     },
+    guidance: getContextPaginationGuidance(
+      hasMore,
+      hasMore ? pageOffset + candidates.length : null,
+      previousOffset,
+      suggestedOffset,
+    ),
     candidates,
   };
   return JSON.stringify(record, null, 2);
