@@ -812,6 +812,7 @@ savestate trace list                  List Askable Echoes trace runs (no positio
   --json                             Output as JSON
   --json-summary, --summary          Output an envelope with pagination metadata (including maxOffset)
   --adapter <id>                     Show or export only runs from this adapter (list or export)
+  --tag <tag>                       Show or export only runs with this tag (list or export)
   --offset <n>                       Skip the first N runs (0–1000)
   --page <n>                         Show a 1-based page (requires --limit or --page-size)
   --limit <n>                        Max runs to show (1–1000)
@@ -837,6 +838,7 @@ savestate trace export                Export trace as JSONL (stdout; no position
 `trace export` reject positional arguments. For an export, `--offset` paginates the full
 run list, so it cannot be combined with `--run <id>`.
 Use `trace list --adapter <id>` or `trace export --adapter <id>` to filter runs before applying `--offset` and the page size.
+Use `trace list --tag <tag>` or `trace export --tag <tag>` to filter runs by a case-insensitive tag before applying pagination.
 Use `--page` as a one-based alternative to `--offset`; it requires `--limit` or
 `--page-size`, and cannot be combined with `--offset`.
 

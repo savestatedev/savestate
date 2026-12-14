@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTraceExportFilters,
   filterTraceRunsByAdapter,
+  filterTraceRunsByTag,
   parseTraceAdapter,
+  parseTraceTag,
   validateTraceCommandOptions,
 } from '../trace.js';
 
@@ -20,6 +22,13 @@ describe('savestate trace list --adapter', () => {
   it.each(['', '   ', 'claude code'])('rejects invalid adapter values', (value) => {
     expect(() => parseTraceAdapter(value)).toThrow(
       `Invalid --adapter value "${value}". Expected a single non-empty adapter id.`,
+    );
+  });
+
+  it('normalizes and validates a single tag', () => {
+    expect(parseTraceTag(' MVP ')).toBe('mvp');
+    expect(() => parseTraceTag('trace tag')).toThrow(
+      'Invalid --tag value "trace tag". Expected a single non-empty trace tag.',
     );
   });
 
@@ -47,5 +56,16 @@ describe('savestate trace list --adapter', () => {
 
   it('allows the adapter filter on trace export', () => {
     expect(() => validateTraceCommandOptions('export', { adapter: 'claude-code' })).not.toThrow();
+  });
+
+  it('filters tags case-insensitively before pagination', () => {
+    expect(filterTraceRunsByTag([
+      { tags: ['MVP'], runId: 'run-1' },
+      { tags: ['production'], runId: 'run-2' },
+      { runId: 'run-3' },
+    ], 'mvp').map((run) => run.runId)).toEqual(['run-1']);
+    expect(() => validateTraceCommandOptions('show', { tag: 'mvp' })).toThrow(
+      'Invalid option --tag for trace show. Use --tag with trace list or trace export.',
+    );
   });
 });

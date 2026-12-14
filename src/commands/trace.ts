@@ -16,6 +16,7 @@ interface TraceListOptions {
   json?: boolean;
   jsonSummary?: boolean;
   adapter?: string;
+  tag?: string;
   limit?: string;
   pageSize?: string;
   page?: string;
@@ -35,6 +36,7 @@ interface TraceExportOptions {
   format?: string;
   run?: string;
   adapter?: string;
+  tag?: string;
   json?: boolean;
   jsonSummary?: boolean;
   limit?: string;
@@ -114,6 +116,20 @@ export function parseTraceAdapter(value: string | undefined): string | undefined
   }
 
   return adapter;
+}
+
+/** Parse trace list/export --tag without silently accepting an empty filter. */
+export function parseTraceTag(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+
+  const tag = value.trim().toLowerCase();
+  if (tag.length === 0 || /\s/.test(tag)) {
+    throw new Error(
+      `Invalid --tag value "${value}". Expected a single non-empty trace tag.`,
+    );
+  }
+
+  return tag;
 }
 
 const MAX_TRACE_LIST_LIMIT = 1000;
@@ -245,6 +261,15 @@ export function filterTraceRunsByAdapter<T extends { adapter: string }>(
 ): T[] {
   if (adapter === undefined) return runs;
   return runs.filter((run) => run.adapter.toLowerCase() === adapter);
+}
+
+/** Keep only trace runs carrying the requested tag before pagination. */
+export function filterTraceRunsByTag<T extends { tags?: string[] }>(
+  runs: T[],
+  tag?: string,
+): T[] {
+  if (tag === undefined) return runs;
+  return runs.filter((run) => (run.tags ?? []).some((entry) => entry.toLowerCase() === tag));
 }
 
 /** Describe a trace page so interactive users can continue or recover pagination. */
@@ -472,10 +497,13 @@ export function validateTraceCommandArgs(
 /** Reject options that Commander accepts globally but the selected action ignores. */
 export function validateTraceCommandOptions(
   subcommand: TraceSubcommand,
-  options: Pick<TraceCommandOptions, 'adapter' | 'format' | 'run'>,
+  options: Pick<TraceCommandOptions, 'adapter' | 'tag' | 'format' | 'run'>,
 ): void {
   if (subcommand === 'show' && options.adapter !== undefined) {
     throw new Error(`Invalid option --adapter for trace ${subcommand}. Use --adapter with trace list or trace export.`);
+  }
+  if (subcommand === 'show' && options.tag !== undefined) {
+    throw new Error(`Invalid option --tag for trace ${subcommand}. Use --tag with trace list or trace export.`);
   }
   if (subcommand !== 'export' && options.format !== undefined) {
     throw new Error(`Invalid option --format for trace ${subcommand}. Use --format with trace export.`);
@@ -828,6 +856,7 @@ interface TraceCommandOptions {
   json?: boolean;
   jsonSummary?: boolean;
   adapter?: string;
+  tag?: string;
   format?: string;
   run?: string;
   limit?: string;
@@ -861,6 +890,7 @@ export function registerTraceCommands(program: Command): void {
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output paginated JSON summaries for list, show, or export (implies --json)')
     .option('--adapter <id>', 'Show or export only trace runs from this adapter (list or export)')
+    .option('--tag <tag>', 'Show or export only trace runs with this tag (list or export)')
     // Keep the default in parseTraceExportFormat so validation can distinguish
     // an omitted export-only option from one used on list or show.
     .option('--format <format>', 'Export format')
@@ -875,6 +905,7 @@ export function registerTraceCommands(program: Command): void {
 export async function traceListCommand(options: TraceListOptions): Promise<void> {
   validateTraceOutputFlags(options.json, options.jsonSummary);
   const adapter = parseTraceAdapter(options.adapter);
+  const tag = parseTraceTag(options.tag);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceListLimit);
   const offset = resolveTraceOffset(
     options.page,
@@ -906,7 +937,7 @@ export async function traceListCommand(options: TraceListOptions): Promise<void>
 
   const store = new TraceStore();
   const allRuns = await store.listRuns();
-  const matchingRuns = filterTraceRunsByAdapter(allRuns, adapter);
+  const matchingRuns = filterTraceRunsByTag(filterTraceRunsByAdapter(allRuns, adapter), tag);
   const runs = applyTraceListFilters(matchingRuns, filterOptions);
 
   if (options.jsonSummary) {
@@ -1069,6 +1100,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   const format = parseTraceExportFormat(options.format);
   const run = parseTraceRun(options.run) ?? 'all';
   const adapter = parseTraceAdapter(options.adapter);
+  const tag = parseTraceTag(options.tag);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceExportLimit);
   validateTraceExportOptions(options.run, options.offset, options.page);
   const offset = resolveTraceOffset(
@@ -1103,7 +1135,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
 
   if (wantsJsonSummary) {
     const allRuns = await store.listRuns();
-    const matchingRuns = filterTraceRunsByAdapter(allRuns, adapter);
+    const matchingRuns = filterTraceRunsByTag(filterTraceRunsByAdapter(allRuns, adapter), tag);
     const candidateRuns = run === 'all' ? matchingRuns : matchingRuns.filter((entry) => entry.run_id === run);
     const runs = applyTraceExportFilters(
       candidateRuns,
@@ -1132,7 +1164,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
     return;
   }
 
-  if (offset === undefined && limit === undefined && adapter === undefined) {
+  if (offset === undefined && limit === undefined && adapter === undefined && tag === undefined) {
     if (run !== 'all') {
       const matchingRuns = await store.listRuns();
       if (!matchingRuns.some((entry) => entry.run_id === run)) {
@@ -1145,7 +1177,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   }
 
   const allRuns = await store.listRuns();
-  const matchingRuns = filterTraceRunsByAdapter(allRuns, adapter);
+  const matchingRuns = filterTraceRunsByTag(filterTraceRunsByAdapter(allRuns, adapter), tag);
   const candidateRuns = run === 'all' ? matchingRuns : matchingRuns.filter((entry) => entry.run_id === run);
   if (run !== 'all' && candidateRuns.length === 0) {
     failForMissingRun();
