@@ -423,6 +423,31 @@ export function parseContextConfigOffset(value: string | undefined): number | un
   return offset;
 }
 
+/** Resolve a one-based config page into the bounded offset contract. */
+export function resolveContextConfigOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseContextConfigOffset(offsetValue);
+  const page = parseContextPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_CONTEXT_CONFIG_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_CONTEXT_CONFIG_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 const MAX_CONTEXT_COMPILE_LIMIT = 1000;
 
 /** Parse context compile --limit without turning user input errors into an empty RunBrief. */
@@ -690,6 +715,7 @@ export function formatContextConfigPaginationMessages(
   offset?: number,
   showWeights = true,
   showBudget = true,
+  navigation: 'offset' | 'page' = 'offset',
 ): string[] {
   const total = Math.max(
     showWeights ? Object.keys(DEFAULT_SCORING_WEIGHTS).length : 0,
@@ -698,19 +724,23 @@ export function formatContextConfigPaginationMessages(
   const pageOffset = offset ?? 0;
   const pageSize = limit ?? total;
   const shown = Math.min(Math.max(total - pageOffset, 0), pageSize);
+  const rerunHint = (targetOffset: number): string => navigation === 'page' && limit !== undefined
+    ? `--page ${Math.floor(targetOffset / limit) + 1} --page-size ${limit}`
+    : `--offset ${targetOffset}`;
   const messages: string[] = [];
 
   if (pageOffset + shown < total) {
-    messages.push(`More context config rows available; rerun with --offset ${pageOffset + shown}.`);
+    const nextOffset = navigation === 'page' && limit !== undefined ? pageOffset + limit : pageOffset + shown;
+    messages.push(`More context config rows available; rerun with ${rerunHint(nextOffset)}.`);
   }
   if (limit !== undefined && pageOffset > 0) {
-    messages.push(`Earlier context config rows available; rerun with --offset ${Math.max(0, pageOffset - pageSize)}.`);
+    messages.push(`Earlier context config rows available; rerun with ${rerunHint(Math.max(0, pageOffset - pageSize))}.`);
   }
   if (shown === 0 && total > 0) {
     const suggestedOffset = limit === undefined
       ? 0
       : Math.floor((total - 1) / pageSize) * pageSize;
-    messages.push(`No context config rows found at this offset; rerun with --offset ${suggestedOffset}.`);
+    messages.push(`No context config rows found at this offset; rerun with ${rerunHint(suggestedOffset)}.`);
   }
   return messages;
 }
@@ -1229,11 +1259,12 @@ export function registerContextCommands(program: Command): void {
     .option('--budget', 'Show budget allocation')
     .option('--limit <n>', 'Maximum number of scoring weight or budget allocation rows to show')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based config page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N scoring weight or budget allocation rows (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action((options) => {
       const limit = resolveContextConfigPageSize(options.limit, options.pageSize);
-      const offset = parseContextConfigOffset(options.offset);
+      const offset = resolveContextConfigOffset(options.offset, options.page, limit);
       if (options.json) {
         const showWeights = options.weights || (!options.weights && !options.budget);
         const showBudget = options.budget || (!options.weights && !options.budget);
@@ -1259,7 +1290,13 @@ export function registerContextCommands(program: Command): void {
 
       const showWeights = options.weights || (!options.weights && !options.budget);
       const showBudget = options.budget || (!options.weights && !options.budget);
-      for (const message of formatContextConfigPaginationMessages(limit, offset, showWeights, showBudget)) {
+      for (const message of formatContextConfigPaginationMessages(
+        limit,
+        offset,
+        showWeights,
+        showBudget,
+        options.page === undefined ? 'offset' : 'page',
+      )) {
         console.log(message);
       }
     });

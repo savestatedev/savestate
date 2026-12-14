@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseContextConfigLimit,
   parseContextConfigOffset,
+  resolveContextConfigOffset,
   selectContextConfigEntries,
 } from '../context.js';
 
@@ -63,6 +64,16 @@ describe('savestate context config --limit', () => {
     );
     expect(() => parseContextConfigOffset('1001')).toThrow(
       'Invalid --offset value "1001". Expected a non-negative integer up to 1000.',
+    );
+  });
+
+  it('resolves a one-based page using the selected page size', () => {
+    expect(resolveContextConfigOffset(undefined, '2', 2)).toBe(2);
+    expect(() => resolveContextConfigOffset(undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveContextConfigOffset('2', '2', 2)).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
     );
   });
 });

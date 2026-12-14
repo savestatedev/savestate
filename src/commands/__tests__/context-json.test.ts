@@ -9,6 +9,7 @@ import {
   formatContextValidateJson,
   formatContextValidatePaginationMessages,
   getContextValidatePagination,
+  formatContextConfigPaginationMessages,
   parseContextPage,
   resolveContextCompilePageSize,
   resolveContextExplainOffset,
@@ -365,6 +366,15 @@ describe('savestate context --json', () => {
     const parsed = JSON.parse(formatContextConfigJson(undefined, 1000)) as ContextConfigJson;
     expect(parsed.pagination.suggestedOffset).toBe(0);
     expect(parsed.guidance).toEqual({ action: 'retry', offset: 0 });
+  });
+
+  it('formats config navigation as one-based page hints when requested', () => {
+    expect(formatContextConfigPaginationMessages(2, 0, true, true, 'page')[0]).toContain(
+      '--page 2 --page-size 2',
+    );
+    expect(formatContextConfigPaginationMessages(2, 2, true, true, 'page')).toContain(
+      'Earlier context config rows available; rerun with --page 1 --page-size 2.',
+    );
   });
 
   it('does not suggest an invalid retry offset when both config sections are hidden', () => {

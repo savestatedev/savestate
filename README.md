@@ -739,6 +739,7 @@ savestate context config               View scoring weights and budget allocatio
   --budget                             Show budget allocation only
   --limit <n>                          Max config rows to show
   --page-size <n>                      Readable alias for --limit
+  --page <n>                           Show a 1-based page (requires --limit or --page-size)
   --offset <n>                         Skip config rows before --limit
   --json                               Output config, pagination, and guidance metadata
 
@@ -753,6 +754,8 @@ no page size was requested.
 When `context validate --json` uses a page-size option, its pagination envelope
 also includes the 1-based `page` and `totalPages` values; both are `null` when
 no page size was requested.
+`context config` also accepts `--page` with `--limit` or `--page-size`, using
+the same one-based navigation as the other context commands.
 
 savestate diff <a> <b>                Compare two snapshots
 savestate config                      View/edit configuration
