@@ -894,9 +894,11 @@ export function formatContextExplainJson(
   }));
   const pageOffset = offset ?? 0;
   const hasMore = pageOffset + candidates.length < explanation.total_candidates;
-  // Preserve an explicit page size on empty pages so clients can calculate the
-  // suggested recovery offset from the request they made.
-  const pageSize = limit ?? candidates.length;
+  // Preserve the implicit explain page size on empty pages so clients can
+  // calculate the suggested recovery offset from the request they made.
+  const pageSize = limit ?? (explanation.total_candidates === 0
+    ? 0
+    : DEFAULT_CONTEXT_EXPLAIN_LIMIT);
   const navigationPageSize = limit ?? DEFAULT_CONTEXT_EXPLAIN_LIMIT;
   const previousOffset = pageOffset > 0
     ? Math.max(0, pageOffset - navigationPageSize)

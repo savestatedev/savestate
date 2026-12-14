@@ -547,6 +547,29 @@ describe('savestate context --json', () => {
     expect(emptyPage.guidance).toEqual({ action: 'retry', offset: 4 });
   });
 
+  it('keeps the implicit page size in stale offset metadata', () => {
+    const emptyPage = JSON.parse(
+      formatContextExplainJson(
+        explanation({
+          total_candidates: 12,
+          candidates: Array.from({ length: 12 }, (_, index) =>
+            candidate({ candidate_id: `c${index + 1}` }),
+          ),
+        }),
+        undefined,
+        20,
+      ),
+    ) as ContextExplainJson;
+
+    expect(emptyPage.pagination).toMatchObject({
+      offset: 20,
+      limit: null,
+      pageSize: 10,
+      suggestedOffset: 10,
+    });
+    expect(emptyPage.guidance).toEqual({ action: 'retry', offset: 10 });
+  });
+
   it('formats navigation hints for human-readable explanations', () => {
     const trace = explanation({
       total_candidates: 5,
