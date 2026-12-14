@@ -207,6 +207,8 @@ describe('worktrail tags', () => {
     expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
       tags,
       filters: { kind: null, changedSince: null },
+      byKind: { next: 1, verify: 1, why: 0, depends: 0 },
+      shownByKind: { next: 1, verify: 1, why: 0, depends: 0 },
       pagination: {
         maxOffset: 1000,
         total: 5,
@@ -246,6 +248,21 @@ describe('worktrail tags', () => {
       previousOffset: 2,
       suggestedOffset: 2,
       guidance: { action: 'retry', offset: 2 },
+    });
+    expect(formatWorktrailJsonSummary(
+      [{ kind: 'next' as const, text: 'page', file: 'a.ts', line: 1 }],
+      { limit: 1, offset: 1 },
+      3,
+      null,
+      null,
+      [
+        { kind: 'next' as const, text: 'page', file: 'a.ts', line: 1 },
+        { kind: 'verify' as const, text: 'check', file: 'b.ts', line: 2 },
+        { kind: 'why' as const, text: 'context', file: 'c.ts', line: 3 },
+      ],
+    )).toMatchObject({
+      byKind: { next: 1, verify: 1, why: 1, depends: 0 },
+      shownByKind: { next: 1, verify: 0, why: 0, depends: 0 },
     });
     expect(formatWorktrailJsonSummary([], { limit: 2, offset: 4 }, 4, 'verify', 'origin/main').filters)
       .toEqual({ kind: 'verify', changedSince: 'origin/main' });

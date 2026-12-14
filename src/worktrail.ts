@@ -301,6 +301,9 @@ export interface WorktrailJsonSummary {
     kind: WorktrailKind | null;
     changedSince: string | null;
   };
+  /** Counts for the full matching result and the visible page. */
+  byKind: Record<WorktrailKind, number>;
+  shownByKind: Record<WorktrailKind, number>;
   pagination: {
     maxOffset: number;
     total: number;
@@ -334,7 +337,13 @@ export function formatWorktrailJsonSummary(
   total: number,
   kind: WorktrailKind | null = null,
   changedSince: string | null = null,
+  allTags: readonly WorktrailTag[] = tags,
 ): WorktrailJsonSummary {
+  const countByKind = (items: readonly WorktrailTag[]): Record<WorktrailKind, number> =>
+    WORKTRAIL_KINDS.reduce((counts, tagKind) => {
+      counts[tagKind] = items.filter((tag) => tag.kind === tagKind).length;
+      return counts;
+    }, {} as Record<WorktrailKind, number>);
   const limit = pagination.limit ?? null;
   const shown = tags.length;
   const totalPages = limit === null
@@ -373,6 +382,8 @@ export function formatWorktrailJsonSummary(
   return {
     tags: [...tags],
     filters: { kind, changedSince },
+    byKind: countByKind(allTags),
+    shownByKind: countByKind(tags),
     pagination: {
       maxOffset: MAX_WORKTRAIL_OFFSET,
       total,
@@ -524,7 +535,7 @@ export async function worktrailCommand(
   const limitedTags = limitWorktrailTags(tags.slice(pagination.offset), pagination.limit);
   const format = resolveWorktrailFormat(options.format, options.json, options.jsonSummary);
   const output = format === 'json-summary'
-    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length, kind, options.changedSince ?? null), null, 2)
+    ? JSON.stringify(formatWorktrailJsonSummary(limitedTags, pagination, tags.length, kind, options.changedSince ?? null, tags), null, 2)
     : format === 'json'
       ? JSON.stringify(limitedTags, null, 2)
       : `${formatWorktrailMarkdown(
