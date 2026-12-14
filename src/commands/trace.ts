@@ -34,6 +34,7 @@ interface TraceShowOptions {
 interface TraceExportOptions {
   format?: string;
   run?: string;
+  adapter?: string;
   json?: boolean;
   jsonSummary?: boolean;
   limit?: string;
@@ -473,8 +474,8 @@ export function validateTraceCommandOptions(
   subcommand: TraceSubcommand,
   options: Pick<TraceCommandOptions, 'adapter' | 'format' | 'run'>,
 ): void {
-  if (subcommand !== 'list' && options.adapter !== undefined) {
-    throw new Error(`Invalid option --adapter for trace ${subcommand}. Use --adapter with trace list.`);
+  if (subcommand === 'show' && options.adapter !== undefined) {
+    throw new Error(`Invalid option --adapter for trace ${subcommand}. Use --adapter with trace list or trace export.`);
   }
   if (subcommand !== 'export' && options.format !== undefined) {
     throw new Error(`Invalid option --format for trace ${subcommand}. Use --format with trace export.`);
@@ -859,7 +860,7 @@ export function registerTraceCommands(program: Command): void {
     .description('Inspect Askable Echoes trace runs (list, show, export; single non-empty subcommand: list, show, or export; show requires a single non-empty run id)')
     .option('--json', 'Output as JSON')
     .option('--json-summary, --summary', 'Output paginated JSON summaries for list, show, or export (implies --json)')
-    .option('--adapter <id>', 'Show only trace runs from this adapter (list)')
+    .option('--adapter <id>', 'Show or export only trace runs from this adapter (list or export)')
     // Keep the default in parseTraceExportFormat so validation can distinguish
     // an omitted export-only option from one used on list or show.
     .option('--format <format>', 'Export format')
@@ -1067,6 +1068,7 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   validateTraceOutputFlags(options.json, options.jsonSummary);
   const format = parseTraceExportFormat(options.format);
   const run = parseTraceRun(options.run) ?? 'all';
+  const adapter = parseTraceAdapter(options.adapter);
   const limit = resolveTracePageSize(options.limit, options.pageSize, parseTraceExportLimit);
   validateTraceExportOptions(options.run, options.offset, options.page);
   const offset = resolveTraceOffset(
@@ -1101,8 +1103,10 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
 
   if (wantsJsonSummary) {
     const allRuns = await store.listRuns();
+    const matchingRuns = filterTraceRunsByAdapter(allRuns, adapter);
+    const candidateRuns = run === 'all' ? matchingRuns : matchingRuns.filter((entry) => entry.run_id === run);
     const runs = applyTraceExportFilters(
-      run === 'all' ? allRuns : allRuns.filter((entry) => entry.run_id === run),
+      candidateRuns,
       {
         offset: offset === undefined ? undefined : String(offset),
         limit: limit === undefined ? undefined : String(limit),
@@ -1123,12 +1127,12 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
       runs,
       offset,
       limit,
-      total: run === 'all' ? allRuns.length : allRuns.filter((entry) => entry.run_id === run).length,
+      total: candidateRuns.length,
     }));
     return;
   }
 
-  if (offset === undefined && limit === undefined) {
+  if (offset === undefined && limit === undefined && adapter === undefined) {
     if (run !== 'all') {
       const matchingRuns = await store.listRuns();
       if (!matchingRuns.some((entry) => entry.run_id === run)) {
@@ -1141,7 +1145,8 @@ export async function traceExportCommand(options: TraceExportOptions): Promise<v
   }
 
   const allRuns = await store.listRuns();
-  const candidateRuns = run === 'all' ? allRuns : allRuns.filter((entry) => entry.run_id === run);
+  const matchingRuns = filterTraceRunsByAdapter(allRuns, adapter);
+  const candidateRuns = run === 'all' ? matchingRuns : matchingRuns.filter((entry) => entry.run_id === run);
   if (run !== 'all' && candidateRuns.length === 0) {
     failForMissingRun();
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyTraceExportFilters,
   filterTraceRunsByAdapter,
   parseTraceAdapter,
   validateTraceCommandOptions,
@@ -32,11 +33,19 @@ describe('savestate trace list --adapter', () => {
       'run-2',
       'run-3',
     ]);
+    expect(
+      applyTraceExportFilters(filterTraceRunsByAdapter(runs, 'claude-code'), { limit: '1' })
+        .map((run) => run.runId),
+    ).toEqual(['run-1']);
   });
 
   it('rejects the list-only filter on other trace actions', () => {
     expect(() => validateTraceCommandOptions('show', { adapter: 'claude-code' })).toThrow(
-      'Invalid option --adapter for trace show. Use --adapter with trace list.',
+      'Invalid option --adapter for trace show. Use --adapter with trace list or trace export.',
     );
+  });
+
+  it('allows the adapter filter on trace export', () => {
+    expect(() => validateTraceCommandOptions('export', { adapter: 'claude-code' })).not.toThrow();
   });
 });
