@@ -143,6 +143,17 @@ export function formatWorktrailMarkdown(
   return lines.join('\n');
 }
 
+/** Keep human-readable handoffs explicit about the filters that shaped them. */
+export function formatWorktrailFilterHint(
+  kind: WorktrailKind | null = null,
+  changedSince: string | null = null,
+): string | null {
+  const filters: string[] = [];
+  if (kind !== null) filters.push(`kind=@${kind}`);
+  if (changedSince !== null) filters.push(`changed since ${changedSince}`);
+  return filters.length === 0 ? null : `Scope: ${filters.join('; ')}.\n\n`;
+}
+
 /** Explain how to continue when human-readable output is paginated. */
 export function formatWorktrailPaginationHint(
   pagination: { limit: number | undefined; offset: number },
@@ -495,6 +506,9 @@ export async function worktrailCommand(
       : `${formatWorktrailMarkdown(
         limitedTags,
         tags.length > 0 ? 'No worktrail tags on this page.' : undefined,
+      ).replace(
+        '# SaveState worktrail\n\n',
+        `# SaveState worktrail\n\n${formatWorktrailFilterHint(kind, options.changedSince ?? null) ?? ''}`,
       )}${formatWorktrailPaginationHint(pagination, limitedTags.length, tags.length) ?? ''}`;
 
   if (options.output) {

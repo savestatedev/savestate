@@ -603,6 +603,10 @@ to request another page. The `filters.kind` field preserves the active
 `--kind` filter (or `null` when all tag kinds are included). On an empty page,
 `previousOffset` and `guidance` both point to the nearest available page.
 
+Human-readable worktrail output includes a `Scope` line when `--kind` or
+`--changed-since` is active, so a copied handoff stays clear about which tags it
+contains.
+
 Human-readable worktrail pages include a short continuation hint after the
 resume sheet, such as `Next page: --offset 20 (or --page 2)`; an empty page
 points to the nearest available offset.

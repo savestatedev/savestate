@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   filterWorktrailTags,
   formatWorktrailJsonSummary,
+  formatWorktrailFilterHint,
   formatWorktrailMarkdown,
   formatWorktrailPaginationHint,
   harvestWorktrailTags,
@@ -269,6 +270,12 @@ describe('worktrail tags', () => {
       isLastPage: false,
       nextOffset: null,
     });
+  });
+
+  it('makes human-readable filtered handoffs self-describing', () => {
+    expect(formatWorktrailFilterHint('verify', 'origin/main'))
+      .toBe('Scope: kind=@verify; changed since origin/main.\n\n');
+    expect(formatWorktrailFilterHint()).toBeNull();
   });
 
   it('adds continuation guidance to paged human-readable output', () => {
