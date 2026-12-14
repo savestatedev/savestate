@@ -23,9 +23,8 @@ const KIND_PRIORITY: Record<WorktrailKind, number> = {
   depends: 3,
 };
 // Generated trees can contain copied source comments and make handoff output noisy.
-const IGNORED_DIRECTORIES = new Set([
+const GENERATED_DIRECTORIES = new Set([
   '.cache',
-  '.git',
   '.gradle',
   '.next',
   '.nuxt',
@@ -42,7 +41,12 @@ const IGNORED_DIRECTORIES = new Set([
   'out',
   'target',
   'venv',
+]);
+// Dependencies and repository metadata are never useful handoff sources.
+const ALWAYS_IGNORED_DIRECTORIES = new Set([
+  '.git',
   'vendor',
+  'node_modules',
 ]);
 const MAX_WORKTRAIL_LIMIT = 1000;
 const MAX_WORKTRAIL_OFFSET = 1000;
@@ -89,12 +93,17 @@ export async function getChangedWorktrailFiles(
   );
 }
 
-async function collectFiles(directory: string, files: string[]): Promise<void> {
+async function collectFiles(
+  directory: string,
+  files: string[],
+  includeGenerated: boolean,
+): Promise<void> {
   const entries = await fs.readdir(directory, { withFileTypes: true });
   for (const entry of entries) {
     if (entry.isDirectory()) {
-      if (!IGNORED_DIRECTORIES.has(entry.name)) {
-        await collectFiles(resolve(directory, entry.name), files);
+      if (!ALWAYS_IGNORED_DIRECTORIES.has(entry.name)
+        && (includeGenerated || !GENERATED_DIRECTORIES.has(entry.name))) {
+        await collectFiles(resolve(directory, entry.name), files, includeGenerated);
       }
       continue;
     }
@@ -103,10 +112,13 @@ async function collectFiles(directory: string, files: string[]): Promise<void> {
 }
 
 /** Harvest worktrail tags from text files below a repository path. */
-export async function harvestWorktrailTags(rootPath: string): Promise<WorktrailTag[]> {
+export async function harvestWorktrailTags(
+  rootPath: string,
+  options: { includeGenerated?: boolean } = {},
+): Promise<WorktrailTag[]> {
   const root = resolve(rootPath);
   const files: string[] = [];
-  await collectFiles(root, files);
+  await collectFiles(root, files, options.includeGenerated ?? false);
 
   const tags: WorktrailTag[] = [];
   for (const file of files) {
@@ -238,6 +250,7 @@ export interface WorktrailOutputOptions {
   kind?: string;
   output?: string;
   changedSince?: string;
+  includeGenerated?: boolean;
   limit?: string | number;
   pageSize?: string | number;
   page?: string | number;
@@ -499,7 +512,10 @@ export async function worktrailCommand(
     ? undefined
     : await getChangedWorktrailFiles(root, options.changedSince);
   const tags = sortWorktrailTags(
-    filterWorktrailTags(await harvestWorktrailTags(root), options.kind),
+    filterWorktrailTags(
+      await harvestWorktrailTags(root, { includeGenerated: options.includeGenerated }),
+      options.kind,
+    ),
     changedFiles,
   );
   const kind = options.kind === undefined ? null : options.kind.trim().toLowerCase() as WorktrailKind;

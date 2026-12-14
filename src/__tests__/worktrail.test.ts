@@ -120,6 +120,16 @@ describe('worktrail tags', () => {
     ]);
     expect(formatWorktrailMarkdown(tags)).toContain('- [ ] update the docs — `src/second.ts:2`');
     expect(filterWorktrailTags(tags, 'NEXT')).toHaveLength(1);
+
+    const includeGeneratedTags = await harvestWorktrailTags(root, { includeGenerated: true });
+    expect(includeGeneratedTags).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'next', file: '.next/ignored.ts' }),
+      expect.objectContaining({ kind: 'next', file: 'build/ignored.ts' }),
+    ]));
+    expect(includeGeneratedTags).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ file: 'node_modules/ignored.ts' }),
+      expect.objectContaining({ file: 'vendor/ignored.ts' }),
+    ]));
   });
 
   it('ranks tags from changed files before the normal kind order', () => {
@@ -321,6 +331,7 @@ describe('worktrail tags', () => {
     expect(command?.helpInformation()).toContain('Harvest @why, @next, @depends, and @verify');
     expect(command?.helpInformation()).toContain('--json');
     expect(command?.helpInformation()).toContain('--changed-since <ref>');
+    expect(command?.helpInformation()).toContain('--include-generated');
     expect(command?.helpInformation()).toContain('--limit <n>');
     expect(command?.helpInformation()).toContain('--page-size <n>');
     expect(command?.helpInformation()).toContain('--page <n>');
