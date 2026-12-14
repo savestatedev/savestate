@@ -5,6 +5,7 @@ import {
   formatContextCompilePaginationMessages,
   formatContextConfigJson,
   formatContextExplainJson,
+  formatContextExplainMissingJson,
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
   formatContextValidatePaginationMessages,
@@ -489,6 +490,16 @@ describe('savestate context --json', () => {
     expect(many.candidates).toHaveLength(10);
     expect(many.candidates[0].id).toBe('c1');
     expect(many.candidates[9].id).toBe('c10');
+  });
+
+  it('labels missing explanations separately from empty candidate traces', () => {
+    const missing = JSON.parse(formatContextExplainMissingJson('run_missing'));
+
+    expect(missing).toMatchObject({
+      found: false,
+      runId: 'run_missing',
+      emptyReason: 'missing',
+    });
   });
 
   it('reports continuation and empty-page state for paged explanations', () => {

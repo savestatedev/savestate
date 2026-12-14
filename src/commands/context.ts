@@ -127,6 +127,7 @@ export interface ContextExplainMissingJson {
   totalCandidates: 0;
   included: 0;
   excluded: 0;
+  emptyReason: 'missing';
 }
 
 export interface ContextValidateJson {
@@ -997,6 +998,7 @@ export function formatContextExplainMissingJson(runId: string): string {
       totalCandidates: 0,
       included: 0,
       excluded: 0,
+      emptyReason: 'missing',
     },
     null,
     2,
