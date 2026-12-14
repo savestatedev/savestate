@@ -211,6 +211,45 @@ export function parseContextOffset(value: string | undefined): number | undefine
   return offset;
 }
 
+/** Parse context explain --page as a one-based page number. */
+export function parseContextPage(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+
+  const normalized = value.trim();
+  const page = Number(normalized);
+  if (!/^\d+$/.test(normalized) || !Number.isSafeInteger(page) || page < 1) {
+    throw new Error(
+      `Invalid --page value "${value}". Expected a positive integer page number.`,
+    );
+  }
+  return page;
+}
+
+/** Resolve a one-based explain page into the bounded offset contract. */
+export function resolveContextExplainOffset(
+  offsetValue: string | undefined,
+  pageValue: string | undefined,
+  limit: number | undefined,
+): number | undefined {
+  const offset = parseContextOffset(offsetValue);
+  const page = parseContextPage(pageValue);
+  if (offset !== undefined && page !== undefined) {
+    throw new Error('Cannot use --page with --offset; choose one pagination mode.');
+  }
+  if (page === undefined) return offset;
+  if (limit === undefined) {
+    throw new Error('--page requires --limit or --page-size so the page offset can be calculated.');
+  }
+
+  const resolved = (page - 1) * limit;
+  if (!Number.isSafeInteger(resolved) || resolved > MAX_CONTEXT_EXPLAIN_OFFSET) {
+    throw new Error(
+      `Invalid --page value "${pageValue}". The requested page exceeds the maximum supported offset of ${MAX_CONTEXT_EXPLAIN_OFFSET}.`,
+    );
+  }
+  return resolved;
+}
+
 /** Page explain candidates with --offset and --limit. Defaults to the first 10 when omitted. */
 export function selectContextCandidates<T>(candidates: T[], limit?: number, offset?: number): T[] {
   const start = offset ?? 0;
@@ -793,23 +832,27 @@ export function formatContextExplainPaginationMessages(
   explanation: ExplanationTrace,
   limit?: number,
   offset?: number,
+  navigation: 'offset' | 'page' = 'offset',
 ): string[] {
   const pageOffset = offset ?? 0;
   const pageSize = limit ?? DEFAULT_CONTEXT_EXPLAIN_LIMIT;
+  const rerunHint = (targetOffset: number): string => navigation === 'page'
+    ? `--page ${Math.floor(targetOffset / pageSize) + 1} --page-size ${pageSize}`
+    : `--offset ${targetOffset}`;
   const shown = selectContextCandidates(explanation.candidates, limit, offset).length;
   const hasMore = pageOffset + shown < explanation.total_candidates;
   const messages: string[] = [];
 
   if (hasMore) {
-    messages.push(`More explanation candidates available; rerun with --offset ${pageOffset + shown}.`);
+    messages.push(`More explanation candidates available; rerun with ${rerunHint(pageOffset + shown)}.`);
   }
   if (pageOffset > 0) {
-    messages.push(`Earlier explanation candidates available; rerun with --offset ${Math.max(0, pageOffset - pageSize)}.`);
+    messages.push(`Earlier explanation candidates available; rerun with ${rerunHint(Math.max(0, pageOffset - pageSize))}.`);
   }
   if (shown === 0 && explanation.total_candidates > 0) {
     const suggestedOffset = Math.floor((explanation.total_candidates - 1) / pageSize) * pageSize;
     messages.push(
-      `No explanation candidates found at this offset; rerun with --offset ${suggestedOffset}.`,
+      `No explanation candidates found at this offset; rerun with ${rerunHint(suggestedOffset)}.`,
     );
   }
   return messages;
@@ -986,14 +1029,20 @@ export function registerContextCommands(program: Command): void {
   context
     .command('explain <run-id>')
     .description('Get explanation trace for a compiled context (single non-empty run id)')
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  $ savestate context explain run_abc123 --page 2 --page-size 5\n',
+    )
     .option('--limit <n>', 'Maximum number of explain candidates to show')
     .option('--page-size <n>', 'Readable alias for --limit')
+    .option('--page <n>', 'Show a 1-based candidate page (requires --limit or --page-size)')
     .option('--offset <n>', 'Skip the first N explain candidates (non-negative integer up to 1000)')
     .option('--json', 'Output as JSON')
     .action((rawRunId: string, options) => {
       const runId = parseContextRunId(rawRunId);
       const limit = resolveContextPageSize(options.limit, options.pageSize);
-      const offset = parseContextOffset(options.offset);
+      const offset = resolveContextExplainOffset(options.offset, options.page, limit);
       const compiler = new ContextCompiler();
       const explanation = compiler.getExplanation(runId);
       
@@ -1029,7 +1078,12 @@ export function registerContextCommands(program: Command): void {
         console.log(`   ${status} ${c.candidate_id} (score: ${c.score.toFixed(3)})`);
         console.log(`      ${c.reason}`);
       }
-      for (const message of formatContextExplainPaginationMessages(explanation, limit, offset)) {
+      for (const message of formatContextExplainPaginationMessages(
+        explanation,
+        limit,
+        offset,
+        options.page === undefined ? 'offset' : 'page',
+      )) {
         console.log(message);
       }
     });

@@ -8,7 +8,9 @@ import {
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
   getContextValidatePagination,
+  parseContextPage,
   resolveContextCompilePageSize,
+  resolveContextExplainOffset,
   resolveContextPageSize,
   resolveContextValidatePageSize,
   type ContextCompileJson,
@@ -25,6 +27,25 @@ describe('savestate context explain --page-size', () => {
     );
     expect(() => resolveContextPageSize(undefined, 'many')).toThrow(
       'Invalid --page-size value "many". Expected a positive integer up to 1000.',
+    );
+  });
+});
+
+describe('savestate context explain --page', () => {
+  it('resolves a one-based page to an offset', () => {
+    expect(parseContextPage(' 2 ')).toBe(2);
+    expect(resolveContextExplainOffset(undefined, '2', 5)).toBe(5);
+  });
+
+  it('requires a page size and rejects mixed navigation modes', () => {
+    expect(() => resolveContextExplainOffset(undefined, '2', undefined)).toThrow(
+      '--page requires --limit or --page-size so the page offset can be calculated.',
+    );
+    expect(() => resolveContextExplainOffset('5', '2', 5)).toThrow(
+      'Cannot use --page with --offset; choose one pagination mode.',
+    );
+    expect(() => parseContextPage('0')).toThrow(
+      'Invalid --page value "0". Expected a positive integer page number.',
     );
   });
 });
@@ -233,6 +254,16 @@ describe('savestate context --json', () => {
     expect(formatContextCompilePaginationMessages(8, 2, 8)).toEqual([
       'Earlier RunBrief sections available; rerun with --offset 6.',
       'No RunBrief sections found at this offset; rerun with --offset 6.',
+    ]);
+  });
+
+  it('formats explain navigation hints with page arguments', () => {
+    expect(formatContextExplainPaginationMessages(explanation({
+      total_candidates: 5,
+      candidates: [candidate(), candidate(), candidate()],
+    }), 2, 2, 'page')).toEqual([
+      'More explanation candidates available; rerun with --page 3 --page-size 2.',
+      'Earlier explanation candidates available; rerun with --page 1 --page-size 2.',
     ]);
   });
 
