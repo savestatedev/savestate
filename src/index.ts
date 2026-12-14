@@ -46,6 +46,7 @@ export {
   formatWorktrailFilterHint,
   formatWorktrailJsonSummary,
   formatWorktrailMarkdown,
+  formatWorktrailPaginationHint,
   getChangedWorktrailFiles,
   harvestWorktrailTags,
   limitWorktrailTags,

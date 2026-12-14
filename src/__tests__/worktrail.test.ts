@@ -26,6 +26,7 @@ import { registerWorktrailCommands } from '../commands/worktrail.js';
 import {
   parseWorktrailFormat as parsePublicWorktrailFormat,
   parseWorktrailLine as parsePublicWorktrailLine,
+  formatWorktrailPaginationHint as formatPublicWorktrailPaginationHint,
   resolveWorktrailFormat as resolvePublicWorktrailFormat,
 } from '../index.js';
 
@@ -47,6 +48,8 @@ describe('worktrail tags', () => {
     );
     expect(parsePublicWorktrailFormat('human')).toBe('table');
     expect(resolvePublicWorktrailFormat('summary')).toBe('json-summary');
+    expect(formatPublicWorktrailPaginationHint({ limit: 2, offset: 0 }, 2, 5))
+      .toBe('Showing tags 1-2 of 5. Next page: --offset 2 (or --page 2).');
   });
 
   it('parses supported comment styles and ignores ordinary prose', () => {
