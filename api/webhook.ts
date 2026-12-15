@@ -148,7 +148,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
 
   await markCheckoutSessionProcessed(session.id, account.id);
 
-  console.log(`Account created/upgraded: ${email} → ${tier} (API key: ${account.api_key.slice(0, 12)}...)`);
+  console.log(`Account created/upgraded: ${tier}`);
 
   try {
     await sendEmail({
@@ -174,19 +174,12 @@ async function resolvePaidTier(
   if (session.metadata?.product === 'team') return 'team';
   if (session.metadata?.source === 'agent_v1_keys') return 'pro';
 
-  try {
-    const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
-    const priceId = subscription.items.data[0]?.price.id;
-    const fromPrice = priceId ? PRICE_TO_TIER[priceId] : undefined;
-    if (fromPrice) return fromPrice;
+  // Let Stripe retry the webhook before we permanently record the wrong tier.
+  const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
+  const price = subscription.items.data[0]?.price;
+  if (!price) throw new Error('Checkout subscription is missing its price');
 
-    const amount = subscription.items.data[0]?.price.unit_amount;
-    if (amount === 2900) return 'team';
-  } catch (err) {
-    console.error('Failed to retrieve subscription for tier:', err);
-  }
-
-  return 'pro';
+  return PRICE_TO_TIER[price.id] ?? (price.unit_amount === 2900 ? 'team' : 'pro');
 }
 
 function agentFallbackEmail(session: Stripe.Checkout.Session): string | undefined {
