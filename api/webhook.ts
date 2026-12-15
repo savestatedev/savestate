@@ -130,10 +130,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   const subscriptionId = typeof session.subscription === 'string'
     ? session.subscription
     : session.subscription?.id;
-  let email =
-    session.customer_details?.email ||
-    session.customer_email ||
-    agentFallbackEmail(session);
+  let email = session.customer_details?.email || session.customer_email;
 
   if (!customerId || !subscriptionId) {
     console.error('Missing checkout customer or subscription');
@@ -206,12 +203,6 @@ async function resolvePaidTier(
   if (!price) throw new Error('Checkout subscription is missing its price');
 
   return PRICE_TO_TIER[price.id] ?? (price.unit_amount === 2900 ? 'team' : 'pro');
-}
-
-function agentFallbackEmail(session: Stripe.Checkout.Session): string | undefined {
-  const claimId = session.metadata?.claim_id;
-  if (!claimId) return undefined;
-  return `agent-claim-${claimId}@users.savestate.dev`;
 }
 
 async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
