@@ -487,6 +487,8 @@ describe('savestate context --json', () => {
     ) as ContextExplainJson;
     expect(many.totalCandidates).toBe(12);
     expect(many.shown).toBe(10);
+    expect(many.pagination.page).toBe(1);
+    expect(many.pagination.totalPages).toBe(2);
     expect(many.candidates).toHaveLength(10);
     expect(many.candidates[0].id).toBe('c1');
     expect(many.candidates[9].id).toBe('c10');
@@ -575,6 +577,8 @@ describe('savestate context --json', () => {
     expect(emptyPage.pagination).toMatchObject({
       offset: 20,
       limit: null,
+      page: 3,
+      totalPages: 2,
       pageSize: 10,
       suggestedOffset: 10,
     });
