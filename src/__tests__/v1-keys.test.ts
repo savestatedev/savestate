@@ -4,8 +4,9 @@
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type Stripe from 'stripe';
 import type { KeyClaim } from '../../api/lib/db.js';
@@ -29,6 +30,8 @@ const stripeState = vi.hoisted(() => ({
     payment_status: string;
     status: string;
   },
+  liveSession: false,
+  constructEvent: vi.fn(),
   created: [] as unknown[],
   retrieveSubscription: vi.fn(),
 }));
@@ -129,7 +132,10 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
       sessions: {
         create: async (params: unknown) => {
           stripeState.created.push(params);
-          return { id: 'cs_test_agent', url: sessionUrl };
+          if (stripeState.liveSession) {
+            return { id: 'cs_live_example', url: 'https://checkout.stripe.com/c/pay/cs_live_example', livemode: true };
+          }
+          return { id: 'cs_test_agent', url: sessionUrl, livemode: false };
         },
         retrieve: async () => stripeState.retrieve,
       },
@@ -137,7 +143,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
     subscriptions: {
       retrieve: stripeState.retrieveSubscription,
     },
-    webhooks: { constructEvent: () => ({}) },
+    webhooks: { constructEvent: stripeState.constructEvent },
   }),
   setStripeForTests: () => undefined,
 }));
@@ -149,7 +155,7 @@ vi.mock('../../api/lib/email.js', () => ({
 
 import keysHandler from '../../api/v1/keys.js';
 import claimHandler from '../../api/v1/keys/claims/[id].js';
-import { fulfillCheckoutSession } from '../../api/webhook.js';
+import webhookHandler, { fulfillCheckoutSession } from '../../api/webhook.js';
 import { createProCheckoutSession } from '../../api/lib/create-pro-session.js';
 import { paymentRequiredBody } from '../../api/lib/http.js';
 import { sendEmail } from '../../api/lib/email.js';
@@ -193,6 +199,7 @@ beforeEach(() => {
   db.store.processed.clear();
   db.pending.clear();
   db.store.accounts = 0;
+  stripeState.liveSession = false;
   stripeState.created.length = 0;
   stripeState.retrieve = { payment_status: 'unpaid', status: 'open' };
 });
@@ -227,6 +234,53 @@ describe('createProCheckoutSession', () => {
     expect(JSON.stringify(captured)).not.toMatch(/price_1/);
     expect(captured?.success_url).toContain('{CHECKOUT_SESSION_ID}');
     expect(captured?.metadata?.claim_id).toBe(claimId);
+  });
+});
+
+describe('production Stripe mode', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('offers a live checkout in production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    const res = mockRes();
+    await keysHandler(mockReq({}), res);
+    expect(res.statusCode).toBe(402);
+    expect(res.body).toMatchObject({ pay_url: 'https://checkout.stripe.com/c/pay/cs_live_example' });
+  });
+
+  it('does not offer a test checkout in production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    const res = mockRes();
+    await keysHandler(mockReq({}), res);
+    expect(res.statusCode).toBe(503);
+    expect(db.store.claim).toBeNull();
+  });
+
+  it('does not resend a stored test checkout in production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    await keysHandler(mockReq({}), mockRes());
+    vi.stubEnv('VERCEL_ENV', 'production');
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: db.store.claim!.id } }), res);
+    expect(res.statusCode).toBe(503);
+  });
+
+  it.each([false, true])('gates production fulfillment for livemode=%s', async (livemode) => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.completed',
+      livemode,
+      data: { object: {
+        id: 'session', customer: 'customer', subscription: 'subscription',
+        customer_email: 'buyer@example.com', metadata: { source: 'agent_v1_keys' },
+      } },
+    });
+    const req = Object.assign(Readable.from(['{}']), mockReq({}));
+    const res = mockRes();
+    await webhookHandler(req, res);
+    expect(res.statusCode).toBe(200);
+    expect(db.store.accounts).toBe(livemode ? 1 : 0);
   });
 });
 
