@@ -85,9 +85,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  // unpaid — if Stripe already marked the session paid, wait for the webhook.
-  const paidOnStripe = await sessionLooksPaid(claim.stripe_session_id);
-  if (paidOnStripe) {
+  // Stripe can expire Checkout before the local claim deadline.
+  const session = await retrieveCheckout(claim.stripe_session_id);
+  if (session?.status === 'expired') {
+    return res.status(410).json({ error: 'claim_expired' });
+  }
+
+  if (session?.payment_status === 'paid' || session?.status === 'complete') {
     return res.status(202).json({
       status: 'processing',
       claim_url: self,
@@ -108,11 +112,10 @@ function isUuid(value: string): boolean {
   );
 }
 
-async function sessionLooksPaid(sessionId: string): Promise<boolean> {
+async function retrieveCheckout(sessionId: string) {
   try {
-    const session = await getStripe().checkout.sessions.retrieve(sessionId);
-    return session.payment_status === 'paid' || session.status === 'complete';
+    return await getStripe().checkout.sessions.retrieve(sessionId);
   } catch {
-    return false;
+    return null;
   }
 }
