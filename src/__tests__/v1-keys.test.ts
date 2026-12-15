@@ -231,6 +231,32 @@ describe('createProCheckoutSession', () => {
 });
 
 describe('POST /v1/keys', () => {
+  it('leaves the one-time key for the agent when the browser returns after fulfillment', async () => {
+    const response = mockRes();
+    await keysHandler(mockReq({}), response);
+    const { claim_url } = response.body as { claim_url: string };
+    const checkout = stripeState.created[0] as Stripe.Checkout.SessionCreateParams;
+    await fulfillCheckoutSession({
+      id: db.store.claim!.stripe_session_id,
+      customer: 'cus_agent',
+      subscription: 'sub_agent',
+      customer_email: 'buyer@example.com',
+      metadata: checkout.metadata,
+    } as Stripe.Checkout.Session);
+
+    const poll = async () => {
+      const res = mockRes();
+      await claimHandler(mockReq({ method: 'GET', query: { id: db.store.claim!.id } }), res);
+      return res.statusCode;
+    };
+    // Follow the browser return first if Stripe was sent to the consuming GET route.
+    if (new URL(checkout.success_url!).pathname === new URL(claim_url).pathname) await poll();
+    expect(await poll()).toBe(200);
+    expect(await poll()).toBe(409);
+    expect(checkout.success_url).toBe('https://savestate.dev/agent-checkout-return');
+    expect(checkout.cancel_url).toBe('https://savestate.dev/agent-checkout-return#cancelled');
+  });
+
   it('accepts empty {} and returns 402 with pay_url and claim_url', async () => {
     const res = mockRes();
     await keysHandler(mockReq({ method: 'POST', body: {} }), res);

@@ -47,7 +47,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const claimId = randomUUID();
   const base = publicBaseUrl(req);
   const claim = claimUrl(base, claimId);
-  const successUrl = `${claim}?session_id={CHECKOUT_SESSION_ID}`;
+  // A browser GET to the claim URL can consume the key before the agent polls.
+  const returnUrl = `${base}/agent-checkout-return`;
 
   try {
     await initDb();
@@ -55,8 +56,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const session = await createProCheckoutSession({
       stripe,
       claimId,
-      successUrl,
-      cancelUrl: claim,
+      successUrl: returnUrl,
+      cancelUrl: `${returnUrl}#cancelled`,
       customerEmail: email,
     });
 
