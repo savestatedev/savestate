@@ -12,7 +12,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP with CRLF lines', async plan => {
+function mockRelay() {
   vi.useFakeTimers();
   vi.stubEnv('SMTP_PASSWORD', 'fixture');
   const socket = Object.assign(new EventEmitter(), { write: vi.fn(), end: vi.fn() });
@@ -20,6 +20,11 @@ it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP w
     socket.once('secureConnect', ready);
     return socket;
   });
+  return socket;
+}
+
+it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP with CRLF lines', async plan => {
+  const socket = mockRelay();
 
   const email = 'buyer@example.com';
   const subject = `Welcome to SaveState ${plan} — Your API Key`;
@@ -43,4 +48,32 @@ it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP w
     expect(Buffer.from(body, 'base64').toString()).toContain('fixture-key');
   }
   expect(Buffer.from(parts[1][1], 'base64').toString().replaceAll('\r\n', '\n')).toBe(html);
+});
+
+it.each([true, false])('handles a relay disconnect with welcome email accepted=%s', async accepted => {
+  const socket = mockRelay();
+
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  for (const code of [220, 250, 334, 334, 235, 250, 250, 354]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+  if (accepted) socket.emit('data', Buffer.from('250 queued\r\n'));
+  socket.emit('close');
+  vi.advanceTimersByTime(15_000);
+
+  if (accepted) {
+    expect(socket.end).toHaveBeenCalledWith('QUIT\r\n');
+    await expect(delivery).resolves.toBeUndefined();
+  } else {
+    await expect(delivery).rejects.toThrow('Connection closed prematurely');
+  }
+});
+
+it('keeps delivery retryable when the relay closes before TLS is ready', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('close');
+  await expect(delivery).rejects.toThrow('Connection closed prematurely');
+  expect(vi.getTimerCount()).toBe(0);
 });

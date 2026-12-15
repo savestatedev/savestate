@@ -113,8 +113,8 @@ function smtpSend(opts: {
   data: string;
 }): Promise<void> {
   return new Promise((resolve, reject) => {
+    let step = 0;
     const socket = tlsConnect(opts.port, opts.host, { rejectUnauthorized: true }, () => {
-      let step = 0;
       let buffer = '';
 
       socket.on('data', (chunk) => {
@@ -167,31 +167,33 @@ function smtpSend(opts: {
               socket.write(opts.data + '\r\n.\r\n');
               step = 8;
               break;
-            case 8: // Message accepted
-              socket.write(`QUIT\r\n`);
+            case 8:
+              // A final 250 transfers responsibility to the relay. Retrying on
+              // a lost QUIT response would send the buyer another key email.
+              if (code !== 250) {
+                socket.end();
+                return reject(new Error('SMTP relay did not confirm message acceptance'));
+              }
               step = 9;
-              break;
-            case 9: // QUIT acknowledged
-              socket.end();
-              resolve();
-              break;
+              clearTimeout(timeout);
+              socket.end('QUIT\r\n');
+              return resolve();
           }
         }
-      });
-
-      socket.on('error', reject);
-      socket.on('close', () => {
-        if (step < 9) reject(new Error('Connection closed prematurely'));
       });
     });
 
     socket.on('error', reject);
 
     // Timeout after 15 seconds
-    setTimeout(() => {
+    const timeout = setTimeout(() => {
       socket.end();
       reject(new Error('SMTP timeout'));
     }, 15000);
+    socket.once('close', () => {
+      clearTimeout(timeout);
+      if (step < 9) reject(new Error('Connection closed prematurely'));
+    });
   });
 }
 
