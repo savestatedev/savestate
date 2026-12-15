@@ -32,6 +32,7 @@ export interface ContextCompileJson {
   unknowns: number;
   citations: number;
   shown: number;
+  emptyReason: 'collection' | 'page' | null;
   sections: Array<{ id: string; count: number }>;
   pagination: {
     offset: number;
@@ -600,6 +601,11 @@ export function formatContextCompileJson(
   const sections = selectContextCompileEntries(sectionRows, limit, offset);
   const pageSize = limit ?? sectionRows.length;
   const hasMore = pageOffset + sections.length < sectionRows.length;
+  const emptyReason: ContextCompileJson['emptyReason'] = sections.length > 0
+    ? null
+    : sectionRows.length === 0
+      ? 'collection'
+      : 'page';
   const previousOffset = limit !== undefined && pageOffset > 0
     ? Math.max(0, pageOffset - pageSize)
     : null;
@@ -622,6 +628,7 @@ export function formatContextCompileJson(
     unknowns: brief.unknowns.length,
     citations: brief.citations.length,
     shown: sections.length,
+    emptyReason,
     sections,
     pagination: {
       offset: pageOffset,

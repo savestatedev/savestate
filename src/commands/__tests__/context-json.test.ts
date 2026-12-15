@@ -182,6 +182,7 @@ describe('savestate context --json', () => {
     expect(parsed.unknowns).toBe(1);
     expect(parsed.citations).toBe(1);
     expect(parsed.shown).toBe(8);
+    expect(parsed.emptyReason).toBeNull();
     expect(parsed.sections).toEqual([
       { id: 'must_know_facts', count: 2 },
       { id: 'active_state', count: 1 },
@@ -221,6 +222,7 @@ describe('savestate context --json', () => {
     expect(parsed.tokenCount).toBe(0);
     expect(parsed.budgetRemaining).toBe(4000);
     expect(parsed.shown).toBe(8);
+    expect(parsed.emptyReason).toBeNull();
   });
 
   it('pages compile sections and records pagination metadata', () => {
@@ -284,6 +286,7 @@ describe('savestate context --json', () => {
     const parsed = JSON.parse(formatContextCompileJson(brief(), 2, 8)) as ContextCompileJson;
     expect(parsed.sections).toEqual([]);
     expect(parsed.shown).toBe(0);
+    expect(parsed.emptyReason).toBe('page');
     expect(parsed.pagination).toEqual({
       offset: 8,
       limit: 2,
