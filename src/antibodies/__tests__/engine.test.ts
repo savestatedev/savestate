@@ -72,6 +72,75 @@ describe('AntibodyEngine', () => {
     expect(result.matched_rule_ids).toEqual([]);
   });
 
+  it('does not treat a sibling path as a child of the configured prefix', async () => {
+    await store.add(
+      createRule('ab_path_boundary', {
+        path_prefixes: ['/workspace/app'],
+      }),
+    );
+
+    const engine = new AntibodyEngine(store);
+    const sibling = await engine.preflight({ path: '/workspace/app2/config.json' });
+    const child = await engine.preflight({ path: '/workspace/app/config.json' });
+
+    expect(sibling.warnings).toHaveLength(0);
+    expect(child.matched_rule_ids).toEqual(['ab_path_boundary']);
+  });
+
+  it('keeps the root path prefix matching absolute paths', async () => {
+    await store.add(
+      createRule('ab_root_path', {
+        path_prefixes: ['/'],
+      }),
+    );
+
+    const result = await new AntibodyEngine(store).preflight({ path: '/tmp/config.json' });
+
+    expect(result.matched_rule_ids).toEqual(['ab_root_path']);
+  });
+
+  it('matches the directory itself when a prefix has a trailing slash', async () => {
+    await store.add(
+      createRule('ab_trailing_slash_path', {
+        path_prefixes: ['/workspace/app/'],
+      }),
+    );
+
+    const result = await new AntibodyEngine(store).preflight({ path: '/workspace/app' });
+
+    expect(result.matched_rule_ids).toEqual(['ab_trailing_slash_path']);
+  });
+
+  it('normalizes relative Windows paths before applying prefix boundaries', async () => {
+    await store.add(
+      createRule('ab_windows_path', {
+        path_prefixes: ['/workspace/app'],
+      }),
+    );
+
+    const engine = new AntibodyEngine(store);
+    const child = await engine.preflight({ path: 'workspace\\app\\config.json' });
+    const sibling = await engine.preflight({ path: 'workspace\\app2\\config.json' });
+
+    expect(child.matched_rule_ids).toEqual(['ab_windows_path']);
+    expect(sibling.matched_rule_ids).toEqual([]);
+  });
+
+  it('normalizes dot segments before applying prefix boundaries', async () => {
+    await store.add(
+      createRule('ab_dot_segments', {
+        path_prefixes: ['/workspace/app'],
+      }),
+    );
+
+    const engine = new AntibodyEngine(store);
+    const child = await engine.preflight({ path: '/workspace/tmp/../app/./config.json' });
+    const sibling = await engine.preflight({ path: '/workspace/app/../app2/config.json' });
+
+    expect(child.matched_rule_ids).toEqual(['ab_dot_segments']);
+    expect(sibling.matched_rule_ids).toEqual([]);
+  });
+
   it('keeps p95 preflight latency under 40ms by default with cheap matchers only', async () => {
     for (let i = 0; i < 120; i++) {
       await store.add(

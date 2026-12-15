@@ -2,6 +2,7 @@
  * Failure Antibody preflight engine (MVP, warn-only)
  */
 
+import { posix } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { AntibodyStore } from './store.js';
 import type { AntibodyRule, PreflightContext, PreflightResult, PreflightWarning } from './types.js';
@@ -105,7 +106,7 @@ export class AntibodyEngine {
         return [];
       }
 
-      const matched = trigger.path_prefixes.some((prefix) => context.path!.startsWith(prefix));
+      const matched = trigger.path_prefixes.some((prefix) => pathMatchesPrefix(context.path!, prefix));
       if (!matched) {
         return [];
       }
@@ -133,5 +134,41 @@ export class AntibodyEngine {
   private semanticMatchStub(_semanticText: string, _rules: AntibodyRule[]): void {
     return;
   }
+}
+
+function pathMatchesPrefix(path: string, prefix: string): boolean {
+  const normalizedPath = normalizePath(path);
+  const normalizedPrefix = normalizePath(prefix);
+
+  if (!normalizedPath || !normalizedPrefix) {
+    return false;
+  }
+
+  if (normalizedPath === normalizedPrefix) {
+    return true;
+  }
+
+  if (normalizedPrefix === '/') {
+    return normalizedPath.startsWith('/');
+  }
+
+  return normalizedPath.startsWith(`${normalizedPrefix}/`);
+}
+
+function normalizePath(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const slashSeparated = trimmed.replaceAll('\\', '/').replace(/\/{2,}/g, '/');
+  const rooted = slashSeparated.startsWith('/') ? slashSeparated : `/${slashSeparated}`;
+  const normalized = posix.normalize(rooted);
+
+  if (normalized.length > 1 && normalized.endsWith('/')) {
+    return normalized.slice(0, -1);
+  }
+
+  return normalized;
 }
 

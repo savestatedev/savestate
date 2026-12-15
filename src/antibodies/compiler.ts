@@ -187,7 +187,7 @@ function normalizeParams(
 }
 
 function toPathPrefix(path: string): string {
-  const trimmed = path.trim();
+  const trimmed = path.trim().replaceAll('\\', '/').replace(/\/{2,}/g, '/');
   const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   const parts = normalized.split('/').filter(Boolean);
 
