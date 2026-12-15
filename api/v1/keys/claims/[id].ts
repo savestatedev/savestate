@@ -46,6 +46,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(404).json({ error: 'claim_not_found' });
   }
 
+  // Claims can outlive a deployment that used Stripe test mode.
+  if (process.env.VERCEL_ENV === 'production' && claim.stripe_session_id.startsWith('cs_test_')) {
+    return res.status(503).json({ error: 'Live checkout unavailable' });
+  }
+
   const base = publicBaseUrl(req);
   const self = claimUrl(base, claim.id);
   const expired = new Date(claim.expires_at).getTime() < Date.now();

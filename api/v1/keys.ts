@@ -64,6 +64,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(503).json({ error: 'Checkout session missing url' });
     }
 
+    if (process.env.VERCEL_ENV === 'production' && !session.livemode) {
+      return res.status(503).json({ error: 'Live checkout unavailable' });
+    }
+
     await createKeyClaim({
       id: claimId,
       stripeSessionId: session.id,

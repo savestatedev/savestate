@@ -13,6 +13,9 @@ export function getStripe(): Stripe {
     if (!key) {
       throw new Error('STRIPE_SECRET_KEY is required');
     }
+    if (process.env.VERCEL_ENV === 'production' && !/^(sk|rk)_live_/.test(key)) {
+      throw new Error('Production requires a live Stripe key');
+    }
     _stripe = new Stripe(key, {
       apiVersion: '2025-12-15.clover',
     });
