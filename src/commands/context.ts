@@ -81,6 +81,8 @@ export interface ContextConfigJson {
 
 export interface ContextExplainCandidateJson {
   id: string;
+  /** Stable 1-based candidate rank across paginated explain results. */
+  rank: number;
   included: boolean;
   score: number;
   reason: string;
@@ -127,6 +129,7 @@ export interface ContextExplainMissingJson {
   totalCandidates: 0;
   included: 0;
   excluded: 0;
+  emptyReason: 'missing';
 }
 
 export interface ContextValidateJson {
@@ -886,17 +889,20 @@ export function formatContextExplainJson(
   limit?: number,
   offset?: number,
 ): string {
-  const candidates = selectContextCandidates(explanation.candidates, limit, offset).map((candidate) => ({
+  const pageOffset = offset ?? 0;
+  const candidates = selectContextCandidates(explanation.candidates, limit, offset).map((candidate, index) => ({
     id: candidate.candidate_id,
+    rank: pageOffset + index + 1,
     included: candidate.included,
     score: candidate.score,
     reason: candidate.reason,
   }));
-  const pageOffset = offset ?? 0;
   const hasMore = pageOffset + candidates.length < explanation.total_candidates;
-  // Preserve an explicit page size on empty pages so clients can calculate the
-  // suggested recovery offset from the request they made.
-  const pageSize = limit ?? candidates.length;
+  // Preserve the implicit explain page size on empty pages so clients can
+  // calculate the suggested recovery offset from the request they made.
+  const pageSize = limit ?? (explanation.total_candidates === 0
+    ? 0
+    : DEFAULT_CONTEXT_EXPLAIN_LIMIT);
   const navigationPageSize = limit ?? DEFAULT_CONTEXT_EXPLAIN_LIMIT;
   const previousOffset = pageOffset > 0
     ? Math.max(0, pageOffset - navigationPageSize)
@@ -905,6 +911,18 @@ export function formatContextExplainJson(
     candidates.length === 0 && explanation.total_candidates > 0
       ? Math.floor((explanation.total_candidates - 1) / navigationPageSize) * navigationPageSize
       : null;
+  const page = limit === undefined
+    ? pageSize === 0
+      ? null
+      : Math.floor(pageOffset / pageSize) + 1
+    : Math.floor(pageOffset / limit) + 1;
+  const totalPages = limit === undefined
+    ? pageSize === 0
+      ? null
+      : Math.ceil(explanation.total_candidates / pageSize)
+    : explanation.total_candidates === 0
+      ? 0
+      : Math.ceil(explanation.total_candidates / limit);
   const record: ContextExplainJson = {
     runId: explanation.run_id,
     compiledAt: explanation.compiled_at,
@@ -931,12 +949,8 @@ export function formatContextExplainJson(
     pagination: {
       offset: pageOffset,
       limit: limit ?? null,
-      page: limit === undefined ? null : Math.floor(pageOffset / limit) + 1,
-      totalPages: limit === undefined
-        ? null
-        : explanation.total_candidates === 0
-          ? 0
-          : Math.ceil(explanation.total_candidates / limit),
+      page,
+      totalPages,
       total: explanation.total_candidates,
       pageSize,
       hasMore,
@@ -995,6 +1009,7 @@ export function formatContextExplainMissingJson(runId: string): string {
       totalCandidates: 0,
       included: 0,
       excluded: 0,
+      emptyReason: 'missing',
     },
     null,
     2,

@@ -751,9 +751,11 @@ distinguish an intentionally empty config from a stale offset.
 When a page-size option is used, its pagination envelope also includes the
 1-based `page` and `totalPages` values; both are `null` when no page size was
 requested.
-When `context explain --json` uses a page-size option, its pagination envelope
-also includes the 1-based `page` and `totalPages` values; both are `null` when
-no page size was requested.
+`context explain --json` candidates include a stable 1-based `rank`, so clients
+can keep candidate identity across pages. When `context explain --json` uses a page-size option, its pagination envelope
+also includes the 1-based `page` and `totalPages` values. With the default page
+size, non-empty traces report those derived values using ten candidates per
+page; an empty collection reports `null` for both.
 When `context validate --json` uses a page-size option, its pagination envelope
 also includes the 1-based `page` and `totalPages` values; both are `null` when
 no page size was requested.

@@ -5,6 +5,7 @@ import {
   formatContextCompilePaginationMessages,
   formatContextConfigJson,
   formatContextExplainJson,
+  formatContextExplainMissingJson,
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
   formatContextValidatePaginationMessages,
@@ -433,19 +434,19 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
-      page: null,
-      totalPages: null,
+      page: 1,
+      totalPages: 1,
       total: 3,
-      pageSize: 3,
+      pageSize: 10,
       hasMore: false,
       nextOffset: null,
       previousOffset: null,
       suggestedOffset: null,
     });
     expect(parsed.candidates).toEqual([
-      { id: 'c1', included: true, score: 0.91, reason: 'must-know' },
-      { id: 'c2', included: true, score: 0.72, reason: 'open loop' },
-      { id: 'c3', included: false, score: 0.11, reason: 'over budget' },
+      { id: 'c1', rank: 1, included: true, score: 0.91, reason: 'must-know' },
+      { id: 'c2', rank: 2, included: true, score: 0.72, reason: 'open loop' },
+      { id: 'c3', rank: 3, included: false, score: 0.11, reason: 'over budget' },
     ]);
     expect(JSON.stringify(parsed)).not.toContain('score_breakdown');
   });
@@ -486,9 +487,23 @@ describe('savestate context --json', () => {
     ) as ContextExplainJson;
     expect(many.totalCandidates).toBe(12);
     expect(many.shown).toBe(10);
+    expect(many.pagination.page).toBe(1);
+    expect(many.pagination.totalPages).toBe(2);
     expect(many.candidates).toHaveLength(10);
     expect(many.candidates[0].id).toBe('c1');
+    expect(many.candidates[0].rank).toBe(1);
     expect(many.candidates[9].id).toBe('c10');
+    expect(many.candidates[9].rank).toBe(10);
+  });
+
+  it('labels missing explanations separately from empty candidate traces', () => {
+    const missing = JSON.parse(formatContextExplainMissingJson('run_missing'));
+
+    expect(missing).toMatchObject({
+      found: false,
+      runId: 'run_missing',
+      emptyReason: 'missing',
+    });
   });
 
   it('reports continuation and empty-page state for paged explanations', () => {
@@ -518,6 +533,8 @@ describe('savestate context --json', () => {
       suggestedOffset: null,
     });
     expect(paged.guidance).toEqual({ action: 'next', offset: 4 });
+    expect(paged.candidates[0].rank).toBe(3);
+    expect(paged.candidates[1].rank).toBe(4);
 
     const emptyPage = JSON.parse(
       formatContextExplainJson(
@@ -545,6 +562,31 @@ describe('savestate context --json', () => {
       suggestedOffset: 4,
     });
     expect(emptyPage.guidance).toEqual({ action: 'retry', offset: 4 });
+  });
+
+  it('keeps the implicit page size in stale offset metadata', () => {
+    const emptyPage = JSON.parse(
+      formatContextExplainJson(
+        explanation({
+          total_candidates: 12,
+          candidates: Array.from({ length: 12 }, (_, index) =>
+            candidate({ candidate_id: `c${index + 1}` }),
+          ),
+        }),
+        undefined,
+        20,
+      ),
+    ) as ContextExplainJson;
+
+    expect(emptyPage.pagination).toMatchObject({
+      offset: 20,
+      limit: null,
+      page: 3,
+      totalPages: 2,
+      pageSize: 10,
+      suggestedOffset: 10,
+    });
+    expect(emptyPage.guidance).toEqual({ action: 'retry', offset: 10 });
   });
 
   it('formats navigation hints for human-readable explanations', () => {
