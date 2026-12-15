@@ -30,6 +30,7 @@ const stripeState = vi.hoisted(() => ({
     status: string;
   },
   created: [] as unknown[],
+  retrieveSubscription: vi.fn(),
 }));
 
 vi.mock('../../api/lib/db.js', () => ({
@@ -126,9 +127,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
       },
     },
     subscriptions: {
-      retrieve: async () => ({
-        items: { data: [{ price: { id: 'price_adhoc_from_price_data', unit_amount: 900 } }] },
-      }),
+      retrieve: stripeState.retrieveSubscription,
     },
     webhooks: { constructEvent: () => ({}) },
   }),
@@ -145,6 +144,7 @@ import claimHandler from '../../api/v1/keys/claims/[id].js';
 import { fulfillCheckoutSession } from '../../api/webhook.js';
 import { createProCheckoutSession } from '../../api/lib/create-pro-session.js';
 import { paymentRequiredBody } from '../../api/lib/http.js';
+import { sendEmail } from '../../api/lib/email.js';
 import { createAccount } from '../../api/lib/db.js';
 
 function mockReq(partial: Partial<VercelRequest>): VercelRequest {
@@ -317,6 +317,41 @@ describe('GET /v1/keys/claims/:id', () => {
 });
 
 describe('fulfillCheckoutSession', () => {
+  it.each([
+    ['lookup fails', 'Stripe unavailable'],
+    ['price is missing', 'Checkout subscription is missing its price'],
+  ])('leaves Team checkout retryable when Stripe subscription %s', async (scenario, message) => {
+    const session = {
+      id: 'checkout_team',
+      customer: 'customer_team',
+      subscription: 'subscription_team',
+      customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session;
+    if (scenario === 'lookup fails') {
+      stripeState.retrieveSubscription.mockRejectedValueOnce(new Error(message));
+    } else {
+      stripeState.retrieveSubscription.mockResolvedValueOnce({ items: { data: [] } });
+    }
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+    });
+    vi.mocked(sendEmail).mockClear();
+
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow(message);
+    expect(db.store.processed.has(session.id)).toBe(false);
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await fulfillCheckoutSession(session);
+    await fulfillCheckoutSession(session);
+    expect(db.store.processed.has(session.id)).toBe(true);
+    expect(db.store.accounts).toBe(1);
+    expect(createAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'buyer@example.com', tier: 'team' }),
+    );
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it('mints a real Pro secret and attaches it to the claim', async () => {
     db.store.claim = {
       id: claimId,
