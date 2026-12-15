@@ -593,10 +593,10 @@ savestate worktrail [path]            Harvest tagged handoff context
   --offset <n>                         Skip handoff tags before applying --limit (0-1000)
   --format <format>                   Output format: table, markdown, pretty, text, human, json, json-summary, or summary
   --json                              Output tags as JSON
-  --json-summary, --summary            Output tags with pagination metadata as JSON
+  --json-summary, --summary            Output pagination and filter metadata without tag content
   -o, --output <path>                 Write the resume sheet to a file
 
-`--json-summary` includes bounded pagination guidance (`nextOffset`,
+`--json-summary` omits tag records and includes bounded pagination guidance (`nextOffset`,
 `previousOffset`, `suggestedOffset`, and `guidance`) so scripts can recover from
 an empty page without recalculating the nearest available offset. It also
 reports `remaining` and `isLastPage` for consumers that need to decide whether

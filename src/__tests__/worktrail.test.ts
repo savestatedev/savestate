@@ -205,7 +205,7 @@ describe('worktrail tags', () => {
     ];
 
     expect(formatWorktrailJsonSummary(tags, { limit: 2, offset: 2 }, 5)).toEqual({
-      tags,
+      contentIncluded: false,
       filters: { kind: null, changedSince: null },
       byKind: { next: 1, verify: 1, why: 0, depends: 0 },
       shownByKind: { next: 1, verify: 1, why: 0, depends: 0 },

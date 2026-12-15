@@ -296,7 +296,8 @@ export function resolveWorktrailFormat(
 }
 
 export interface WorktrailJsonSummary {
-  tags: WorktrailTag[];
+  /** Summary responses intentionally omit tag content. */
+  contentIncluded: false;
   filters: {
     kind: WorktrailKind | null;
     changedSince: string | null;
@@ -380,7 +381,7 @@ export function formatWorktrailJsonSummary(
         : { action: 'none' as const, offset: pagination.offset };
 
   return {
-    tags: [...tags],
+    contentIncluded: false,
     filters: { kind, changedSince },
     byKind: countByKind(allTags),
     shownByKind: countByKind(tags),
