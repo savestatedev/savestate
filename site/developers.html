@@ -51,6 +51,7 @@
       <li><a href="#passphrase">Passphrase</a></li>
       <li><a href="#save">Save</a></li>
       <li><a href="#restore">Restore</a></li>
+      <li><a href="#off-machine">Off-machine backups</a></li>
     </ul>
   </div>
   <div class="sidebar-section">
@@ -146,6 +147,14 @@
     </div>
 
     <p><code>CLAUDE.md</code> matches the snapshot again. The file you changed is kept as <code>CLAUDE.md.bak</code>. Use <code>npx @savestate/cli restore &lt;id&gt;</code> for a specific snapshot.</p>
+
+    <h2 id="off-machine">Keep a copy off your development machine</h2>
+    <p>The restore above uses a snapshot on the same disk as your project. If that disk fails, you could lose both copies. For a one-time move, <a href="/blog/how-to-move-savestate-memory-between-two-machines">copy the encrypted archive to a second machine</a>. For SaveState cloud storage, choose a monthly plan.</p>
+    <ul>
+      <li><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro · $9/month</a> for your own development backups.</li>
+      <li><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team · $29/month</a> for shared project backups.</li>
+    </ul>
+    <p>Use an email address you can access at checkout. Enter the API key from your welcome email in the <a href="/dashboard">dashboard</a> to check your plan. Keep your archive passphrase separately. You still need it to restore your files.</p>
 
     <h2 id="next">Next</h2>
     <ul>
