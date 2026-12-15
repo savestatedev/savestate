@@ -1,0 +1,46 @@
+import { EventEmitter } from 'node:events';
+
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { sendEmail, welcomeEmailHtml } from '../../api/lib/email.js';
+
+const connect = vi.hoisted(() => vi.fn());
+vi.mock('node:tls', () => ({ connect }));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP with CRLF lines', async plan => {
+  vi.useFakeTimers();
+  vi.stubEnv('SMTP_PASSWORD', 'fixture');
+  const socket = Object.assign(new EventEmitter(), { write: vi.fn(), end: vi.fn() });
+  connect.mockImplementationOnce((_port, _host, _opts, ready) => {
+    socket.once('secureConnect', ready);
+    return socket;
+  });
+
+  const email = 'buyer@example.com';
+  const subject = `Welcome to SaveState ${plan} — Your API Key`;
+  const html = welcomeEmailHtml({ name: 'Zoë', email, apiKey: 'fixture-key', tier: plan.toLowerCase() });
+  const delivery = sendEmail({ to: email, subject, html });
+  socket.emit('secureConnect');
+  for (const code of [220, 250, 334, 334, 235, 250, 250, 354, 250, 221]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+  await delivery;
+
+  const message = socket.write.mock.calls.find(([data]) => data.startsWith('From:'))![0] as string;
+  expect(/[^\x00-\x7f]/.test(message)).toBe(false);
+  expect(/(?<!\r)\n|\r(?!\n)/.test(message)).toBe(false);
+  const encodedSubject = message.match(/Subject: =\?UTF-8\?B\?(.+?)\?=/i)![1];
+  expect(Buffer.from(encodedSubject, 'base64').toString()).toBe(subject);
+  const parts = [...message.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([\s\S]*?)\r\n--/g)];
+  expect(parts).toHaveLength(2);
+  for (const [, body] of parts) {
+    expect(body.split('\r\n').every(line => line.length <= 76)).toBe(true);
+    expect(Buffer.from(body, 'base64').toString()).toContain('fixture-key');
+  }
+  expect(Buffer.from(parts[1][1], 'base64').toString().replaceAll('\r\n', '\n')).toBe(html);
+});
