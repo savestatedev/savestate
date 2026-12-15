@@ -679,6 +679,9 @@ export function formatContextCompilePaginationMessages(
       : Math.floor((totalSections - 1) / pageSize) * pageSize;
     messages.push(`No RunBrief sections found at this offset; rerun with ${rerunHint(suggestedOffset)}.`);
   }
+  if (shown === 0 && totalSections === 0) {
+    messages.push('No RunBrief sections are available for this compilation.');
+  }
   return messages;
 }
 

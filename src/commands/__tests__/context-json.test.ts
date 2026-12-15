@@ -270,6 +270,9 @@ describe('savestate context --json', () => {
       'More RunBrief sections available; rerun with --page 3 --page-size 2.',
       'Earlier RunBrief sections available; rerun with --page 1 --page-size 2.',
     ]);
+    expect(formatContextCompilePaginationMessages(0)).toEqual([
+      'No RunBrief sections are available for this compilation.',
+    ]);
   });
 
   it('formats explain navigation hints with page arguments', () => {
