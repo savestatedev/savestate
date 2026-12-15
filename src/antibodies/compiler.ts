@@ -3,6 +3,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { posix } from 'node:path';
 import type {
   AntibodyRule,
   FailureEvent,
@@ -188,7 +189,8 @@ function normalizeParams(
 
 function toPathPrefix(path: string): string {
   const trimmed = path.trim().replaceAll('\\', '/').replace(/\/{2,}/g, '/');
-  const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const rooted = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const normalized = posix.normalize(rooted);
   const parts = normalized.split('/').filter(Boolean);
 
   if (parts.length === 0) {

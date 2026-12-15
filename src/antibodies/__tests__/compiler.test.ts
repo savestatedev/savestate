@@ -93,5 +93,18 @@ describe('AntibodyCompiler', () => {
 
     expect(rule?.trigger.path_prefixes).toEqual(['/workspace/app']);
   });
+
+  it('normalizes dot segments before compiling directory prefixes', () => {
+    const compiler = new AntibodyCompiler();
+    const rule = compiler.compileEvent({
+      id: 'evt_dot_path',
+      type: 'user_correction',
+      timestamp: '2026-02-20T07:00:00.000Z',
+      path: '/workspace/tmp/../app/./config.json',
+      correction_code: 'wrong_path',
+    });
+
+    expect(rule?.trigger.path_prefixes).toEqual(['/workspace/app']);
+  });
 });
 
