@@ -444,9 +444,9 @@ describe('savestate context --json', () => {
       suggestedOffset: null,
     });
     expect(parsed.candidates).toEqual([
-      { id: 'c1', included: true, score: 0.91, reason: 'must-know' },
-      { id: 'c2', included: true, score: 0.72, reason: 'open loop' },
-      { id: 'c3', included: false, score: 0.11, reason: 'over budget' },
+      { id: 'c1', rank: 1, included: true, score: 0.91, reason: 'must-know' },
+      { id: 'c2', rank: 2, included: true, score: 0.72, reason: 'open loop' },
+      { id: 'c3', rank: 3, included: false, score: 0.11, reason: 'over budget' },
     ]);
     expect(JSON.stringify(parsed)).not.toContain('score_breakdown');
   });
@@ -491,7 +491,9 @@ describe('savestate context --json', () => {
     expect(many.pagination.totalPages).toBe(2);
     expect(many.candidates).toHaveLength(10);
     expect(many.candidates[0].id).toBe('c1');
+    expect(many.candidates[0].rank).toBe(1);
     expect(many.candidates[9].id).toBe('c10');
+    expect(many.candidates[9].rank).toBe(10);
   });
 
   it('labels missing explanations separately from empty candidate traces', () => {
@@ -531,6 +533,8 @@ describe('savestate context --json', () => {
       suggestedOffset: null,
     });
     expect(paged.guidance).toEqual({ action: 'next', offset: 4 });
+    expect(paged.candidates[0].rank).toBe(3);
+    expect(paged.candidates[1].rank).toBe(4);
 
     const emptyPage = JSON.parse(
       formatContextExplainJson(

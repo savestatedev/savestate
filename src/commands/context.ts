@@ -81,6 +81,8 @@ export interface ContextConfigJson {
 
 export interface ContextExplainCandidateJson {
   id: string;
+  /** Stable 1-based candidate rank across paginated explain results. */
+  rank: number;
   included: boolean;
   score: number;
   reason: string;
@@ -887,13 +889,14 @@ export function formatContextExplainJson(
   limit?: number,
   offset?: number,
 ): string {
-  const candidates = selectContextCandidates(explanation.candidates, limit, offset).map((candidate) => ({
+  const pageOffset = offset ?? 0;
+  const candidates = selectContextCandidates(explanation.candidates, limit, offset).map((candidate, index) => ({
     id: candidate.candidate_id,
+    rank: pageOffset + index + 1,
     included: candidate.included,
     score: candidate.score,
     reason: candidate.reason,
   }));
-  const pageOffset = offset ?? 0;
   const hasMore = pageOffset + candidates.length < explanation.total_candidates;
   // Preserve the implicit explain page size on empty pages so clients can
   // calculate the suggested recovery offset from the request they made.
