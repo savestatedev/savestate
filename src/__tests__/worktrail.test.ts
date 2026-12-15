@@ -309,6 +309,15 @@ describe('worktrail tags', () => {
     });
   });
 
+  it('describes summary output as metadata-only in command help', () => {
+    const program = new Command();
+    registerWorktrailCommands(program);
+
+    expect(program.commands[0]?.helpInformation()).toMatch(
+      /--json-summary, --summary\s+Output pagination and filter metadata without tag\s+content/,
+    );
+  });
+
   it('makes human-readable filtered handoffs self-describing', () => {
     expect(formatWorktrailFilterHint('verify', 'origin/main'))
       .toBe('Scope: kind=@verify; changed since origin/main.\n\n');

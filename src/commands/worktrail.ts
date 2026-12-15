@@ -17,7 +17,7 @@ export function registerWorktrailCommands(program: Command): void {
     .option('--offset <n>', 'Skip handoff tags before applying --limit (0-1000)')
     .option('--format <format>', 'Output format: table, markdown, pretty, text, human, json, json-summary, or summary')
     .option('--json', 'Output tags as JSON')
-    .option('--json-summary, --summary', 'Output tags with pagination metadata as JSON')
+    .option('--json-summary, --summary', 'Output pagination and filter metadata without tag content')
     .option('-o, --output <path>', 'Write the generated resume sheet to a file')
     .action((pathArg: string | undefined, options: WorktrailOutputOptions) =>
       worktrailCommand(pathArg, options));
