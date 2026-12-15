@@ -6,6 +6,7 @@ import {
   formatContextConfigJson,
   formatContextExplainJson,
   formatContextExplainMissingJson,
+  formatContextValidateMissingJson,
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
   formatContextValidatePaginationMessages,
@@ -510,6 +511,19 @@ describe('savestate context --json', () => {
       runId: 'run_missing',
       emptyReason: 'missing',
     });
+  });
+
+  it('labels a missing validation file separately from an empty result', () => {
+    const missing = JSON.parse(formatContextValidateMissingJson('missing-brief.json'));
+
+    expect(missing).toMatchObject({
+      found: false,
+      file: 'missing-brief.json',
+      valid: false,
+      emptyReason: 'missing',
+    });
+    expect(missing.errors).toEqual([]);
+    expect(missing.warnings).toEqual([]);
   });
 
   it('reports continuation and empty-page state for paged explanations', () => {

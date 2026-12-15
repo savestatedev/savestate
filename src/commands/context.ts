@@ -166,6 +166,7 @@ export interface ContextValidateMissingJson {
   valid: false;
   errors: [];
   warnings: [];
+  emptyReason: 'missing';
 }
 
 const DEFAULT_CONTEXT_EXPLAIN_LIMIT = 10;
@@ -888,6 +889,7 @@ export function formatContextValidateMissingJson(file: string): string {
       valid: false,
       errors: [],
       warnings: [],
+      emptyReason: 'missing',
     },
     null,
     2,
