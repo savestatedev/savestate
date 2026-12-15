@@ -268,13 +268,41 @@ describe('production Stripe mode', () => {
     expect(res.statusCode).toBe(503);
   });
 
+  it('waits for delayed payment and fulfills the checkout once', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.mocked(sendEmail).mockClear();
+    const deliver = async (type: string, paymentStatus: Stripe.Checkout.Session.PaymentStatus) => {
+      stripeState.constructEvent.mockReturnValueOnce({
+        type,
+        livemode: true,
+        data: { object: {
+          id: 'delayed', customer: 'customer', subscription: 'subscription',
+          customer_email: 'buyer@example.com', metadata: { product: 'team' },
+          payment_status: paymentStatus,
+        } },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      expect(res.statusCode).toBe(200);
+    };
+
+    await deliver('checkout.session.completed', 'unpaid');
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await deliver('checkout.session.async_payment_succeeded', 'paid');
+    await deliver('checkout.session.async_payment_succeeded', 'paid');
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it.each([false, true])('gates production fulfillment for livemode=%s', async (livemode) => {
     vi.stubEnv('VERCEL_ENV', 'production');
     stripeState.constructEvent.mockReturnValueOnce({
       type: 'checkout.session.completed',
       livemode,
       data: { object: {
-        id: 'session', customer: 'customer', subscription: 'subscription',
+        id: 'session', customer: 'customer', subscription: 'subscription', payment_status: 'paid',
         customer_email: 'buyer@example.com', metadata: { source: 'agent_v1_keys' },
       } },
     });
