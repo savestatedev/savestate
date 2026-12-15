@@ -6,6 +6,7 @@ import {
   formatContextConfigJson,
   formatContextExplainJson,
   formatContextExplainMissingJson,
+  formatContextValidateMissingJson,
   formatContextExplainPaginationMessages,
   formatContextValidateJson,
   formatContextValidatePaginationMessages,
@@ -182,6 +183,7 @@ describe('savestate context --json', () => {
     expect(parsed.unknowns).toBe(1);
     expect(parsed.citations).toBe(1);
     expect(parsed.shown).toBe(8);
+    expect(parsed.emptyReason).toBeNull();
     expect(parsed.sections).toEqual([
       { id: 'must_know_facts', count: 2 },
       { id: 'active_state', count: 1 },
@@ -221,6 +223,7 @@ describe('savestate context --json', () => {
     expect(parsed.tokenCount).toBe(0);
     expect(parsed.budgetRemaining).toBe(4000);
     expect(parsed.shown).toBe(8);
+    expect(parsed.emptyReason).toBeNull();
   });
 
   it('pages compile sections and records pagination metadata', () => {
@@ -268,6 +271,9 @@ describe('savestate context --json', () => {
       'More RunBrief sections available; rerun with --page 3 --page-size 2.',
       'Earlier RunBrief sections available; rerun with --page 1 --page-size 2.',
     ]);
+    expect(formatContextCompilePaginationMessages(0)).toEqual([
+      'No RunBrief sections are available for this compilation.',
+    ]);
   });
 
   it('formats explain navigation hints with page arguments', () => {
@@ -284,6 +290,7 @@ describe('savestate context --json', () => {
     const parsed = JSON.parse(formatContextCompileJson(brief(), 2, 8)) as ContextCompileJson;
     expect(parsed.sections).toEqual([]);
     expect(parsed.shown).toBe(0);
+    expect(parsed.emptyReason).toBe('page');
     expect(parsed.pagination).toEqual({
       offset: 8,
       limit: 2,
@@ -504,6 +511,19 @@ describe('savestate context --json', () => {
       runId: 'run_missing',
       emptyReason: 'missing',
     });
+  });
+
+  it('labels a missing validation file separately from an empty result', () => {
+    const missing = JSON.parse(formatContextValidateMissingJson('missing-brief.json'));
+
+    expect(missing).toMatchObject({
+      found: false,
+      file: 'missing-brief.json',
+      valid: false,
+      emptyReason: 'missing',
+    });
+    expect(missing.errors).toEqual([]);
+    expect(missing.warnings).toEqual([]);
   });
 
   it('reports continuation and empty-page state for paged explanations', () => {

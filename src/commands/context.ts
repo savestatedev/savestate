@@ -32,6 +32,7 @@ export interface ContextCompileJson {
   unknowns: number;
   citations: number;
   shown: number;
+  emptyReason: 'collection' | 'page' | null;
   sections: Array<{ id: string; count: number }>;
   pagination: {
     offset: number;
@@ -165,6 +166,7 @@ export interface ContextValidateMissingJson {
   valid: false;
   errors: [];
   warnings: [];
+  emptyReason: 'missing';
 }
 
 const DEFAULT_CONTEXT_EXPLAIN_LIMIT = 10;
@@ -600,6 +602,11 @@ export function formatContextCompileJson(
   const sections = selectContextCompileEntries(sectionRows, limit, offset);
   const pageSize = limit ?? sectionRows.length;
   const hasMore = pageOffset + sections.length < sectionRows.length;
+  const emptyReason: ContextCompileJson['emptyReason'] = sections.length > 0
+    ? null
+    : sectionRows.length === 0
+      ? 'collection'
+      : 'page';
   const previousOffset = limit !== undefined && pageOffset > 0
     ? Math.max(0, pageOffset - pageSize)
     : null;
@@ -622,6 +629,7 @@ export function formatContextCompileJson(
     unknowns: brief.unknowns.length,
     citations: brief.citations.length,
     shown: sections.length,
+    emptyReason,
     sections,
     pagination: {
       offset: pageOffset,
@@ -671,6 +679,9 @@ export function formatContextCompilePaginationMessages(
       ? 0
       : Math.floor((totalSections - 1) / pageSize) * pageSize;
     messages.push(`No RunBrief sections found at this offset; rerun with ${rerunHint(suggestedOffset)}.`);
+  }
+  if (shown === 0 && totalSections === 0) {
+    messages.push('No RunBrief sections are available for this compilation.');
   }
   return messages;
 }
@@ -878,6 +889,7 @@ export function formatContextValidateMissingJson(file: string): string {
       valid: false,
       errors: [],
       warnings: [],
+      emptyReason: 'missing',
     },
     null,
     2,

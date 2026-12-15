@@ -748,6 +748,8 @@ Context JSON pages include `guidance` with a single recommended action (`next`,
 reimplementing pagination rules. The `context config --json` envelope also
 includes `emptyReason` (`collection`, `page`, or `null`) so scripts can
 distinguish an intentionally empty config from a stale offset.
+The `context compile --json` envelope includes the same `emptyReason` marker,
+so an empty section page can be distinguished from an empty collection.
 When a page-size option is used, its pagination envelope also includes the
 1-based `page` and `totalPages` values; both are `null` when no page size was
 requested.
@@ -759,6 +761,9 @@ page; an empty collection reports `null` for both.
 When `context validate --json` uses a page-size option, its pagination envelope
 also includes the 1-based `page` and `totalPages` values; both are `null` when
 no page size was requested.
+When the RunBrief file is missing, the validation summary sets `found` to `false`
+and `emptyReason` to `"missing"`, so scripts can distinguish it from a present
+brief with no validation issues.
 `context config` also accepts `--page` with `--limit` or `--page-size`, using
 the same one-based navigation as the other context commands.
 
