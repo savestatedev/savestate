@@ -34,6 +34,7 @@ const stripeState = vi.hoisted(() => ({
   constructEvent: vi.fn(),
   created: [] as unknown[],
   retrieveSubscription: vi.fn(),
+  retrieveCustomer: vi.fn(),
 }));
 
 vi.mock('../../api/lib/db.js', () => ({
@@ -140,6 +141,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
         retrieve: async () => stripeState.retrieve,
       },
     },
+    customers: { retrieve: stripeState.retrieveCustomer },
     subscriptions: {
       retrieve: stripeState.retrieveSubscription,
     },
@@ -406,6 +408,34 @@ describe('GET /v1/keys/claims/:id', () => {
 });
 
 describe('fulfillCheckoutSession', () => {
+  it('recovers a paid buyer email from Stripe when checkout omits it', async () => {
+    const session = {
+      id: 'checkout_customer_email',
+      customer: 'customer_email',
+      subscription: 'subscription_email',
+      payment_status: 'paid',
+      metadata: { product: 'team' },
+    } as Stripe.Checkout.Session;
+    stripeState.retrieveCustomer
+      .mockResolvedValueOnce({ email: null })
+      .mockResolvedValueOnce({ email: 'buyer@example.com' });
+    vi.mocked(sendEmail).mockClear();
+
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow('Missing checkout email');
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await fulfillCheckoutSession(session);
+    await fulfillCheckoutSession(session);
+    expect(stripeState.retrieveCustomer).toHaveBeenCalledWith(session.customer);
+    expect(stripeState.retrieveCustomer).toHaveBeenCalledTimes(2);
+    expect(createAccount).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'buyer@example.com', tier: 'team' }),
+    );
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it('retries welcome email without provisioning the paid account twice', async () => {
     const session = {
       id: 'checkout_mail',

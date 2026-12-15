@@ -127,14 +127,21 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   const subscriptionId = typeof session.subscription === 'string'
     ? session.subscription
     : session.subscription?.id;
-  const email =
+  let email =
     session.customer_details?.email ||
     session.customer_email ||
     agentFallbackEmail(session);
 
-  if (!customerId || !subscriptionId || !email) {
-    console.error('Missing required checkout data:', { customerId, subscriptionId, email });
+  if (!customerId || !subscriptionId) {
+    console.error('Missing checkout customer or subscription');
     return;
+  }
+
+  // A successful response stops Stripe retries, even if the buyer never got a key.
+  if (!email) {
+    const customer = await getStripe().customers.retrieve(customerId);
+    if (customer.deleted || !customer.email) throw new Error('Missing checkout email');
+    email = customer.email;
   }
 
   const tier = await resolvePaidTier(session, subscriptionId);
