@@ -391,6 +391,15 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(body.claim_url).toBe(`https://savestate.dev/v1/keys/claims/${claimId}`);
   });
 
+  it('returns 410 instead of a dead payment link when Stripe expires checkout first', async () => {
+    db.store.claim = unpaidClaim();
+    stripeState.retrieve = { payment_status: 'unpaid', status: 'expired' };
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
+    expect(res.statusCode).toBe(410);
+    expect(res.body).toEqual({ error: 'claim_expired' });
+  });
+
   it('returns 202 when Stripe shows paid but the webhook has not issued', async () => {
     db.store.claim = unpaidClaim();
     stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
