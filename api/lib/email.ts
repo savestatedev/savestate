@@ -14,6 +14,29 @@ import { createConnection } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
 import { createHash } from 'node:crypto';
 
+// SMTP does not negotiate 8BITMIME. Encode UTF-8 before sending over the wire.
+function encodeBody(value: string): string {
+  const bytes = Buffer.from(value.replace(/\r\n?|\n/g, '\r\n'));
+  return bytes.toString('base64').match(/.{1,76}/g)?.join('\r\n') ?? '';
+}
+
+function encodeSubject(value: string): string {
+  if (/^[ -~]*$/.test(value)) return value;
+
+  // Keep each encoded word under 75 characters without splitting a UTF-8 character.
+  const words: string[] = [];
+  let part = '';
+  for (const char of value) {
+    if (Buffer.byteLength(part + char) > 45) {
+      words.push(part);
+      part = '';
+    }
+    part += char;
+  }
+  words.push(part);
+  return words.map(word => '=?UTF-8?B?' + Buffer.from(word).toString('base64') + '?=').join('\r\n ');
+}
+
 /**
  * Send an email via raw SMTP over TLS.
  * Zero dependencies — uses Node.js built-in TLS.
@@ -36,20 +59,20 @@ export async function sendEmail(params: {
   const message = [
     `From: "SaveState" <${SMTP_USER}>`,
     `To: ${to}`,
-    `Subject: ${subject}`,
+    `Subject: ${encodeSubject(subject)}`,
     `MIME-Version: 1.0`,
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     ``,
     `--${boundary}`,
     `Content-Type: text/plain; charset=utf-8`,
-    `Content-Transfer-Encoding: 7bit`,
+    `Content-Transfer-Encoding: base64`,
     ``,
-    text || htmlToText(html),
+    encodeBody(text || htmlToText(html)),
     `--${boundary}`,
     `Content-Type: text/html; charset=utf-8`,
-    `Content-Transfer-Encoding: 7bit`,
+    `Content-Transfer-Encoding: base64`,
     ``,
-    html,
+    encodeBody(html),
     `--${boundary}--`,
   ].join('\r\n');
 
