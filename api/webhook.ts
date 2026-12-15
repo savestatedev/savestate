@@ -15,6 +15,8 @@
  * Idempotent on Stripe checkout session.id.
  */
 
+import { buffer } from 'node:stream/consumers';
+
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type Stripe from 'stripe';
 import {
@@ -49,7 +51,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let event: Stripe.Event;
 
   try {
-    const body = await getRawBody(req);
+    // Stripe signs the original bytes. A UTF-8 character can span request chunks.
+    const body = await buffer(req);
     event = getStripe().webhooks.constructEvent(body, sig, webhookSecret);
   } catch (err) {
     console.error('Webhook signature verification failed:', err);
@@ -216,13 +219,4 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
   await updateSubscriptionStatus(customerId, 'canceled');
   console.log(`Subscription canceled: ${customerId}`);
-}
-
-function getRawBody(req: VercelRequest): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', (chunk) => { data += chunk; });
-    req.on('end', () => resolve(data));
-    req.on('error', reject);
-  });
 }
