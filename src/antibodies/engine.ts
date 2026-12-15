@@ -2,6 +2,7 @@
  * Failure Antibody preflight engine (MVP, warn-only)
  */
 
+import { posix } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { AntibodyStore } from './store.js';
 import type { AntibodyRule, PreflightContext, PreflightResult, PreflightWarning } from './types.js';
@@ -162,11 +163,12 @@ function normalizePath(path: string): string {
 
   const slashSeparated = trimmed.replaceAll('\\', '/').replace(/\/{2,}/g, '/');
   const rooted = slashSeparated.startsWith('/') ? slashSeparated : `/${slashSeparated}`;
+  const normalized = posix.normalize(rooted);
 
-  if (rooted.length > 1 && rooted.endsWith('/')) {
-    return rooted.slice(0, -1);
+  if (normalized.length > 1 && normalized.endsWith('/')) {
+    return normalized.slice(0, -1);
   }
 
-  return rooted;
+  return normalized;
 }
 
