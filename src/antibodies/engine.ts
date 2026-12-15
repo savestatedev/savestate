@@ -105,7 +105,7 @@ export class AntibodyEngine {
         return [];
       }
 
-      const matched = trigger.path_prefixes.some((prefix) => context.path!.startsWith(prefix));
+      const matched = trigger.path_prefixes.some((prefix) => pathMatchesPrefix(context.path!, prefix));
       if (!matched) {
         return [];
       }
@@ -133,5 +133,18 @@ export class AntibodyEngine {
   private semanticMatchStub(_semanticText: string, _rules: AntibodyRule[]): void {
     return;
   }
+}
+
+function pathMatchesPrefix(path: string, prefix: string): boolean {
+  if (path === prefix) {
+    return true;
+  }
+
+  const normalizedPrefix = prefix.endsWith('/') ? prefix.slice(0, -1) : prefix;
+  if (normalizedPrefix.length === 0) {
+    return path.startsWith('/');
+  }
+
+  return path.startsWith(`${normalizedPrefix}/`);
 }
 

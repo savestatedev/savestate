@@ -72,6 +72,33 @@ describe('AntibodyEngine', () => {
     expect(result.matched_rule_ids).toEqual([]);
   });
 
+  it('does not treat a sibling path as a child of the configured prefix', async () => {
+    await store.add(
+      createRule('ab_path_boundary', {
+        path_prefixes: ['/workspace/app'],
+      }),
+    );
+
+    const engine = new AntibodyEngine(store);
+    const sibling = await engine.preflight({ path: '/workspace/app2/config.json' });
+    const child = await engine.preflight({ path: '/workspace/app/config.json' });
+
+    expect(sibling.warnings).toHaveLength(0);
+    expect(child.matched_rule_ids).toEqual(['ab_path_boundary']);
+  });
+
+  it('keeps the root path prefix matching absolute paths', async () => {
+    await store.add(
+      createRule('ab_root_path', {
+        path_prefixes: ['/'],
+      }),
+    );
+
+    const result = await new AntibodyEngine(store).preflight({ path: '/tmp/config.json' });
+
+    expect(result.matched_rule_ids).toEqual(['ab_root_path']);
+  });
+
   it('keeps p95 preflight latency under 40ms by default with cheap matchers only', async () => {
     for (let i = 0; i < 120; i++) {
       await store.add(
