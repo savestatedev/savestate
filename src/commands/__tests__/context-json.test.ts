@@ -434,10 +434,10 @@ describe('savestate context --json', () => {
     expect(parsed.pagination).toEqual({
       offset: 0,
       limit: null,
-      page: null,
-      totalPages: null,
+      page: 1,
+      totalPages: 1,
       total: 3,
-      pageSize: 3,
+      pageSize: 10,
       hasMore: false,
       nextOffset: null,
       previousOffset: null,
