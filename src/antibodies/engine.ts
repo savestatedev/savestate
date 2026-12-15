@@ -136,12 +136,13 @@ export class AntibodyEngine {
 }
 
 function pathMatchesPrefix(path: string, prefix: string): boolean {
-  if (path === prefix) {
+  const normalizedPrefix = prefix.endsWith('/') && prefix !== '/' ? prefix.slice(0, -1) : prefix;
+
+  if (path === normalizedPrefix) {
     return true;
   }
 
-  const normalizedPrefix = prefix.endsWith('/') ? prefix.slice(0, -1) : prefix;
-  if (normalizedPrefix.length === 0) {
+  if (normalizedPrefix === '/') {
     return path.startsWith('/');
   }
 

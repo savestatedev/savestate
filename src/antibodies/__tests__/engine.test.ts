@@ -99,6 +99,18 @@ describe('AntibodyEngine', () => {
     expect(result.matched_rule_ids).toEqual(['ab_root_path']);
   });
 
+  it('matches the directory itself when a prefix has a trailing slash', async () => {
+    await store.add(
+      createRule('ab_trailing_slash_path', {
+        path_prefixes: ['/workspace/app/'],
+      }),
+    );
+
+    const result = await new AntibodyEngine(store).preflight({ path: '/workspace/app' });
+
+    expect(result.matched_rule_ids).toEqual(['ab_trailing_slash_path']);
+  });
+
   it('keeps p95 preflight latency under 40ms by default with cheap matchers only', async () => {
     for (let i = 0; i < 120; i++) {
       await store.add(
