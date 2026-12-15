@@ -5,7 +5,8 @@
  * Handles subscription lifecycle events from Stripe.
  *
  * Events handled:
- * - checkout.session.completed → Create account + send API key
+ * - checkout.session.completed / checkout.session.async_payment_succeeded
+ *   → Create account + send API key after payment
  *   (and, for agent claims, attach the secret to GET /v1/keys/claims/:id)
  * - customer.subscription.updated → Update tier/status
  * - customer.subscription.deleted → Downgrade to free
@@ -68,9 +69,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     switch (event.type) {
-      case 'checkout.session.completed': {
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded': {
         const session = event.data.object as Stripe.Checkout.Session;
-        await fulfillCheckoutSession(session);
+        // Delayed payment methods can complete Checkout before funds clear.
+        if (session.payment_status === 'paid') await fulfillCheckoutSession(session);
         break;
       }
 
@@ -111,7 +114,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 // ─── Event Handlers ──────────────────────────────────────────
 
 /**
- * Mint a Pro/Team secret after a signed checkout.session.completed.
+ * Mint a Pro/Team secret after a signed payment confirmation.
  * Idempotent on session.id. Never creates a Free-tier cloud key.
  */
 export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): Promise<void> {
