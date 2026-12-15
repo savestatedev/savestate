@@ -19,6 +19,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type Stripe from 'stripe';
 import {
   initDb,
+  claimWelcomeEmail,
+  finishWelcomeEmail,
   createAccount,
   updateSubscriptionStatus,
   isCheckoutSessionProcessed,
@@ -106,8 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
  */
 export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): Promise<void> {
   if (await isCheckoutSessionProcessed(session.id)) {
-    console.log(`Checkout session already processed: ${session.id}`);
-    return;
+    return deliverWelcomeEmail(session.id);
   }
 
   await markKeyClaimProcessing(session.id);
@@ -148,23 +149,30 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
 
   await markCheckoutSessionProcessed(session.id, account.id);
 
-  console.log(`Account created/upgraded: ${tier}`);
+  await deliverWelcomeEmail(session.id);
+}
 
+async function deliverWelcomeEmail(sessionId: string): Promise<void> {
+  const account = await claimWelcomeEmail(sessionId);
+  if (!account) return;
+
+  const { email, tier } = account;
   try {
     await sendEmail({
       to: email,
       subject: `Welcome to SaveState ${tier === 'team' ? 'Team' : 'Pro'} — Your API Key`,
       html: welcomeEmailHtml({
-        name: session.customer_details?.name || undefined,
+        name: account.name || undefined,
         email,
         apiKey: account.api_key,
         tier,
       }),
     });
-    console.log(`Welcome email sent to ${email}`);
-  } catch (emailErr) {
-    console.error(`Failed to send welcome email to ${email}:`, emailErr);
+  } catch {
+    await finishWelcomeEmail(sessionId, false);
+    throw new Error('Welcome email delivery failed');
   }
+  await finishWelcomeEmail(sessionId, true);
 }
 
 async function resolvePaidTier(

@@ -21,7 +21,7 @@ const db = vi.hoisted(() => {
     processed: new Set(),
     accounts: 0,
   };
-  return { store };
+  return { store, pending: new Set<string>() };
 });
 
 const stripeState = vi.hoisted(() => ({
@@ -88,10 +88,18 @@ vi.mock('../../api/lib/db.js', () => ({
     db.store.claim.api_key = null;
     return key;
   }),
+  claimWelcomeEmail: vi.fn(async (sessionId: string) => {
+    if (!db.pending.delete(sessionId)) return null;
+    return vi.mocked(createAccount).mock.results.at(-1)?.value;
+  }),
+  finishWelcomeEmail: vi.fn(async (sessionId: string, delivered: boolean) => {
+    if (!delivered) db.pending.add(sessionId);
+  }),
   isCheckoutSessionProcessed: vi.fn(async (sessionId: string) => db.store.processed.has(sessionId)),
   markCheckoutSessionProcessed: vi.fn(async (sessionId: string) => {
     if (db.store.processed.has(sessionId)) return false;
     db.store.processed.add(sessionId);
+    db.pending.add(sessionId);
     return true;
   }),
   createAccount: vi.fn(async (params: { tier: string; email: string }) => {
@@ -183,6 +191,7 @@ function mockRes(): VercelResponse & { statusCode: number; body: unknown } {
 beforeEach(() => {
   db.store.claim = null;
   db.store.processed.clear();
+  db.pending.clear();
   db.store.accounts = 0;
   stripeState.created.length = 0;
   stripeState.retrieve = { payment_status: 'unpaid', status: 'open' };
@@ -317,6 +326,26 @@ describe('GET /v1/keys/claims/:id', () => {
 });
 
 describe('fulfillCheckoutSession', () => {
+  it('retries welcome email without provisioning the paid account twice', async () => {
+    const session = {
+      id: 'checkout_mail',
+      customer: 'customer_mail',
+      subscription: 'subscription_mail',
+      customer_details: { email: 'buyer@example.com' },
+      metadata: { product: 'team' },
+    } as Stripe.Checkout.Session;
+    vi.mocked(sendEmail).mockClear().mockRejectedValueOnce(new Error('SMTP unavailable'));
+
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow('Welcome email delivery failed');
+    await fulfillCheckoutSession(session);
+    await fulfillCheckoutSession(session);
+
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(sendEmail).mock.calls[1]).toEqual(vi.mocked(sendEmail).mock.calls[0]);
+  });
+
+
   it.each([
     ['lookup fails', 'Stripe unavailable'],
     ['price is missing', 'Checkout subscription is missing its price'],

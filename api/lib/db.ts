@@ -134,6 +134,11 @@ export async function initDb(): Promise<void> {
       processed_at TIMESTAMPTZ DEFAULT NOW()
     )
   `;
+  // NULL keeps historical checkouts complete. A future timestamp leases a send.
+  await sql`
+    ALTER TABLE processed_checkout_sessions
+    ADD COLUMN IF NOT EXISTS welcome_due_at TIMESTAMPTZ
+  `;
 }
 
 // ─── Account Operations ──────────────────────────────────────
@@ -664,6 +669,36 @@ export async function consumeKeyClaim(claimId: string): Promise<string | null> {
   return apiKey;
 }
 
+// A crashed sender can be retried after the lease expires.
+export async function claimWelcomeEmail(sessionId: string): Promise<Pick<Account, 'email' | 'name' | 'tier' | 'api_key'> | null> {
+  const sql = getDb();
+  const rows = await sql`
+    UPDATE processed_checkout_sessions AS p
+    SET welcome_due_at = NOW() + INTERVAL '1 minute'
+    FROM accounts AS a
+    WHERE p.stripe_session_id = ${sessionId} AND p.account_id = a.id
+      AND p.welcome_due_at <= NOW()
+    RETURNING a.email, a.name, a.tier, a.api_key
+  `;
+  if (rows.length) return rows[0] as unknown as Account;
+  // A duplicate arriving during a send must not acknowledge a crashed attempt.
+  const pending = await sql`
+    SELECT 1 FROM processed_checkout_sessions
+    WHERE stripe_session_id = ${sessionId} AND welcome_due_at IS NOT NULL
+  `;
+  if (pending.length) throw new Error('Welcome email delivery pending');
+  return null;
+}
+
+export async function finishWelcomeEmail(sessionId: string, delivered: boolean): Promise<void> {
+  const sql = getDb();
+  await sql`
+    UPDATE processed_checkout_sessions
+    SET welcome_due_at = CASE WHEN ${delivered} THEN NULL ELSE NOW() END
+    WHERE stripe_session_id = ${sessionId}
+  `;
+}
+
 export async function isCheckoutSessionProcessed(sessionId: string): Promise<boolean> {
   const sql = getDb();
   const result = await sql`
@@ -682,8 +717,8 @@ export async function markCheckoutSessionProcessed(
 ): Promise<boolean> {
   const sql = getDb();
   const result = await sql`
-    INSERT INTO processed_checkout_sessions (stripe_session_id, account_id)
-    VALUES (${sessionId}, ${accountId}::uuid)
+    INSERT INTO processed_checkout_sessions (stripe_session_id, account_id, welcome_due_at)
+    VALUES (${sessionId}, ${accountId}::uuid, NOW())
     ON CONFLICT (stripe_session_id) DO NOTHING
     RETURNING stripe_session_id
   `;
