@@ -26,8 +26,7 @@ export async function sendEmail(params: {
 }): Promise<void> {
   const password = process.env.SMTP_PASSWORD;
   if (!password) {
-    console.error('SMTP_PASSWORD not set — skipping email');
-    return;
+    throw new Error('SMTP_PASSWORD is required for email delivery');
   }
 
   const { to, subject, html, text } = params;
