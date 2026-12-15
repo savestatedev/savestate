@@ -6411,4 +6411,12 @@ describe('CLI docs', () => {
     expect(receiptsSection).toContain('<code>initialized: false</code>');
     expect(receiptsSection).toContain('suggestedOffset');
   });
+
+  it('documents the worktrail command in the public CLI reference', () => {
+    const worktrailSection = docs.slice(docs.indexOf('id="worktrail"'), docs.indexOf('id="stats"'));
+    expect(docs).toContain('<span class="code-cmd">worktrail</span>');
+    expect(worktrailSection).toContain('<code>--changed-since &lt;ref&gt;</code>');
+    expect(worktrailSection).toContain('<code>contentIncluded: false</code>');
+    expect(worktrailSection).toContain('savestate worktrail . --json-summary --limit 50');
+  });
 });

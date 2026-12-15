@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CLI Reference | SaveState Docs</title>
-<meta name="description" content="Complete reference for all SaveState CLI commands: init, snapshot, restore, list, receipts, stats, doctor, diff, search, export, import, verify, prune, antibodies, schedule, migrate, trust, team, eval, login, logout, cloud, context, memory, slo, acl, identity, trace, config, and adapters.">
+<meta name="description" content="Complete reference for all SaveState CLI commands: init, snapshot, restore, list, receipts, stats, doctor, diff, search, export, import, verify, prune, antibodies, schedule, migrate, trust, team, eval, login, logout, cloud, context, worktrail, memory, slo, acl, identity, trace, config, and adapters.">
 <link rel="icon" type="image/png" href="../logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,6 +115,7 @@
   <span class="code-cmd">cloud</span>                   <span class="code-output">Cloud storage commands (Pro/Team)</span>
   <span class="code-cmd">mcp</span>                     <span class="code-output">MCP server: serve, status, export, import</span>
   <span class="code-cmd">context</span>                 <span class="code-output">Preflight context compilation for agent runs</span>
+  <span class="code-cmd">worktrail</span>               <span class="code-output">Harvest tagged handoff context</span>
   <span class="code-cmd">memory</span>                  <span class="code-output">Manage multi-tier memory (L1/L2/L3) for long-running agents</span>
   <span class="code-cmd">slo</span>                     <span class="code-output">Memory freshness SLO monitoring (status, report, config)</span>
   <span class="code-cmd">acl</span>                     <span class="code-output">Manage active commitments (propose, verify, gate, list)</span>
@@ -390,6 +391,35 @@
 <span class="code-prompt">$</span> savestate receipts --json --offset 1000 --limit 50</code></pre>
 
     <p>JSON responses include <code>found</code>, <code>contentIncluded</code>, normalized <code>filters</code>, verification and byte totals, and page navigation through <code>guidance</code>, <code>nextOffset</code>, <code>previousOffset</code>, and <code>suggestedOffset</code>. <code>emptyReason</code> is <code>collection</code> for an unfiltered empty store, <code>filter</code> for a non-ID filter with no matches, <code>receipt</code> for a missing receipt ID, and <code>page</code> for an exhausted page. JSON remains available before <code>savestate init</code> with <code>initialized: false</code> and preserves the same collection/filter/receipt reason for empty lookups.</p>
+
+    <!-- worktrail -->
+    <h2 id="worktrail"><code>savestate worktrail</code></h2>
+    <p>Harvest <code>@next</code>, <code>@verify</code>, <code>@why</code>, and <code>@depends</code> tags from a repository to create a compact handoff sheet. Generated trees are skipped by default; use <code>--include-generated</code> when those files are part of the handoff.</p>
+    <pre><code><span class="code-prompt">$</span> savestate worktrail [path]</code></pre>
+
+    <table>
+      <thead>
+        <tr><th>Flag</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>--kind &lt;kind&gt;</code></td><td>Only show <code>next</code>, <code>verify</code>, <code>why</code>, or <code>depends</code> tags.</td></tr>
+        <tr><td><code>--changed-since &lt;ref&gt;</code></td><td>Rank tags in files changed since a Git ref first.</td></tr>
+        <tr><td><code>--limit &lt;n&gt;</code>, <code>--page-size &lt;n&gt;</code></td><td>Limit the handoff page to 1–1000 tags; use one spelling at a time.</td></tr>
+        <tr><td><code>--page &lt;n&gt;</code>, <code>--offset &lt;n&gt;</code></td><td>Navigate pages or skip tags before applying the limit; offsets are bounded at 1000.</td></tr>
+        <tr><td><code>--json</code></td><td>Emit the visible tag records as a JSON array.</td></tr>
+        <tr><td><code>--json-summary</code>, <code>--summary</code></td><td>Emit pagination and filter metadata without tag content. The response sets <code>contentIncluded: false</code> and includes recovery guidance for empty pages.</td></tr>
+        <tr><td><code>--format &lt;format&gt;</code></td><td>Choose table, markdown, pretty, text, human, json, json-summary, or summary output.</td></tr>
+      </tbody>
+    </table>
+
+    <pre><code><span class="code-comment"># Create a handoff sheet for the current checkout</span>
+<span class="code-prompt">$</span> savestate worktrail .
+
+<span class="code-comment"># Inspect only actionable verification tags from changed files</span>
+<span class="code-prompt">$</span> savestate worktrail . --kind verify --changed-since origin/main
+
+<span class="code-comment"># Read page metadata without copying tag text into a downstream payload</span>
+<span class="code-prompt">$</span> savestate worktrail . --json-summary --limit 50</code></pre>
 
     <!-- stats -->
     <h2 id="stats"><code>savestate stats</code></h2>
