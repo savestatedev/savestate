@@ -136,16 +136,37 @@ export class AntibodyEngine {
 }
 
 function pathMatchesPrefix(path: string, prefix: string): boolean {
-  const normalizedPrefix = prefix.endsWith('/') && prefix !== '/' ? prefix.slice(0, -1) : prefix;
+  const normalizedPath = normalizePath(path);
+  const normalizedPrefix = normalizePath(prefix);
 
-  if (path === normalizedPrefix) {
+  if (!normalizedPath || !normalizedPrefix) {
+    return false;
+  }
+
+  if (normalizedPath === normalizedPrefix) {
     return true;
   }
 
   if (normalizedPrefix === '/') {
-    return path.startsWith('/');
+    return normalizedPath.startsWith('/');
   }
 
-  return path.startsWith(`${normalizedPrefix}/`);
+  return normalizedPath.startsWith(`${normalizedPrefix}/`);
+}
+
+function normalizePath(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed) {
+    return '';
+  }
+
+  const slashSeparated = trimmed.replaceAll('\\', '/').replace(/\/{2,}/g, '/');
+  const rooted = slashSeparated.startsWith('/') ? slashSeparated : `/${slashSeparated}`;
+
+  if (rooted.length > 1 && rooted.endsWith('/')) {
+    return rooted.slice(0, -1);
+  }
+
+  return rooted;
 }
 

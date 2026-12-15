@@ -111,6 +111,21 @@ describe('AntibodyEngine', () => {
     expect(result.matched_rule_ids).toEqual(['ab_trailing_slash_path']);
   });
 
+  it('normalizes relative Windows paths before applying prefix boundaries', async () => {
+    await store.add(
+      createRule('ab_windows_path', {
+        path_prefixes: ['/workspace/app'],
+      }),
+    );
+
+    const engine = new AntibodyEngine(store);
+    const child = await engine.preflight({ path: 'workspace\\app\\config.json' });
+    const sibling = await engine.preflight({ path: 'workspace\\app2\\config.json' });
+
+    expect(child.matched_rule_ids).toEqual(['ab_windows_path']);
+    expect(sibling.matched_rule_ids).toEqual([]);
+  });
+
   it('keeps p95 preflight latency under 40ms by default with cheap matchers only', async () => {
     for (let i = 0; i < 120; i++) {
       await store.add(

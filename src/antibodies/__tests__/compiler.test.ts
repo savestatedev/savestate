@@ -80,5 +80,18 @@ describe('AntibodyCompiler', () => {
     expect(rule?.safe_action.type).toBe('validate_inputs');
     expect(rule?.confidence).toBe(0.9);
   });
+
+  it('compiles Windows paths into portable directory prefixes', () => {
+    const compiler = new AntibodyCompiler();
+    const rule = compiler.compileEvent({
+      id: 'evt_windows_path',
+      type: 'user_correction',
+      timestamp: '2026-02-20T06:00:00.000Z',
+      path: 'workspace\\app\\config.json',
+      correction_code: 'wrong_path',
+    });
+
+    expect(rule?.trigger.path_prefixes).toEqual(['/workspace/app']);
+  });
 });
 
