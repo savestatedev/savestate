@@ -234,7 +234,14 @@ export async function getAccountByApiKey(apiKey: string): Promise<Account | null
   const result = await sql`
     SELECT * FROM accounts WHERE api_key = ${apiKey}
   `;
-  return result.length > 0 ? (result[0] as unknown as Account) : null;
+  if (!result.length) return null;
+  const account = result[0] as unknown as Account;
+  // Neon returns BIGINT as text. Both plan quotas fit safely in JS numbers.
+  return {
+    ...account,
+    storage_used_bytes: Number(account.storage_used_bytes),
+    storage_limit_bytes: Number(account.storage_limit_bytes),
+  };
 }
 
 /**
