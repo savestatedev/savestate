@@ -27,6 +27,8 @@ const db = vi.hoisted(() => {
 
 const stripeState = vi.hoisted(() => ({
   retrieve: { payment_status: 'unpaid', status: 'open' } as {
+    customer?: string;
+    subscription?: string;
     payment_status: string;
     status: string;
   },
@@ -320,6 +322,37 @@ describe('production Stripe mode', () => {
     await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
     expect(res.statusCode).toBe(200);
     expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_upgrade', 'active', 'team');
+  });
+
+  it('recovers a paid subscription checkout missing its subscription ID before acknowledging delivery', async () => {
+    vi.mocked(sendEmail).mockClear();
+    const deliver = async () => {
+      stripeState.constructEvent.mockReturnValueOnce({
+        type: 'checkout.session.completed',
+        livemode: true,
+        data: { object: {
+          id: 'checkout_incomplete', mode: 'subscription', payment_status: 'paid',
+          customer: 'customer', customer_email: 'buyer@example.com', subscription: null,
+        } },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      return res.statusCode;
+    };
+
+    stripeState.retrieve = { status: 'complete', payment_status: 'paid', customer: 'customer' };
+    expect(await deliver()).toBe(500);
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    stripeState.retrieve.subscription = 'sub_recovered';
+    expect(await deliver()).toBe(200);
+    expect(await deliver()).toBe(200);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      stripeSubscriptionId: 'sub_recovered', tier: 'team', email: 'buyer@example.com',
+    }));
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
   it('waits for delayed payment and fulfills the checkout once', async () => {
