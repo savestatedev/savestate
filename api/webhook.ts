@@ -133,12 +133,12 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
     return deliverWelcomeEmail(session.id);
   }
 
-  // Retrying the same event replays its original snapshot. Look up missing
-  // references on the session itself before acknowledging a paid subscription.
+  // Stripe retries replay the same snapshot. Checkout may now have the
+  // buyer's email even when both subscription references were already present.
   let { customer, subscription } = session;
   let email = session.customer_details?.email || session.customer_email;
-  if (!customer || !subscription) {
-    if (session.mode !== 'subscription') return;
+  if ((!customer || !subscription) && session.mode !== 'subscription') return;
+  if (!customer || !subscription || !email) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     customer ??= current.customer;
     subscription ??= current.subscription;

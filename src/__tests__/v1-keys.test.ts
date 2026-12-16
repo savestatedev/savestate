@@ -644,7 +644,7 @@ describe('fulfillCheckoutSession', () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
-  it('delivers the Team key using the email on the refreshed paid checkout', async () => {
+  it.each([null, 'sub_team'])('recovers the paid Team email from Checkout with subscription=%s', async subscription => {
     stripeState.retrieve = {
       status: 'complete', payment_status: 'paid',
       customer: 'customer_team', subscription: 'sub_team',
@@ -654,12 +654,13 @@ describe('fulfillCheckoutSession', () => {
     vi.mocked(sendEmail).mockClear();
     const session = {
       id: 'checkout_team', mode: 'subscription', payment_status: 'paid',
-      customer: 'customer_team', subscription: null,
+      customer: 'customer_team', subscription,
     } as Stripe.Checkout.Session;
 
     await fulfillCheckoutSession(session);
     await fulfillCheckoutSession(session);
 
+    expect(stripeState.retrieveSession).toHaveBeenCalledTimes(1);
     expect(stripeState.retrieveCustomer).not.toHaveBeenCalled();
     expect(db.store.accounts).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
