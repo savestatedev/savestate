@@ -12,7 +12,7 @@ const SMTP_USER = 'noreply@savestate.dev';
 
 import { createConnection } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
-import { createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 // SMTP does not negotiate 8BITMIME. Encode UTF-8 before sending over the wire.
 function encodeBody(value: string): string {
@@ -58,6 +58,8 @@ export async function sendEmail(params: {
 
   const message = [
     `From: "SaveState" <${SMTP_USER}>`,
+    `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
+    `Message-ID: <${randomUUID()}@savestate.dev>`,
     `To: ${to}`,
     `Subject: ${encodeSubject(subject)}`,
     `MIME-Version: 1.0`,

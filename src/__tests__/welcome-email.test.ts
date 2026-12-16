@@ -39,6 +39,10 @@ it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP w
   const message = socket.write.mock.calls.find(([data]) => data.startsWith('From:'))![0] as string;
   expect(/[^\x00-\x7f]/.test(message)).toBe(false);
   expect(/(?<!\r)\n|\r(?!\n)/.test(message)).toBe(false);
+  // Relays can reject messages missing origination headers before inbox delivery.
+  const headers = message.split('\r\n\r\n')[0];
+  expect(headers).toContain('Date: ' + new Date().toUTCString().replace('GMT', '+0000'));
+  expect(headers).toMatch(/^Message-ID: <[a-f0-9-]+@savestate\.dev>$/m);
   const encodedSubject = message.match(/Subject: =\?UTF-8\?B\?(.+?)\?=/i)![1];
   expect(Buffer.from(encodedSubject, 'base64').toString()).toBe(subject);
   const parts = [...message.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([\s\S]*?)\r\n--/g)];
