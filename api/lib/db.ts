@@ -664,23 +664,25 @@ export async function issueKeyClaim(params: {
 
 /**
  * Return the minted key exactly once. Concurrent callers: only one wins.
- * The secret is wiped after the winning row is returned.
+ * Lock the issued row so we can return its original key and erase it in
+ * the same statement. A second cleanup query could fail after consumption.
  */
 export async function consumeKeyClaim(claimId: string): Promise<string | null> {
   const sql = getDb();
   const result = await sql`
-    UPDATE key_claims SET
-      status = 'claimed',
-      claimed_at = NOW()
-    WHERE id = ${claimId}::uuid AND status = 'issued'
-    RETURNING api_key
+    WITH issued AS (
+      SELECT id, api_key FROM key_claims
+      WHERE id = ${claimId}::uuid AND status = 'issued'
+      FOR UPDATE
+    )
+    UPDATE key_claims AS claim
+    SET status = 'claimed', claimed_at = NOW(), api_key = NULL
+    FROM issued
+    WHERE claim.id = issued.id
+    RETURNING issued.api_key
   `;
   if (result.length === 0) return null;
-  const apiKey = (result[0] as { api_key: string | null }).api_key;
-  await sql`
-    UPDATE key_claims SET api_key = NULL WHERE id = ${claimId}::uuid
-  `;
-  return apiKey;
+  return (result[0] as { api_key: string | null }).api_key;
 }
 
 // A crashed sender can be retried after the lease expires.
