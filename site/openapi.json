@@ -173,7 +173,7 @@
           "human_pay_url": {
             "type": "string",
             "format": "uri",
-            "description": "Existing live Payment Link. Human secondary."
+            "description": "Share this same Checkout session with the person paying so payment fulfills the pending claim."
           }
         }
       },
