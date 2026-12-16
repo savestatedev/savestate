@@ -1,0 +1,41 @@
+import { DatabaseSync } from 'node:sqlite';
+
+import { expect, it, vi } from 'vitest';
+
+import { issueKeyClaim } from '../../api/lib/db.js';
+
+vi.mock('@neondatabase/serverless', () => ({
+  neon: () => async (parts: TemplateStringsArray, ...values: string[]) => {
+    const sql = parts.join('?').replace(/::(uuid|timestamptz)/g, '');
+    return db.prepare(sql).all(...values);
+  },
+}));
+
+const db = new DatabaseSync(':memory:');
+
+it('issues the key to the paid session even when metadata names another claim', async () => {
+  vi.stubEnv('DATABASE_URL', 'local');
+  try {
+    db.exec(`CREATE TABLE key_claims (
+      id TEXT PRIMARY KEY, stripe_session_id TEXT UNIQUE, status TEXT,
+      api_key TEXT, account_id TEXT, expires_at TEXT
+    );
+    INSERT INTO key_claims (id, stripe_session_id, status) VALUES
+      ('buyer', 'paid-session', 'processing'), ('other', 'other-session', 'unpaid')`);
+
+    const checkout = {
+      sessionId: 'paid-session',
+      claimId: 'other',
+      apiKey: 'fixture',
+      accountId: 'buyer-account',
+      expiresAt: new Date(Date.now() + 60000),
+    };
+    const issued = await issueKeyClaim(checkout);
+    expect(issued?.id).toBe('buyer');
+    expect(db.prepare("SELECT status, api_key FROM key_claims WHERE id = 'other'").get())
+      .toEqual({ status: 'unpaid', api_key: null });
+  } finally {
+    db.close();
+    vi.unstubAllEnvs();
+  }
+});

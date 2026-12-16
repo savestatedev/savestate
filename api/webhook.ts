@@ -171,7 +171,6 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
 
   await issueKeyClaim({
     sessionId: session.id,
-    claimId: session.metadata?.claim_id,
     apiKey: account.api_key,
     accountId: account.id,
     expiresAt: new Date(Date.now() + CLAIM_TTL_MS),
