@@ -28,6 +28,7 @@ const db = vi.hoisted(() => {
 const stripeState = vi.hoisted(() => ({
   retrieve: { payment_status: 'unpaid', status: 'open' } as {
     customer?: string;
+    customer_details?: { email: string };
     subscription?: string;
     payment_status: string;
     status: string;
@@ -593,6 +594,28 @@ describe('fulfillCheckoutSession', () => {
     expect(db.store.accounts).toBe(0);
     expect(db.store.processed.has('other_checkout')).toBe(false);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('delivers the Team key using the email on the refreshed paid checkout', async () => {
+    stripeState.retrieve = {
+      status: 'complete', payment_status: 'paid',
+      customer: 'customer_team', subscription: 'sub_team',
+      customer_details: { email: 'team@example.com' },
+    };
+    stripeState.retrieveCustomer.mockResolvedValueOnce({ email: null });
+    vi.mocked(sendEmail).mockClear();
+    const session = {
+      id: 'checkout_team', mode: 'subscription', payment_status: 'paid',
+      customer: 'customer_team', subscription: null,
+    } as Stripe.Checkout.Session;
+
+    await fulfillCheckoutSession(session);
+    await fulfillCheckoutSession(session);
+
+    expect(stripeState.retrieveCustomer).not.toHaveBeenCalled();
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'team@example.com' }));
   });
 
   it('recovers a paid buyer email from Stripe when checkout omits it', async () => {

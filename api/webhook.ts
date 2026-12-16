@@ -136,17 +136,18 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   // Retrying the same event replays its original snapshot. Look up missing
   // references on the session itself before acknowledging a paid subscription.
   let { customer, subscription } = session;
+  let email = session.customer_details?.email || session.customer_email;
   if (!customer || !subscription) {
     if (session.mode !== 'subscription') return;
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     customer ??= current.customer;
     subscription ??= current.subscription;
+    email ||= current.customer_details?.email || current.customer_email;
     if (!customer || !subscription) throw new Error('Missing checkout customer or subscription');
   }
 
   const customerId = typeof customer === 'string' ? customer : customer.id;
   const subscriptionId = typeof subscription === 'string' ? subscription : subscription.id;
-  let email = session.customer_details?.email || session.customer_email;
 
   const tier = await resolvePaidTier(session, subscriptionId);
   if (!tier) return;
