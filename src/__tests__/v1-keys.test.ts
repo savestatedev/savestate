@@ -38,6 +38,7 @@ const stripeState = vi.hoisted(() => ({
   created: [] as unknown[],
   retrieveSubscription: vi.fn(),
   retrieveCustomer: vi.fn(),
+  retrieveSession: vi.fn(),
 }));
 
 vi.mock('../../api/lib/db.js', () => ({
@@ -147,7 +148,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
           }
           return { id: 'cs_test_agent', url: sessionUrl, livemode: false };
         },
-        retrieve: async () => stripeState.retrieve,
+        retrieve: stripeState.retrieveSession,
       },
     },
     customers: { retrieve: stripeState.retrieveCustomer },
@@ -214,6 +215,7 @@ beforeEach(() => {
   db.pending.clear();
   db.store.accounts = 0;
   stripeState.retrieveCustomer.mockReset();
+  stripeState.retrieveSession.mockReset().mockImplementation(async () => stripeState.retrieve);
   stripeState.liveSession = false;
   stripeState.created.length = 0;
   stripeState.retrieve = { payment_status: 'unpaid', status: 'open' };
@@ -479,6 +481,25 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(body.pay_url).toBe(sessionUrl);
     expect(body.human_pay_url).toBe(sessionUrl);
     expect(body.claim_url).toBe(`https://savestate.dev/v1/keys/claims/${claimId}`);
+  });
+
+  it('retries the same claim without requesting payment when Stripe status is unavailable', async () => {
+    db.store.claim = unpaidClaim();
+    stripeState.retrieveSession.mockRejectedValueOnce(new Error('Stripe timeout'));
+    const req = mockReq({ method: 'GET', query: { id: claimId } });
+    const res = mockRes();
+    await claimHandler(req, res);
+    expect(res.statusCode).toBe(503);
+    expect(res).toMatchObject({ headers: { 'Retry-After': '5' } });
+    expect(res.body).toEqual({
+      error: 'checkout_status_unavailable',
+      claim_url: `https://savestate.dev/v1/keys/claims/${claimId}`,
+    });
+
+    stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
+    const retry = mockRes();
+    await claimHandler(req, retry);
+    expect(retry.statusCode).toBe(202);
   });
 
   it('returns 410 instead of a dead payment link when Stripe expires checkout first', async () => {

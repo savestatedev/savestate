@@ -87,11 +87,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Stripe can expire Checkout before the local claim deadline.
   const session = await retrieveCheckout(claim.stripe_session_id);
-  if (session?.status === 'expired') {
+  // The webhook may still be in flight. A lookup failure cannot confirm nonpayment.
+  if (!session) {
+    res.setHeader('Retry-After', '5');
+    return res.status(503).json({
+      error: 'checkout_status_unavailable',
+      claim_url: self,
+    });
+  }
+  if (session.status === 'expired') {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
-  if (session?.payment_status === 'paid' || session?.status === 'complete') {
+  if (session.payment_status === 'paid' || session.status === 'complete') {
     return res.status(202).json({
       status: 'processing',
       claim_url: self,

@@ -91,6 +91,12 @@
               }
             }
           },
+          "503": {
+            "description": "Claim service or checkout status unavailable. Retry the same claim URL after the indicated delay. Do not start another checkout.",
+            "headers": {
+              "Retry-After": { "description": "Seconds before retrying, when provided.", "schema": { "type": "integer" } }
+            }
+          },
           "404": { "description": "Unknown claim" },
           "409": {
             "description": "Already claimed",
