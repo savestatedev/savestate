@@ -201,6 +201,7 @@ beforeEach(() => {
   db.store.processed.clear();
   db.pending.clear();
   db.store.accounts = 0;
+  stripeState.retrieveCustomer.mockReset();
   stripeState.liveSession = false;
   stripeState.created.length = 0;
   stripeState.retrieve = { payment_status: 'unpaid', status: 'open' };
@@ -471,6 +472,33 @@ describe('fulfillCheckoutSession', () => {
     );
     expect(db.store.accounts).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('delivers the Pro key to the Stripe customer when agent checkout omits email', async () => {
+    await keysHandler(mockReq({}), mockRes());
+    const checkout = stripeState.created[0] as Stripe.Checkout.SessionCreateParams;
+    const session = {
+      id: db.store.claim!.stripe_session_id,
+      customer: 'customer_agent',
+      subscription: 'subscription_agent',
+      payment_status: 'paid',
+      metadata: checkout.metadata,
+    } as Stripe.Checkout.Session;
+    stripeState.retrieveCustomer
+      .mockResolvedValueOnce({ email: null })
+      .mockResolvedValueOnce({ email: 'subscriber@example.com' });
+    vi.mocked(sendEmail).mockClear();
+
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow('Missing checkout email');
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await fulfillCheckoutSession(session);
+    await fulfillCheckoutSession(session);
+
+    expect(db.store.claim?.status).toBe('issued');
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'subscriber@example.com' }));
   });
 
   it('retries welcome email without provisioning the paid account twice', async () => {
