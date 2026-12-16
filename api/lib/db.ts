@@ -611,6 +611,16 @@ export async function getKeyClaimBySessionId(sessionId: string): Promise<KeyClai
   return result.length > 0 ? (result[0] as unknown as KeyClaim) : null;
 }
 
+export async function expireUnpaidKeyClaim(sessionId: string): Promise<void> {
+  const sql = getDb();
+  // End polling, but let a later confirmed payment issue a fresh claim deadline.
+  await sql`
+    UPDATE key_claims SET expires_at = NOW()
+    WHERE stripe_session_id = ${sessionId} AND status = 'unpaid'
+      AND expires_at > NOW()
+  `;
+}
+
 export async function markKeyClaimProcessing(sessionId: string): Promise<void> {
   const sql = getDb();
   await sql`

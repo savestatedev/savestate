@@ -66,6 +66,12 @@ vi.mock('../../api/lib/db.js', () => ({
       ? db.store.claim
       : null,
   ),
+  expireUnpaidKeyClaim: vi.fn(async (sessionId: string) => {
+    const claim = db.store.claim;
+    if (claim?.stripe_session_id === sessionId && claim.status === 'unpaid') {
+      claim.expires_at = new Date(0).toISOString();
+    }
+  }),
   markKeyClaimProcessing: vi.fn(async (sessionId: string) => {
     if (db.store.claim && db.store.claim.stripe_session_id === sessionId && db.store.claim.status === 'unpaid') {
       db.store.claim.status = 'processing';
@@ -420,6 +426,28 @@ describe('GET /v1/keys/claims/:id', () => {
     await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
     expect(res.statusCode).toBe(410);
     expect(res.body).toEqual({ error: 'claim_expired' });
+  });
+
+  it('ends polling after delayed checkout payment fails', async () => {
+    db.store.claim = unpaidClaim();
+    stripeState.retrieve = { payment_status: 'unpaid', status: 'complete' };
+    const poll = async () => {
+      const res = mockRes();
+      await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
+      return res;
+    };
+    expect((await poll()).statusCode).toBe(202);
+
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.async_payment_failed',
+      livemode: true,
+      data: { object: { id: db.store.claim.stripe_session_id } },
+    });
+    const response = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), response);
+    expect(response.statusCode).toBe(200);
+    expect(await poll()).toMatchObject({ statusCode: 410, body: { error: 'claim_expired' } });
+    expect(db.store.accounts).toBe(0);
   });
 
   it('returns 202 when Stripe shows paid but the webhook has not issued', async () => {
