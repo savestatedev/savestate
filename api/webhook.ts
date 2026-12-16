@@ -208,9 +208,13 @@ async function resolvePaidTier(
     throw new Error('Checkout subscription is missing its price');
   }
 
+  return subscriptionTier(subscription);
+}
+
+function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
   // Other products share this Stripe account and can charge the same amount.
-  for (const item of items) {
-    const tier = PRICE_TO_TIER[item.price.id];
+  for (const item of subscription.items.data) {
+    const tier = PRICE_TO_TIER[item.price?.id];
     if (tier) return tier;
   }
   return undefined;
@@ -221,8 +225,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     ? subscription.customer
     : subscription.customer.id;
 
-  const priceId = subscription.items.data[0]?.price.id;
-  const tier = PRICE_TO_TIER[priceId];
+  const tier = subscriptionTier(subscription);
   const status = subscription.status;
 
   await updateSubscriptionStatus(customerId, subscription.id, status, tier);
