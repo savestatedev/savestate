@@ -114,10 +114,12 @@ function smtpSend(opts: {
 }): Promise<void> {
   return new Promise((resolve, reject) => {
     let step = 0;
+    let timedOut = false;
     const socket = tlsConnect(opts.port, opts.host, { rejectUnauthorized: true }, () => {
       let buffer = '';
 
       socket.on('data', (chunk) => {
+        if (timedOut) return;
         buffer += chunk.toString();
         if (!buffer.includes('\r\n')) return;
 
@@ -185,9 +187,10 @@ function smtpSend(opts: {
 
     socket.on('error', reject);
 
-    // Timeout after 15 seconds
+    // Stop pending writes and ignore late replies once the webhook can retry.
     const timeout = setTimeout(() => {
-      socket.end();
+      timedOut = true;
+      socket.destroy();
       reject(new Error('SMTP timeout'));
     }, 15000);
     socket.once('close', () => {
