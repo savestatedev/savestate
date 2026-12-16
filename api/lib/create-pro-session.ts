@@ -19,7 +19,7 @@ export async function createProCheckoutSession(params: {
   cancelUrl: string;
   customerEmail?: string;
 }): Promise<Stripe.Checkout.Session> {
-  return params.stripe.checkout.sessions.create({
+  const checkout: Stripe.Checkout.SessionCreateParams = {
     mode: 'subscription',
     line_items: [
       {
@@ -37,7 +37,6 @@ export async function createProCheckoutSession(params: {
     ],
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
-    ...(params.customerEmail ? { customer_email: params.customerEmail } : {}),
     metadata: {
       claim_id: params.claimId,
       source: 'agent_v1_keys',
@@ -50,5 +49,22 @@ export async function createProCheckoutSession(params: {
         product: 'pro',
       },
     },
-  });
+  };
+
+  if (params.customerEmail) {
+    try {
+      return await params.stripe.checkout.sessions.create({
+        ...checkout,
+        customer_email: params.customerEmail,
+      });
+    } catch (error) {
+      // Only a rejected prefill is safe to retry. Checkout can collect the email itself.
+      if (
+        !error || typeof error !== 'object' ||
+        !('statusCode' in error) || error.statusCode !== 400 ||
+        !('param' in error) || error.param !== 'customer_email'
+      ) throw error;
+    }
+  }
+  return params.stripe.checkout.sessions.create(checkout);
 }

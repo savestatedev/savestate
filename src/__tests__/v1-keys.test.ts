@@ -34,6 +34,7 @@ const stripeState = vi.hoisted(() => ({
     status: string;
   },
   liveSession: false,
+  createError: undefined as { statusCode: number; param: string } | undefined,
   constructEvent: vi.fn(),
   created: [] as unknown[],
   retrieveSubscription: vi.fn(),
@@ -143,6 +144,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
       sessions: {
         create: async (params: unknown) => {
           stripeState.created.push(params);
+          if (stripeState.createError && stripeState.created.length === 1) throw stripeState.createError;
           if (stripeState.liveSession) {
             return { id: 'cs_live_example', url: 'https://checkout.stripe.com/c/pay/cs_live_example', livemode: true };
           }
@@ -217,6 +219,7 @@ beforeEach(() => {
   stripeState.retrieveCustomer.mockReset();
   stripeState.retrieveSession.mockReset().mockImplementation(async () => stripeState.retrieve);
   stripeState.liveSession = false;
+  stripeState.createError = undefined;
   stripeState.created.length = 0;
   stripeState.retrieve = { payment_status: 'unpaid', status: 'open' };
 });
@@ -256,6 +259,30 @@ describe('createProCheckoutSession', () => {
 
 describe('production Stripe mode', () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  it('lets Stripe collect email when it rejects the agent prefill', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    stripeState.createError = { statusCode: 400, param: 'customer_email' };
+    const res = mockRes();
+    await keysHandler(mockReq({ body: { email: 'buyer@' } }), res);
+
+    expect(res.statusCode).toBe(402);
+    expect(stripeState.created).toHaveLength(2);
+    const { customer_email, ...withoutEmail } = stripeState.created[0] as Stripe.Checkout.SessionCreateParams;
+    expect(customer_email).toBe('buyer@');
+    expect(stripeState.created[1]).toEqual(withoutEmail);
+    expect(db.store.claim?.id).toBe(withoutEmail.metadata?.claim_id);
+  });
+
+  it('does not retry an ambiguous checkout failure', async () => {
+    stripeState.createError = { statusCode: 500, param: 'customer_email' };
+    const res = mockRes();
+    await keysHandler(mockReq({ body: { email: 'buyer@example.com' } }), res);
+    expect(res.statusCode).toBe(503);
+    expect(stripeState.created).toHaveLength(1);
+    expect(db.store.claim).toBeNull();
+  });
 
   it('offers a live checkout in production', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
