@@ -374,8 +374,9 @@ describe('POST /v1/keys', () => {
     await keysHandler(mockReq({ method: 'POST', body: {} }), res);
 
     expect(res.statusCode).toBe(402);
-    const body = res.body as { pay_url: string; claim_url: string };
+    const body = res.body as { pay_url: string; human_pay_url: string; claim_url: string };
     expect(body.pay_url).toBe(sessionUrl);
+    expect(body.human_pay_url).toBe(sessionUrl);
     expect(body.claim_url).toMatch(/^https:\/\/savestate\.dev\/v1\/keys\/claims\/[0-9a-f-]{36}$/);
     expect(body.pay_url).toBeTruthy();
     expect(body.claim_url).toBeTruthy();
@@ -414,8 +415,9 @@ describe('GET /v1/keys/claims/:id', () => {
       res,
     );
     expect(res.statusCode).toBe(402);
-    const body = res.body as { pay_url: string; claim_url: string };
+    const body = res.body as { pay_url: string; human_pay_url: string; claim_url: string };
     expect(body.pay_url).toBe(sessionUrl);
+    expect(body.human_pay_url).toBe(sessionUrl);
     expect(body.claim_url).toBe(`https://savestate.dev/v1/keys/claims/${claimId}`);
   });
 
@@ -712,6 +714,6 @@ describe('402 schema helper', () => {
     });
     expect(body.pay_url).toBe(sessionUrl);
     expect(body.claim_url).toContain('/v1/keys/claims/');
-    expect(body.human_pay_url).toBe('https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00');
+    expect(body.human_pay_url).toBe(body.pay_url);
   });
 });

@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { HUMAN_PRO_PAYMENT_LINK, PUBLIC_SITE } from './pro-checkout.js';
+import { PUBLIC_SITE } from './pro-checkout.js';
 
 export function setCors(res: VercelResponse, methods: string): void {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -31,7 +31,8 @@ export function paymentRequiredBody(params: {
     error: params.error ?? 'payment_required',
     pay_url: params.pay_url,
     claim_url: params.claim_url,
-    human_pay_url: HUMAN_PRO_PAYMENT_LINK,
+    // A generic Payment Link creates a separate session that cannot fulfill this claim.
+    human_pay_url: params.pay_url,
     amount_cents: 900,
     interval: 'month',
     product: 'SaveState Pro',
