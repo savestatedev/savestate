@@ -225,7 +225,15 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   const tier = PRICE_TO_TIER[priceId];
   const status = subscription.status;
 
-  await updateSubscriptionStatus(customerId, subscription.id, status, tier);
+  // Agent checkout uses inline prices, so recovery after an unpaid downgrade
+  // needs the plan metadata written when the subscription was created.
+  const agentPro = status === 'active'
+    && subscription.items.data.length === 1
+    && subscription.metadata?.source === 'agent_v1_keys'
+    && subscription.metadata.product === 'pro'
+    && subscription.metadata.claim_id;
+
+  await updateSubscriptionStatus(customerId, subscription.id, status, tier ?? (agentPro ? 'pro' : undefined));
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {

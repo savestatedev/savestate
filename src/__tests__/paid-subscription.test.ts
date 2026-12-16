@@ -64,3 +64,26 @@ it('only marks the current subscription past due for its own failed invoice', as
   expect((await fail('old'))?.stripe_status).toBe('active');
   expect((await fail('current'))?.stripe_status).toBe('past_due');
 });
+
+it('restores agent Pro storage when an unpaid subscription becomes active again', async () => {
+  const update = (status: string) => deliver('customer.subscription.updated', {
+    customer: 'cus', id: 'current', status,
+    metadata: { source: 'agent_v1_keys', product: 'pro', claim_id: 'claim' },
+    items: { data: [{ price: { id: 'price_inline' } }] },
+  });
+  db.prepare("UPDATE accounts SET tier = 'pro', storage_limit_bytes = ?").run(10 * 1024 ** 3);
+  expect((await update('unpaid'))?.tier).toBe('free');
+  expect(await update('active')).toEqual({
+    stripe_status: 'active', tier: 'pro', storage_limit_bytes: 10 * 1024 ** 3,
+  });
+});
+
+it('does not restore Pro for an unrelated inline price', async () => {
+  db.exec("UPDATE accounts SET tier = 'free', storage_limit_bytes = 0");
+  const account = await deliver('customer.subscription.updated', {
+    customer: 'cus', id: 'current', status: 'active',
+    metadata: { product: 'pro' },
+    items: { data: [{ price: { id: 'price_inline' } }] },
+  });
+  expect(account?.tier).toBe('free');
+});
