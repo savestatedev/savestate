@@ -86,9 +86,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(401).json({ error: 'Invalid API key' });
   }
 
-  // Check if subscription is active
-  const isActive = account.stripe_status === 'active' || account.tier === 'free';
-  const effectiveTier = isActive ? account.tier : 'free';
+  // During payment retries the webhook retains the previous plan, even
+  // when Stripe already lists an upgrade the buyer hasn't paid for.
+  const retainPlan = account.stripe_status === 'active' || account.stripe_status === 'past_due';
+  const effectiveTier = retainPlan ? account.tier : 'free';
 
   return res.status(200).json({
     id: account.id,

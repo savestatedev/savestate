@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 
+import accountHandler from '../../api/account.js';
 import webhook from '../../api/webhook.js';
 
 const db = new DatabaseSync(':memory:');
@@ -18,16 +19,19 @@ vi.mock('@neondatabase/serverless', () => ({
     if (/^\s*UPDATE accounts/i.test(sql)) {
       db.prepare(sql.replace('NOW()', 'CURRENT_TIMESTAMP')).run(...values);
     }
+    if (/^\s*SELECT \* FROM accounts WHERE api_key/i.test(sql)) {
+      return db.prepare(sql).all(...values);
+    }
     return [];
   },
 }));
 
 db.exec(`CREATE TABLE accounts (stripe_customer_id, stripe_subscription_id,
-  stripe_status, tier, storage_limit_bytes, updated_at)`);
+  stripe_status, tier, storage_limit_bytes, updated_at, api_key, storage_used_bytes)`);
 beforeEach(() => {
   vi.stubEnv('DATABASE_URL', 'local');
   db.exec(`DELETE FROM accounts;
-    INSERT INTO accounts VALUES ('cus', 'current', 'active', 'team', 100, NULL)`);
+    INSERT INTO accounts VALUES ('cus', 'current', 'active', 'team', 100, NULL, 'ss_live_fixture', 0)`);
 });
 afterAll(() => {
   vi.unstubAllEnvs();
@@ -100,4 +104,26 @@ it('keeps Pro storage until a past-due Team upgrade becomes active', async () =>
   expect(await update('active')).toEqual({
     stripe_status: 'active', tier: 'team', storage_limit_bytes: 50 * 1024 ** 3,
   });
+});
+
+it('returns the existing Pro plan at login during a past-due Team upgrade', async () => {
+  db.prepare("UPDATE accounts SET tier = 'pro', storage_limit_bytes = ?").run(10 * 1024 ** 3);
+  const login = async () => {
+    const req = { method: 'GET', headers: { authorization: 'Bearer ss_live_fixture' } };
+    const res = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await accountHandler(req as VercelRequest, res as unknown as VercelResponse);
+    expect(res.status).toHaveBeenCalledWith(200);
+    return res.json.mock.calls[0][0];
+  };
+  const subscription = {
+    customer: 'cus', id: 'current',
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  };
+  await deliver('customer.subscription.updated', { ...subscription, status: 'past_due' });
+  expect(await login()).toMatchObject({
+    status: 'past_due', tier: 'pro', storage: { limit: 10 * 1024 ** 3 },
+    features: expect.arrayContaining(['cloud-storage']),
+  });
+  await deliver('customer.subscription.updated', { ...subscription, status: 'unpaid' });
+  expect(await login()).toMatchObject({ status: 'unpaid', tier: 'free', storage: { limit: 0 } });
 });
