@@ -253,6 +253,7 @@ export async function getAccountByStripeCustomer(customerId: string): Promise<Ac
  */
 export async function updateSubscriptionStatus(
   stripeCustomerId: string,
+  stripeSubscriptionId: string,
   status: string,
   tier?: string,
 ): Promise<void> {
@@ -267,6 +268,7 @@ export async function updateSubscriptionStatus(
         storage_limit_bytes = 0,
         updated_at = NOW()
       WHERE stripe_customer_id = ${stripeCustomerId}
+        AND stripe_subscription_id = ${stripeSubscriptionId}
     `;
   } else if (tier) {
     const storageLimit = TIER_LIMITS[tier] || 0;
@@ -277,6 +279,7 @@ export async function updateSubscriptionStatus(
         storage_limit_bytes = ${storageLimit},
         updated_at = NOW()
       WHERE stripe_customer_id = ${stripeCustomerId}
+        AND stripe_subscription_id = ${stripeSubscriptionId}
     `;
   } else {
     await sql`
@@ -284,6 +287,7 @@ export async function updateSubscriptionStatus(
         stripe_status = ${status},
         updated_at = NOW()
       WHERE stripe_customer_id = ${stripeCustomerId}
+        AND stripe_subscription_id = ${stripeSubscriptionId}
     `;
   }
 }

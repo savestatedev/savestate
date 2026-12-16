@@ -91,9 +91,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       case 'invoice.payment_failed': {
         const invoice = event.data.object as Stripe.Invoice;
-        if (invoice.customer) {
+        // Older webhook versions put the subscription directly on the invoice.
+        const subscription = invoice.parent?.subscription_details?.subscription
+          ?? (invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription }).subscription;
+        if (invoice.customer && subscription) {
           await updateSubscriptionStatus(
             typeof invoice.customer === 'string' ? invoice.customer : invoice.customer.id,
+            typeof subscription === 'string' ? subscription : subscription.id,
             'past_due',
           );
         }
@@ -223,8 +227,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   const tier = PRICE_TO_TIER[priceId];
   const status = subscription.status;
 
-  await updateSubscriptionStatus(customerId, status, tier);
-  console.log(`Subscription updated: ${customerId} → ${status} (${tier || 'unchanged'})`);
+  await updateSubscriptionStatus(customerId, subscription.id, status, tier);
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
@@ -232,6 +235,5 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     ? subscription.customer
     : subscription.customer.id;
 
-  await updateSubscriptionStatus(customerId, 'canceled');
-  console.log(`Subscription canceled: ${customerId}`);
+  await updateSubscriptionStatus(customerId, subscription.id, 'canceled');
 }
