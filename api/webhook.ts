@@ -232,8 +232,10 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     ? subscription.customer
     : subscription.customer.id;
 
-  const tier = subscriptionTier(subscription);
   const status = subscription.status;
+  // A failed plan change can already list the new price. Keep the buyer's
+  // existing allowance until Stripe reports the subscription as active.
+  const tier = status === 'active' ? subscriptionTier(subscription) : undefined;
 
   // Agent checkout uses inline prices, so recovery after an unpaid downgrade
   // needs the plan metadata written when the subscription was created.

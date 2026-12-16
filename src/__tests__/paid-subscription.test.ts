@@ -87,3 +87,17 @@ it('does not restore Pro for an unrelated inline price', async () => {
   });
   expect(account?.tier).toBe('free');
 });
+
+it('keeps Pro storage until a past-due Team upgrade becomes active', async () => {
+  const update = (status: string) => deliver('customer.subscription.updated', {
+    customer: 'cus', id: 'current', status,
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
+  db.prepare("UPDATE accounts SET tier = 'pro', storage_limit_bytes = ?").run(10 * 1024 ** 3);
+  expect(await update('past_due')).toEqual({
+    stripe_status: 'past_due', tier: 'pro', storage_limit_bytes: 10 * 1024 ** 3,
+  });
+  expect(await update('active')).toEqual({
+    stripe_status: 'active', tier: 'team', storage_limit_bytes: 50 * 1024 ** 3,
+  });
+});
