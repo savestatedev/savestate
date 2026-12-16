@@ -560,6 +560,19 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(db.store.accounts).toBe(0);
   });
 
+  it('keeps a late paid checkout claim pollable until the webhook issues its key', async () => {
+    db.store.claim = { ...unpaidClaim(), expires_at: new Date(Date.now() - 1000).toISOString() };
+    stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
+    expect(res.statusCode).toBe(202);
+    expect(res.body).toEqual({
+      status: 'processing',
+      claim_url: `https://savestate.dev/v1/keys/claims/${claimId}`,
+    });
+    expect(db.store.accounts).toBe(0);
+  });
+
   it('returns 202 when Stripe shows paid but the webhook has not issued', async () => {
     db.store.claim = unpaidClaim();
     stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
@@ -568,8 +581,10 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(res.statusCode).toBe(202);
   });
 
-  it('returns 202 while processing', async () => {
-    db.store.claim = { ...unpaidClaim(), status: 'processing' };
+  it.each([-1000, 1000])('returns 202 while processing with %i ms left on the initial claim', async remaining => {
+    db.store.claim = {
+      ...unpaidClaim(), status: 'processing', expires_at: new Date(Date.now() + remaining).toISOString(),
+    };
     const res = mockRes();
     await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
     expect(res.statusCode).toBe(202);
@@ -591,6 +606,18 @@ describe('GET /v1/keys/claims/:id', () => {
     await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), second);
     expect(second.statusCode).toBe(409);
     expect(second.body as { error: string }).toEqual({ error: 'already_claimed' });
+  });
+
+  it('does not reopen an expired issued key for a paid checkout', async () => {
+    db.store.claim = {
+      ...unpaidClaim(), status: 'issued', api_key: 'fixture',
+      expires_at: new Date(Date.now() - 1000).toISOString(),
+    };
+    stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
+    expect(res.statusCode).toBe(410);
+    expect(db.store.claim.status).toBe('issued');
   });
 
   it('returns 410 when the claim is expired', async () => {
