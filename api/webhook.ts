@@ -122,8 +122,6 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
     return deliverWelcomeEmail(session.id);
   }
 
-  await markKeyClaimProcessing(session.id);
-
   const customerId = typeof session.customer === 'string'
     ? session.customer
     : session.customer?.id;
@@ -140,14 +138,17 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
     return;
   }
 
+  const tier = await resolvePaidTier(session, subscriptionId);
+  if (!tier) return;
+
+  await markKeyClaimProcessing(session.id);
+
   // A successful response stops Stripe retries, even if the buyer never got a key.
   if (!email) {
     const customer = await getStripe().customers.retrieve(customerId);
     if (customer.deleted || !customer.email) throw new Error('Missing checkout email');
     email = customer.email;
   }
-
-  const tier = await resolvePaidTier(session, subscriptionId);
 
   const account = await createAccount({
     email,
@@ -196,16 +197,22 @@ async function deliverWelcomeEmail(sessionId: string): Promise<void> {
 async function resolvePaidTier(
   session: Stripe.Checkout.Session,
   subscriptionId: string,
-): Promise<'pro' | 'team'> {
-  if (session.metadata?.product === 'team') return 'team';
+): Promise<'pro' | 'team' | undefined> {
   if (session.metadata?.source === 'agent_v1_keys') return 'pro';
 
   // Let Stripe retry the webhook before we permanently record the wrong tier.
   const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
-  const price = subscription.items.data[0]?.price;
-  if (!price) throw new Error('Checkout subscription is missing its price');
+  const items = subscription.items.data;
+  if (!items.length || items.some(item => !item.price?.id)) {
+    throw new Error('Checkout subscription is missing its price');
+  }
 
-  return PRICE_TO_TIER[price.id] ?? (price.unit_amount === 2900 ? 'team' : 'pro');
+  // Other products share this Stripe account and can charge the same amount.
+  for (const item of items) {
+    const tier = PRICE_TO_TIER[item.price.id];
+    if (tier) return tier;
+  }
+  return undefined;
 }
 
 function agentFallbackEmail(session: Stripe.Checkout.Session): string | undefined {

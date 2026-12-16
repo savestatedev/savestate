@@ -8,7 +8,14 @@ import { expect, it, vi } from 'vitest';
 import { createAccount } from '../../api/lib/db.js';
 
 vi.mock('../../api/lib/stripe-client.js', () => ({
-  getStripe: () => ({ webhooks: Stripe.webhooks }),
+  getStripe: () => ({
+    webhooks: Stripe.webhooks,
+    subscriptions: {
+      retrieve: async () => ({
+        items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+      }),
+    },
+  }),
 }));
 vi.mock('../../api/lib/db.js', () => ({
   initDb: vi.fn(),
