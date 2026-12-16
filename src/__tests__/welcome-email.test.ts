@@ -92,3 +92,19 @@ it.each(['pro', 'team'])('keeps the %s key and sign-in link visible when a check
   expect(visible).toContain('href="https://savestate.dev/dashboard"');
   expect(visible).toContain('Hi A &amp; B &lt;!--');
 });
+
+it('does not submit a key email after the SMTP attempt has timed out', async () => {
+  const socket = Object.assign(mockRelay(), { destroy: vi.fn() });
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  for (const code of [220, 250, 334, 334, 235, 250, 250]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+
+  vi.advanceTimersByTime(15_000);
+  await expect(delivery).rejects.toThrow('SMTP timeout');
+  socket.write.mockClear();
+  socket.emit('data', Buffer.from('354 Ready for message\r\n'));
+  expect(socket.write).not.toHaveBeenCalled();
+  expect(socket.destroy).toHaveBeenCalledOnce();
+});
