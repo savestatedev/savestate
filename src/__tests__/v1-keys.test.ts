@@ -161,7 +161,7 @@ import webhookHandler, { fulfillCheckoutSession } from '../../api/webhook.js';
 import { createProCheckoutSession } from '../../api/lib/create-pro-session.js';
 import { paymentRequiredBody } from '../../api/lib/http.js';
 import { sendEmail } from '../../api/lib/email.js';
-import { createAccount } from '../../api/lib/db.js';
+import { createAccount, updateSubscriptionStatus } from '../../api/lib/db.js';
 
 function mockReq(partial: Partial<VercelRequest>): VercelRequest {
   return {
@@ -270,6 +270,24 @@ describe('production Stripe mode', () => {
     const res = mockRes();
     await claimHandler(mockReq({ method: 'GET', query: { id: db.store.claim!.id } }), res);
     expect(res.statusCode).toBe(503);
+  });
+
+  it('applies a paid Team upgrade when another subscription item comes first', async () => {
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'customer.subscription.updated',
+      livemode: true,
+      data: { object: {
+        id: 'sub_upgrade', customer: 'customer', status: 'active',
+        items: { data: [
+          { price: { id: 'price_other_product' } },
+          { price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } },
+        ] },
+      } },
+    });
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+    expect(res.statusCode).toBe(200);
+    expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_upgrade', 'active', 'team');
   });
 
   it('waits for delayed payment and fulfills the checkout once', async () => {
