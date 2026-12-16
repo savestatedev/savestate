@@ -244,12 +244,13 @@ export function welcomeEmailHtml(params: {
     </div>
 
     <div class="card">
-      <h2>Get Started in 60 Seconds</h2>
-      <div class="step"><strong>1.</strong> Install: <code>npm install -g @savestate/cli</code></div>
-      <div class="step"><strong>2.</strong> Login: <code>savestate login</code></div>
-      <div class="step"><strong>3.</strong> Initialize: <code>savestate init</code></div>
-      <div class="step"><strong>4.</strong> Snapshot: <code>savestate snapshot</code></div>
-      <div class="step"><strong>5.</strong> That's it — your AI state is backed up! ✅</div>
+      <h2>Sign in to SaveState</h2>
+      <p>Open <a href="https://savestate.dev/dashboard">https://savestate.dev/dashboard</a> and paste the key above to sign in.</p>
+      <p>To use the CLI, run these commands in the same project directory. Keep your API key and the .savestate directory out of version control.</p>
+      <div class="step"><strong>1.</strong> Install the CLI with <code>npm install -g @savestate/cli</code>.</div>
+      <div class="step"><strong>2.</strong> Run <code>savestate init</code> if this project is new to SaveState.</div>
+      <div class="step"><strong>3.</strong> Run <code>savestate login</code> and paste your API key at the prompt.</div>
+      <div class="step"><strong>4.</strong> Run <code>savestate snapshot</code> to create a local encrypted archive.</div>
     </div>
 
     <div class="card">
