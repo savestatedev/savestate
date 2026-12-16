@@ -205,7 +205,9 @@ export function welcomeEmailHtml(params: {
   apiKey: string;
   tier: string;
 }): string {
-  const greeting = params.name ? `Hi ${params.name}` : 'Hi there';
+  // Checkout names are plain text. Markup here can hide the key that follows.
+  const name = params.name?.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  const greeting = name ? `Hi ${name}` : 'Hi there';
   const tierName = params.tier === 'team' ? 'Team' : 'Pro';
 
   return `
