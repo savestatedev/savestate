@@ -77,3 +77,18 @@ it('keeps delivery retryable when the relay closes before TLS is ready', async (
   await expect(delivery).rejects.toThrow('Connection closed prematurely');
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it.each(['pro', 'team'])('keeps the %s key and sign-in link visible when a checkout name contains HTML', tier => {
+  const html = welcomeEmailHtml({
+    name: 'A & B <!--',
+    email: 'buyer@example.com',
+    apiKey: 'fixture-key',
+    tier,
+  });
+
+  // An unclosed comment hides the remainder of the message in HTML clients.
+  const visible = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  expect(visible).toContain('fixture-key');
+  expect(visible).toContain('href="https://savestate.dev/dashboard"');
+  expect(visible).toContain('Hi A &amp; B &lt;!--');
+});
