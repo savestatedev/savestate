@@ -638,34 +638,24 @@ export async function markKeyClaimProcessing(sessionId: string): Promise<void> {
 
 export async function issueKeyClaim(params: {
   sessionId: string;
-  claimId?: string;
   apiKey: string;
   accountId: string;
   expiresAt: Date;
 }): Promise<KeyClaim | null> {
   const sql = getDb();
   const expiresAt = params.expiresAt.toISOString();
-  const result = params.claimId
-    ? await sql`
-        UPDATE key_claims SET
-          status = 'issued',
-          api_key = ${params.apiKey},
-          account_id = ${params.accountId}::uuid,
-          expires_at = ${expiresAt}::timestamptz
-        WHERE id = ${params.claimId}::uuid
-          AND status IN ('unpaid', 'processing')
-        RETURNING *
-      `
-    : await sql`
-        UPDATE key_claims SET
-          status = 'issued',
-          api_key = ${params.apiKey},
-          account_id = ${params.accountId}::uuid,
-          expires_at = ${expiresAt}::timestamptz
-        WHERE stripe_session_id = ${params.sessionId}
-          AND status IN ('unpaid', 'processing')
-        RETURNING *
-      `;
+  // The unique Checkout session links payment to the buyer's original claim.
+  // Stripe metadata can change after the claim URL has been handed out.
+  const result = await sql`
+    UPDATE key_claims SET
+      status = 'issued',
+      api_key = ${params.apiKey},
+      account_id = ${params.accountId}::uuid,
+      expires_at = ${expiresAt}::timestamptz
+    WHERE stripe_session_id = ${params.sessionId}
+      AND status IN ('unpaid', 'processing')
+    RETURNING *
+  `;
   return result.length > 0 ? (result[0] as unknown as KeyClaim) : null;
 }
 
