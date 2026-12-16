@@ -197,6 +197,9 @@ function mockRes(): VercelResponse & { statusCode: number; body: unknown } {
 }
 
 beforeEach(() => {
+  stripeState.retrieveSubscription.mockResolvedValue({
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
   db.store.claim = null;
   db.store.processed.clear();
   db.pending.clear();
@@ -446,6 +449,45 @@ describe('GET /v1/keys/claims/:id', () => {
 });
 
 describe('fulfillCheckoutSession', () => {
+  it('activates Pro by its price ID even when another item comes first', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      items: { data: [
+        { price: { id: 'price_other_product', unit_amount: 2900 } },
+        { price: { id: 'price_1SuN4PEJ7b5sfPTDks7Q6SHO' } },
+      ] },
+    });
+    await fulfillCheckoutSession({
+      id: 'pro_checkout',
+      customer: 'customer_pro',
+      subscription: 'pro_subscription',
+      customer_email: 'buyer@example.com',
+      payment_status: 'paid',
+    } as Stripe.Checkout.Session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tier: 'pro', stripeSubscriptionId: 'pro_subscription' }),
+    );
+  });
+
+  it.each([null, { product: 'team' }])('ignores unrelated subscriptions priced like SaveState Team (metadata %j)', async (metadata) => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      items: { data: [{ price: { id: 'price_other_product', unit_amount: 2900 } }] },
+    });
+    vi.mocked(sendEmail).mockClear();
+    await fulfillCheckoutSession({
+      id: 'other_checkout',
+      customer: 'customer_shared',
+      subscription: 'other_subscription',
+      metadata,
+      customer_email: 'buyer@example.com',
+      payment_status: 'paid',
+    } as Stripe.Checkout.Session);
+
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has('other_checkout')).toBe(false);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
   it('recovers a paid buyer email from Stripe when checkout omits it', async () => {
     const session = {
       id: 'checkout_customer_email',
