@@ -868,7 +868,24 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
 
 <script>
 const API_BASE = '/api';
-let apiKey = localStorage.getItem('savestate_api_key');
+// Storage can be disabled or full. Keep the current page usable in memory.
+const KEY_STORAGE = 'savestate_api_key';
+let apiKey = null;
+try {
+  apiKey = localStorage.getItem(KEY_STORAGE);
+} catch {
+  // Start signed out when browser privacy settings block storage.
+}
+
+function rememberKey(key) {
+  try {
+    if (key) localStorage.setItem(KEY_STORAGE, key);
+    else localStorage.removeItem(KEY_STORAGE);
+  } catch {
+    // Persistence is optional for both sign-in and sign-out.
+  }
+}
+
 let account = null;
 
 // Check if already logged in
@@ -910,7 +927,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     }
 
     apiKey = key;
-    localStorage.setItem('savestate_api_key', key);
+    rememberKey(key);
     showDashboard();
   } catch (err) {
     error.textContent = err.message;
@@ -1304,7 +1321,7 @@ async function deleteSnapshot(key) {
 function logout() {
   apiKey = null;
   account = null;
-  localStorage.removeItem('savestate_api_key');
+  rememberKey(null);
   document.getElementById('login-screen').classList.remove('hidden');
   document.getElementById('dashboard').classList.remove('active');
   document.getElementById('nav-logged-out').style.display = 'flex';
