@@ -8,6 +8,9 @@ export function setCors(res: VercelResponse, methods: string): void {
 }
 
 export function publicBaseUrl(req: VercelRequest): string {
+  // Stripe returns and one-time claim links must survive proxy and deployment aliases.
+  if (process.env.VERCEL_ENV === 'production') return PUBLIC_SITE;
+
   const proto = (req.headers['x-forwarded-proto'] as string | undefined) || 'https';
   const host =
     (req.headers['x-forwarded-host'] as string | undefined) ||

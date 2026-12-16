@@ -261,6 +261,32 @@ describe('production Stripe mode', () => {
     expect(res.body).toMatchObject({ pay_url: 'https://checkout.stripe.com/c/pay/cs_live_example' });
   });
 
+  it('keeps production checkout returns and key claims on the public site behind a proxy', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    const headers = {
+      host: 'savestate.dev',
+      'x-forwarded-host': 'proxy.internal',
+      'x-forwarded-proto': 'http',
+    };
+    const res = mockRes();
+    await keysHandler(mockReq({ headers }), res);
+    expect(res.statusCode).toBe(402);
+    expect(stripeState.created[0]).toMatchObject({
+      success_url: 'https://savestate.dev/agent-checkout-return',
+      cancel_url: 'https://savestate.dev/agent-checkout-return#cancelled',
+    });
+
+    const id = db.store.claim!.id;
+    const claimUrl = `https://savestate.dev/v1/keys/claims/${id}`;
+    expect(res.body).toMatchObject({ claim_url: claimUrl });
+    stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
+    const poll = mockRes();
+    await claimHandler(mockReq({ method: 'GET', headers, query: { id } }), poll);
+    expect(poll.statusCode).toBe(202);
+    expect(poll.body).toMatchObject({ claim_url: claimUrl });
+  });
+
   it('does not offer a test checkout in production', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     const res = mockRes();
