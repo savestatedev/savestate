@@ -103,7 +103,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const subscription = invoice.parent?.subscription_details?.subscription
           ?? (invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription }).subscription;
         if (invoice.customer && subscription) {
-          await updateSubscriptionStatus(
+          await confirmPaymentStatus(
             typeof invoice.customer === 'string' ? invoice.customer : invoice.customer.id,
             typeof subscription === 'string' ? subscription : subscription.id,
             'past_due',
@@ -236,6 +236,19 @@ function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | u
   return undefined;
 }
 
+// Both invoice and subscription events can arrive after a successful retry.
+// Let lookup failures reach the webhook handler so Stripe retries delivery.
+async function confirmPaymentStatus(
+  customerId: string,
+  subscriptionId: string,
+  status: 'past_due' | 'unpaid',
+): Promise<void> {
+  const current = await getStripe().subscriptions.retrieve(subscriptionId);
+  if (current.status === status) {
+    await updateSubscriptionStatus(customerId, subscriptionId, status);
+  }
+}
+
 async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   const customerId = typeof subscription.customer === 'string'
     ? subscription.customer
@@ -246,11 +259,8 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   // snapshot must not undo activation when Stripe delivers events out of order.
   if (status === 'incomplete') return;
 
-  // Stripe can replay an unpaid snapshot after a successful payment retry.
-  // Confirm the downgrade before removing storage. A lookup failure retries the webhook.
-  if (status === 'unpaid') {
-    const current = await getStripe().subscriptions.retrieve(subscription.id);
-    if (current.status !== 'unpaid') return;
+  if (status === 'unpaid' || status === 'past_due') {
+    return confirmPaymentStatus(customerId, subscription.id, status);
   }
 
   // A failed plan change can already list the new price. Keep the buyer's

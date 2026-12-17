@@ -64,6 +64,7 @@ it('ignores plan updates for the previous subscription', async () => {
 });
 
 it('only marks the current subscription past due for its own failed invoice', async () => {
+  retrieve.mockResolvedValue({ status: 'past_due' });
   const fail = (subscription: string) => deliver('invoice.payment_failed', {
     customer: 'cus', parent: { subscription_details: { subscription } },
   });
@@ -100,6 +101,7 @@ it('keeps Pro storage until a past-due Team upgrade becomes active', async () =>
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
   });
   db.prepare("UPDATE accounts SET tier = 'pro', storage_limit_bytes = ?").run(10 * 1024 ** 3);
+  retrieve.mockResolvedValueOnce({ status: 'past_due' });
   expect(await update('past_due')).toEqual({
     stripe_status: 'past_due', tier: 'pro', storage_limit_bytes: 10 * 1024 ** 3,
   });
@@ -132,6 +134,7 @@ it('returns the existing Pro plan at login during a past-due Team upgrade', asyn
     customer: 'cus', id: 'current',
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
   };
+  retrieve.mockResolvedValueOnce({ status: 'past_due' });
   await deliver('customer.subscription.updated', { ...subscription, status: 'past_due' });
   expect(await login()).toMatchObject({
     status: 'past_due', tier: 'pro', storage: { limit: 10 * 1024 ** 3 },
@@ -156,3 +159,14 @@ it('keeps paid Team storage when an unpaid retry arrives after recovery', async 
   });
   expect(retrieve).toHaveBeenLastCalledWith('current');
 });
+
+it.each(['invoice.payment_failed', 'customer.subscription.updated'])(
+  'reports active at first login when %s arrives after successful payment', async type => {
+    retrieve.mockResolvedValueOnce({ status: 'active' });
+    await deliver(type, type === 'invoice.payment_failed'
+      ? { customer: 'cus', parent: { subscription_details: { subscription: 'current' } } }
+      : { customer: 'cus', id: 'current', status: 'past_due', items: { data: [] } });
+    expect(await login()).toMatchObject({ status: 'active', tier: 'team' });
+    expect(retrieve).toHaveBeenCalledWith('current');
+  },
+);
