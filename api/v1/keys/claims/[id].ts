@@ -20,6 +20,7 @@ import { getStripe } from '../../../lib/stripe-client.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   setCors(res, 'GET, OPTIONS');
+  res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -27,6 +28,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  // A speculative GET must leave the one-time key for the agent.
+  const purposes = [req.headers['sec-purpose'], req.headers.purpose];
+  if (purposes.some(value => /\bprefetch\b/i.test(String(value)))) {
+    return res.status(204).end();
   }
 
   const claimId = String(req.query.id ?? '').trim();

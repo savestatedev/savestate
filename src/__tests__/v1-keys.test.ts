@@ -620,6 +620,27 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(res.statusCode).toBe(202);
   });
 
+  it.each([
+    { 'sec-purpose': 'prefetch' },
+    { 'sec-purpose': 'prefetch;prerender' },
+    { purpose: 'prefetch' },
+  ])('preserves the paid key for the agent after browser prefetch %j', async headers => {
+    db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
+    const query = { id: claimId };
+    const preview = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query, headers }), preview);
+    expect(db.store.claim.status).toBe('issued');
+    expect(preview.statusCode).toBe(204);
+    expect(preview.body).toBeUndefined();
+    expect(preview).toMatchObject({ headers: { 'Cache-Control': 'no-store' } });
+
+    const agent = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query }), agent);
+    expect(agent.statusCode).toBe(200);
+    expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
+    expect(agent).toMatchObject({ headers: { 'Cache-Control': 'no-store' } });
+  });
+
   it('returns the api_key once on issued, then 409', async () => {
     db.store.claim = {
       ...unpaidClaim(),
