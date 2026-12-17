@@ -379,20 +379,20 @@ export async function createTeam(params: {
   stripeSubscriptionId?: string | null;
 }): Promise<Team> {
   const sql = getDb();
+  // A partial team would block the buyer's next attempt with a 409.
   const inserted = await sql`
-    INSERT INTO teams (name, owner_account_id, stripe_subscription_id)
-    VALUES (${params.name}, ${params.ownerAccountId}::uuid, ${params.stripeSubscriptionId ?? null})
-    RETURNING *
+    WITH new_team AS (
+      INSERT INTO teams (name, owner_account_id, stripe_subscription_id)
+      VALUES (${params.name}, ${params.ownerAccountId}::uuid, ${params.stripeSubscriptionId ?? null})
+      RETURNING *
+    ), owner_seat AS (
+      INSERT INTO team_members (team_id, account_id, email, role, accepted_at)
+      SELECT id, owner_account_id, ${params.ownerEmail}, 'owner', NOW() FROM new_team
+      RETURNING team_id
+    )
+    SELECT t.* FROM new_team t JOIN owner_seat s ON s.team_id = t.id
   `;
-  const team = inserted[0] as unknown as Team;
-
-  // Seat the owner as a member with accepted_at = now
-  await sql`
-    INSERT INTO team_members (team_id, account_id, email, role, accepted_at)
-    VALUES (${team.id}::uuid, ${params.ownerAccountId}::uuid, ${params.ownerEmail}, 'owner', NOW())
-  `;
-
-  return team;
+  return inserted[0] as unknown as Team;
 }
 
 /**
