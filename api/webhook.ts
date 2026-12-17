@@ -235,6 +235,10 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     : subscription.customer.id;
 
   const status = subscription.status;
+  // We only attach a subscription after payment. A delayed first-payment
+  // snapshot must not undo activation when Stripe delivers events out of order.
+  if (status === 'incomplete') return;
+
   // A failed plan change can already list the new price. Keep the buyer's
   // existing allowance until Stripe reports the subscription as active.
   const tier = status === 'active' ? subscriptionTier(subscription) : undefined;

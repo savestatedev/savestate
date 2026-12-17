@@ -106,15 +106,26 @@ it('keeps Pro storage until a past-due Team upgrade becomes active', async () =>
   });
 });
 
+async function login() {
+  const req = { method: 'GET', headers: { authorization: 'Bearer ss_live_fixture' } };
+  const res = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+  await accountHandler(req as VercelRequest, res as unknown as VercelResponse);
+  expect(res.status).toHaveBeenCalledWith(200);
+  return res.json.mock.calls[0][0];
+}
+
+it('keeps paid Team login active when an incomplete update arrives after checkout', async () => {
+  await deliver('customer.subscription.updated', {
+    customer: 'cus', id: 'current', status: 'incomplete',
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', features: expect.arrayContaining(['cloud-storage']),
+  });
+});
+
 it('returns the existing Pro plan at login during a past-due Team upgrade', async () => {
   db.prepare("UPDATE accounts SET tier = 'pro', storage_limit_bytes = ?").run(10 * 1024 ** 3);
-  const login = async () => {
-    const req = { method: 'GET', headers: { authorization: 'Bearer ss_live_fixture' } };
-    const res = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
-    await accountHandler(req as VercelRequest, res as unknown as VercelResponse);
-    expect(res.status).toHaveBeenCalledWith(200);
-    return res.json.mock.calls[0][0];
-  };
   const subscription = {
     customer: 'cus', id: 'current',
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
