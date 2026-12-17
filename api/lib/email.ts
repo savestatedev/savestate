@@ -92,9 +92,13 @@ export async function sendEmail(params: {
 /** Strip HTML tags for plain text fallback */
 function htmlToText(html: string): string {
   return html
+    // Keep template CSS out of the inbox and the key on a copyable line.
+    .replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>/gi, '\n\n')
     .replace(/<[^>]+>/g, '')
+    .replace(/^[ \t]+|[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')

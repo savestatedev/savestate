@@ -64,6 +64,12 @@ it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP w
     expect(body.split('\r\n').every(line => line.length <= 76)).toBe(true);
     expect(Buffer.from(body, 'base64').toString()).toContain('fixture-key');
   }
+  const plain = Buffer.from(parts[0][1], 'base64').toString();
+  const lines = plain.split('\r\n');
+  const label = lines.findIndex(line => line.trim() === 'Your API Key');
+  expect(label).toBeGreaterThanOrEqual(0);
+  expect(lines[label + 1]).toBe('fixture-key');
+  expect(plain).not.toContain('font-family:');
   expect(Buffer.from(parts[1][1], 'base64').toString().replaceAll('\r\n', '\n')).toBe(html);
 });
 
