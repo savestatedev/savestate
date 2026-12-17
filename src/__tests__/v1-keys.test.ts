@@ -566,6 +566,30 @@ describe('GET /v1/keys/claims/:id', () => {
     };
   }
 
+  it.each(['payment link', 'agent'])('ignores delayed paid %s checkout for a canceled subscription', async source => {
+    const agent = source === 'agent';
+    if (agent) db.store.claim = unpaidClaim();
+    vi.mocked(sendEmail).mockClear();
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'canceled',
+      items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDks7Q6SHO' } }] },
+    });
+    await fulfillCheckoutSession({
+      id: db.store.claim?.stripe_session_id ?? 'old_checkout',
+      customer: 'customer', subscription: 'old_subscription',
+      customer_email: 'buyer@example.com', payment_status: 'paid',
+      metadata: agent ? { source: 'agent_v1_keys', product: 'pro' } : null,
+    } as Stripe.Checkout.Session);
+
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+    if (agent) {
+      const res = mockRes();
+      await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
+      expect(res.statusCode).toBe(410);
+    }
+  });
+
   it('returns 402 with pay_url and claim_url while unpaid', async () => {
     db.store.claim = unpaidClaim();
     const res = mockRes();
