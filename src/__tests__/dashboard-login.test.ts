@@ -22,9 +22,10 @@ function dashboard(mode: string, savedKey: string | null = null) {
     setItem: vi.fn(() => {
       if (mode === 'full') throw new Error('QuotaExceededError');
     }),
-    removeItem: vi.fn(),
+    removeItem: vi.fn(() => { savedKey = null; }),
   };
   const fetch = vi.fn(async (url: string) => ({
+    status: 200,
     ok: true,
     json: async () => url === '/api/account'
       ? { tier: 'pro', storage: { used: 0, limit: 100 } }
@@ -47,7 +48,7 @@ it.each(['rejected', 'accepted'])('keeps the paid login when the saved key is %s
   fetch.mockImplementationOnce(() => new Promise((resolve, reject) => {
     finishSaved = () => {
       if (result === 'rejected') return reject(new Error('Request timed out'));
-      resolve({ ok: true, json: async () => ({ tier: 'team', storage: { used: 0, limit: 200 } }) });
+      resolve({ ok: true, status: 200, json: async () => ({ tier: 'team', storage: { used: 0, limit: 200 } }) });
     };
   }));
   runInNewContext(script, context);
@@ -82,4 +83,31 @@ it.each(['blocked', 'full', 'available'])('allows paid dashboard login with %s s
     expect(storage.setItem).toHaveBeenCalledWith('savestate_api_key', key);
     expect(storage.removeItem).toHaveBeenCalledWith('savestate_api_key');
   }
+});
+
+it.each(['offline', '503'])('restores paid access on reload after a failed account check (%s)', async failure => {
+  const { context, getElementById, storage, fetch } = dashboard('available', 'ss_live_fixture');
+  if (failure === 'offline') fetch.mockRejectedValueOnce(new Error('Offline'));
+  else fetch.mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ items: [] }) });
+
+  runInNewContext(script, context);
+  await new Promise(resolve => setImmediate(resolve));
+  expect(storage.removeItem).not.toHaveBeenCalled();
+  expect(getElementById('login-error').style.display).toBe('block');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(getElementById('dashboard').classList.add).not.toHaveBeenCalled();
+
+  const reload = dashboard('available', storage.getItem());
+  runInNewContext(script, reload.context);
+  await new Promise(resolve => setImmediate(resolve));
+  expect(reload.getElementById('dashboard').classList.add).toHaveBeenCalledWith('active');
+});
+
+it('clears a saved key rejected by the account API', async () => {
+  const { context, storage, fetch } = dashboard('available', 'ss_live_fixture');
+  fetch.mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ items: [] }) });
+  runInNewContext(script, context);
+  await new Promise(resolve => setImmediate(resolve));
+  expect(storage.removeItem).toHaveBeenCalledWith('savestate_api_key');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
