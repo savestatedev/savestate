@@ -249,14 +249,14 @@ async function confirmPaymentStatus(
   status: 'active' | 'past_due' | 'unpaid',
 ): Promise<void> {
   const current = await getStripe().subscriptions.retrieve(subscriptionId);
-  if (current.status !== status) return;
-  if (status === 'active') {
-    // A paid invoice can precede the subscription update. Only restore a
-    // recognized plan already linked by checkout on this shared Stripe account.
+  if (current.status === 'active') {
+    // A retried failure notification can be the first lookup after recovery.
+    // Restore only recognized plans on the subscription linked at checkout.
     const tier = paidPlan(current);
-    if (tier) await updateSubscriptionStatus(customerId, subscriptionId, status, tier);
+    if (tier) await updateSubscriptionStatus(customerId, subscriptionId, 'active', tier);
     return;
   }
+  if (current.status !== status) return;
   await updateSubscriptionStatus(customerId, subscriptionId, status);
 }
 

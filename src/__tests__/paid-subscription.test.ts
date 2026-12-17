@@ -145,6 +145,21 @@ it('returns the existing Pro plan at login during a past-due Team upgrade', asyn
   expect(await login()).toMatchObject({ status: 'unpaid', tier: 'free', storage: { limit: 0 } });
 });
 
+it('restores Team at login when a failed invoice retry first reveals successful payment', async () => {
+  const subscription = {
+    customer: 'cus', id: 'current',
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  };
+  await deliver('customer.subscription.updated', { ...subscription, status: 'unpaid' });
+  expect(await login()).toMatchObject({ tier: 'free', storage: { limit: 0 } });
+
+  retrieve.mockResolvedValueOnce({ ...subscription, status: 'active' });
+  await deliver('invoice.payment_failed', { customer: 'cus', subscription: 'current' });
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
+  });
+});
+
 it('keeps paid Team storage when an unpaid retry arrives after recovery', async () => {
   const subscription = {
     customer: 'cus', id: 'current',
@@ -178,7 +193,7 @@ it('keeps paid Team storage when an older active Pro update arrives after upgrad
 
 it.each(['invoice.payment_failed', 'customer.subscription.updated'])(
   'reports active at first login when %s arrives after successful payment', async type => {
-    retrieve.mockResolvedValueOnce({ status: 'active' });
+    retrieve.mockResolvedValueOnce({ status: 'active', items: { data: [] } });
     await deliver(type, type === 'invoice.payment_failed'
       ? { customer: 'cus', parent: { subscription_details: { subscription: 'current' } } }
       : { customer: 'cus', id: 'current', status: 'past_due', items: { data: [] } });
