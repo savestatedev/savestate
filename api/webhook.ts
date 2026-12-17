@@ -11,6 +11,7 @@
  * - checkout.session.async_payment_failed → End polling for unpaid claims
  * - customer.subscription.updated → Update tier/status
  * - customer.subscription.deleted → Downgrade to free
+ * - invoice.paid → Restore an existing subscription after payment recovery
  * - invoice.payment_failed → Mark as past_due
  *
  * Fulfillment is ONLY via this signed webhook. success_url must not mint keys.
@@ -97,6 +98,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         break;
       }
 
+      case 'invoice.paid':
       case 'invoice.payment_failed': {
         const invoice = event.data.object as Stripe.Invoice;
         // Older webhook versions put the subscription directly on the invoice.
@@ -106,7 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           await confirmPaymentStatus(
             typeof invoice.customer === 'string' ? invoice.customer : invoice.customer.id,
             typeof subscription === 'string' ? subscription : subscription.id,
-            'past_due',
+            event.type === 'invoice.paid' ? 'active' : 'past_due',
           );
         }
         break;
@@ -241,12 +243,18 @@ function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | u
 async function confirmPaymentStatus(
   customerId: string,
   subscriptionId: string,
-  status: 'past_due' | 'unpaid',
+  status: 'active' | 'past_due' | 'unpaid',
 ): Promise<void> {
   const current = await getStripe().subscriptions.retrieve(subscriptionId);
-  if (current.status === status) {
-    await updateSubscriptionStatus(customerId, subscriptionId, status);
+  if (current.status !== status) return;
+  if (status === 'active') {
+    // A paid invoice can precede the subscription update. Only restore a
+    // recognized plan already linked by checkout on this shared Stripe account.
+    const tier = paidPlan(current);
+    if (tier) await updateSubscriptionStatus(customerId, subscriptionId, status, tier);
+    return;
   }
+  await updateSubscriptionStatus(customerId, subscriptionId, status);
 }
 
 async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
