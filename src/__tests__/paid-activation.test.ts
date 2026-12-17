@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { expect, it, vi } from 'vitest';
@@ -7,10 +7,18 @@ import { welcomeEmailHtml } from '../../api/lib/email.js';
 import { loginCommand } from '../commands/login.js';
 import { initializeProject, loadConfig } from '../config.js';
 
-it.each(['pro', 'team'])('activates a fresh %s project in welcome email order', async tier => {
+it.each([
+  ['pro', 'welcome email'],
+  ['team', 'welcome email'],
+  ['pro', 'pricing page'],
+  ['team', 'pricing page'],
+] as const)('activates a fresh %s project in %s order', async (tier, source) => {
   const email = 'buyer@example.com';
   const apiKey = 'ss_live_fixture';
-  const html = welcomeEmailHtml({ email, apiKey, tier });
+  const html = source === 'welcome email'
+    ? welcomeEmailHtml({ email, apiKey, tier })
+    : (await readFile(join(process.cwd(), 'site/pricing.html'), 'utf8'))
+        .split('<h3 id="cli-setup">')[1].split('</ol>')[0];
   const project = await mkdtemp(join(process.cwd(), '.activation-'));
   const account = vi.fn(async () => Response.json({ email, tier }));
   vi.stubGlobal('fetch', account);
