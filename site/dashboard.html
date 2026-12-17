@@ -960,10 +960,16 @@ async function checkAuth() {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     });
 
-    if (!res.ok) throw new Error('Invalid key');
+    if (revision !== authRevision) return;
+    if (res.status === 401 || res.status === 403) {
+      logout();
+      return;
+    }
+    if (!res.ok) throw new Error('Account unavailable');
 
     const savedAccount = await res.json();
     if (revision !== authRevision) return;
+    if (!['free', 'pro', 'team'].includes(savedAccount.tier)) throw new Error('Unknown plan');
     account = savedAccount;
 
     if (account.tier === 'free') {
@@ -973,7 +979,11 @@ async function checkAuth() {
 
     showDashboard();
   } catch {
-    if (revision === authRevision) logout();
+    // A network or service failure doesn't invalidate the buyer's saved key.
+    if (revision !== authRevision || account) return;
+    const error = document.getElementById('login-error');
+    error.textContent = 'Could not verify your saved key. Reload the page to try again.';
+    error.style.display = 'block';
   }
 }
 
