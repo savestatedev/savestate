@@ -9,8 +9,9 @@ import webhook from '../../api/webhook.js';
 
 const db = new DatabaseSync(':memory:');
 const constructEvent = vi.fn();
+const retrieve = vi.fn();
 vi.mock('../../api/lib/stripe-client.js', () => ({
-  getStripe: () => ({ webhooks: { constructEvent } }),
+  getStripe: () => ({ webhooks: { constructEvent }, subscriptions: { retrieve } }),
 }));
 vi.mock('@neondatabase/serverless', () => ({
   neon: () => async (parts: TemplateStringsArray, ...values: string[]) => {
@@ -29,6 +30,7 @@ vi.mock('@neondatabase/serverless', () => ({
 db.exec(`CREATE TABLE accounts (stripe_customer_id, stripe_subscription_id,
   stripe_status, tier, storage_limit_bytes, updated_at, api_key, storage_used_bytes)`);
 beforeEach(() => {
+  retrieve.mockReset().mockResolvedValue({ status: 'unpaid' });
   vi.stubEnv('DATABASE_URL', 'local');
   db.exec(`DELETE FROM accounts;
     INSERT INTO accounts VALUES ('cus', 'current', 'active', 'team', 100, NULL, 'ss_live_fixture', 0)`);
@@ -137,4 +139,20 @@ it('returns the existing Pro plan at login during a past-due Team upgrade', asyn
   });
   await deliver('customer.subscription.updated', { ...subscription, status: 'unpaid' });
   expect(await login()).toMatchObject({ status: 'unpaid', tier: 'free', storage: { limit: 0 } });
+});
+
+it('keeps paid Team storage when an unpaid retry arrives after recovery', async () => {
+  const subscription = {
+    customer: 'cus', id: 'current',
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  };
+  const update = (status: string) => deliver('customer.subscription.updated', { ...subscription, status });
+  expect((await update('unpaid'))?.tier).toBe('free');
+  await update('active');
+  retrieve.mockResolvedValueOnce({ ...subscription, status: 'active' });
+  await update('unpaid');
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
+  });
+  expect(retrieve).toHaveBeenLastCalledWith('current');
 });

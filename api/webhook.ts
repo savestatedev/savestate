@@ -239,6 +239,13 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   // snapshot must not undo activation when Stripe delivers events out of order.
   if (status === 'incomplete') return;
 
+  // Stripe can replay an unpaid snapshot after a successful payment retry.
+  // Confirm the downgrade before removing storage. A lookup failure retries the webhook.
+  if (status === 'unpaid') {
+    const current = await getStripe().subscriptions.retrieve(subscription.id);
+    if (current.status !== 'unpaid') return;
+  }
+
   // A failed plan change can already list the new price. Keep the buyer's
   // existing allowance until Stripe reports the subscription as active.
   const tier = status === 'active' ? subscriptionTier(subscription) : undefined;
