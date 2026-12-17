@@ -887,6 +887,8 @@ function rememberKey(key) {
 }
 
 let account = null;
+// A saved-key check may still be pending when the buyer submits a new key.
+let authRevision = 0;
 
 // Check if already logged in
 if (apiKey) {
@@ -906,6 +908,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
     return;
   }
 
+  authRevision++;
   btn.disabled = true;
   btn.textContent = 'Signing in...';
   error.style.display = 'none';
@@ -939,6 +942,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
 });
 
 async function checkAuth() {
+  const revision = authRevision;
   try {
     const res = await fetch(`${API_BASE}/account`, {
       headers: { 'Authorization': `Bearer ${apiKey}` }
@@ -946,7 +950,9 @@ async function checkAuth() {
 
     if (!res.ok) throw new Error('Invalid key');
 
-    account = await res.json();
+    const savedAccount = await res.json();
+    if (revision !== authRevision) return;
+    account = savedAccount;
 
     if (account.tier === 'free') {
       logout();
@@ -955,7 +961,7 @@ async function checkAuth() {
 
     showDashboard();
   } catch {
-    logout();
+    if (revision === authRevision) logout();
   }
 }
 
@@ -1319,6 +1325,7 @@ async function deleteSnapshot(key) {
 }
 
 function logout() {
+  authRevision++;
   apiKey = null;
   account = null;
   rememberKey(null);
