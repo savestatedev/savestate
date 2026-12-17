@@ -723,6 +723,28 @@ describe('GET /v1/keys/claims/:id', () => {
 });
 
 describe('fulfillCheckoutSession', () => {
+  it.each([
+    ['active', 'team'],
+    ['past_due', 'pro'],
+  ])('handles a %s Team upgrade before delayed agent checkout fulfillment', async (status, tier) => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status,
+      items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+    });
+    await fulfillCheckoutSession({
+      id: 'upgraded_checkout',
+      customer: 'customer',
+      subscription: 'upgraded_subscription',
+      customer_email: 'buyer@example.com',
+      payment_status: 'paid',
+      metadata: { source: 'agent_v1_keys', product: 'pro' },
+    } as Stripe.Checkout.Session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tier, stripeSubscriptionId: 'upgraded_subscription' }),
+    );
+  });
+
   it('activates Pro by its price ID even when another item comes first', async () => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       items: { data: [
