@@ -157,7 +157,15 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   const customerId = typeof customer === 'string' ? customer : customer.id;
   const subscriptionId = typeof subscription === 'string' ? subscription : subscription.id;
 
-  const tier = await resolvePaidTier(session, subscriptionId);
+  // A delayed checkout for a canceled plan can overwrite the buyer's replacement
+  // subscription because createAccount upgrades the existing row by email.
+  const current = await getStripe().subscriptions.retrieve(subscriptionId);
+  if (current.status === 'canceled') {
+    await expireUnpaidKeyClaim(session.id);
+    return;
+  }
+
+  const tier = await resolvePaidTier(session, current);
   if (!tier) return;
 
   await markKeyClaimProcessing(session.id);
@@ -214,10 +222,8 @@ async function deliverWelcomeEmail(sessionId: string): Promise<void> {
 
 async function resolvePaidTier(
   session: Stripe.Checkout.Session,
-  subscriptionId: string,
+  subscription: Stripe.Subscription,
 ): Promise<'pro' | 'team' | undefined> {
-  // Let Stripe retry the webhook before we permanently record the wrong tier.
-  const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
   // The checkout snapshot still says Pro if an upgrade reached Stripe before
   // the account existed. Only an active Team subscription supersedes it.
   if (session.metadata?.source === 'agent_v1_keys') {
