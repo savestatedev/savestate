@@ -552,6 +552,9 @@ nav .container {
   animation: fadeInUp 0.92s ease-out;
 }
 
+:is(.hero-fulfillment, .footer-fulfillment) summary { cursor: pointer; color: var(--blue); }
+:is(.hero-fulfillment, .footer-fulfillment) ol { text-align: left; padding-left: 1.5em; line-height: 1.7; }
+
 .hero-fulfillment {
   font-size: 13px;
   color: var(--text-dim);
@@ -1742,7 +1745,16 @@ nav .container {
     <p class="hero-trust" aria-label="SaveState trust details">
       Open source <span aria-hidden="true">·</span> MIT licensed <span aria-hidden="true">·</span> Your encryption keys stay with you
     </p>
-    <p class="hero-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
+    <div class="hero-fulfillment">After you pay, your API key is emailed. Card today. No waitlist.
+      <details>
+        <summary>Set up the CLI with your key</summary>
+        <ol>
+          <li>Install the CLI with <code>npm install -g @savestate/cli</code> if needed.</li>
+          <li>In your project folder, run <code>savestate init</code> unless you already initialized SaveState there.</li>
+          <li>Run <code>savestate login</code> in that folder and paste the emailed key when prompted.</li>
+        </ol>
+      </details>
+    </div>
     <div class="hero-install">
       <code>npm install -g @savestate/cli</code>
       <button class="copy-btn" type="button" aria-label="Copy the SaveState CLI install command" onclick="copyInstall(this, 'npm install -g @savestate/cli')">
@@ -2175,7 +2187,16 @@ nav .container {
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn btn-primary" data-cta="footer-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="btn btn-secondary" data-cta="footer-team-checkout">Subscribe to Team</a>
     </div>
-    <p class="footer-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
+    <div class="footer-fulfillment">After you pay, your API key is emailed. Card today. No waitlist.
+      <details>
+        <summary>Set up the CLI with your key</summary>
+        <ol>
+          <li>Install the CLI with <code>npm install -g @savestate/cli</code> if needed.</li>
+          <li>In your project folder, run <code>savestate init</code> unless you already initialized SaveState there.</li>
+          <li>Run <code>savestate login</code> in that folder and paste the emailed key when prompted.</li>
+        </ol>
+      </details>
+    </div>
 
     <div class="footer-links">
       <a href="https://www.npmjs.com/package/@savestate/cli" target="_blank" rel="noopener">

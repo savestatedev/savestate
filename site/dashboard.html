@@ -303,6 +303,9 @@ input:focus {
   text-align: left;
 }
 
+.login-footer summary { cursor: pointer; color: var(--blue); }
+.login-footer ol { text-align: left; padding-left: 1.5em; line-height: 1.7; }
+
 .login-footer {
   margin-top: 24px;
   font-size: 13px;
@@ -720,7 +723,16 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
           Don't have an API key? <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" data-cta="dashboard-pro-checkout">Subscribe to Pro</a>
           or <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" data-cta="dashboard-team-checkout">Team</a>
         </p>
-        <p class="login-footer">After you pay, your API key is emailed. Then <code>savestate login</code>.</p>
+        <div class="login-footer">After you pay, your API key is emailed. Paste it above to sign in.
+          <details>
+            <summary>Set up the CLI with your key</summary>
+            <ol>
+              <li>Install the CLI with <code>npm install -g @savestate/cli</code> if needed.</li>
+              <li>In your project folder, run <code>savestate init</code> unless you already initialized SaveState there.</li>
+              <li>Run <code>savestate login</code> in that folder and paste the emailed key when prompted.</li>
+            </ol>
+          </details>
+        </div>
       </div>
     </div>
 
