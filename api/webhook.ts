@@ -246,7 +246,7 @@ function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | u
 async function confirmPaymentStatus(
   customerId: string,
   subscriptionId: string,
-  status: 'active' | 'past_due' | 'unpaid',
+  status: 'active' | 'past_due' | 'unpaid' | 'trialing' | 'paused',
 ): Promise<void> {
   const current = await getStripe().subscriptions.retrieve(subscriptionId);
   if (current.status !== status) return;
@@ -270,7 +270,8 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   // snapshot must not undo activation when Stripe delivers events out of order.
   if (status === 'incomplete') return;
 
-  if (status === 'unpaid' || status === 'past_due') {
+  // A pre-payment trial or pause can replay after paid activation.
+  if (status === 'unpaid' || status === 'past_due' || status === 'trialing' || status === 'paused') {
     return confirmPaymentStatus(customerId, subscription.id, status);
   }
 

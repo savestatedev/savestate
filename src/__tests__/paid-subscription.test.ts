@@ -129,6 +129,22 @@ it('keeps paid Team login active when an incomplete update arrives after checkou
   });
 });
 
+it.each(['trialing', 'paused'])('keeps paid Team login active after a delayed %s update', async status => {
+  const subscription = {
+    customer: 'cus', id: 'current',
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  };
+  retrieve.mockResolvedValueOnce({ ...subscription, status: 'active' });
+  await deliver('customer.subscription.updated', { ...subscription, status });
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', features: expect.arrayContaining(['cloud-storage']),
+  });
+
+  // A confirmed pause or trial must still restrict access.
+  await deliver('customer.subscription.updated', { ...subscription, status });
+  expect(await login()).toMatchObject({ status, tier: 'free' });
+});
+
 it('returns the existing Pro plan at login during a past-due Team upgrade', async () => {
   db.prepare("UPDATE accounts SET tier = 'pro', storage_limit_bytes = ?").run(10 * 1024 ** 3);
   const subscription = {
