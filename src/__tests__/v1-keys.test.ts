@@ -208,7 +208,10 @@ function mockRes(): VercelResponse & { statusCode: number; body: unknown } {
   return out as unknown as VercelResponse & { statusCode: number; body: unknown };
 }
 
+afterEach(() => { vi.unstubAllEnvs(); });
+
 beforeEach(() => {
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'configured-for-mock');
   stripeState.retrieveSubscription.mockResolvedValue({
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
   });
@@ -258,12 +261,6 @@ describe('createProCheckoutSession', () => {
 });
 
 describe('production Stripe mode', () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  beforeEach(() => {
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'configured-for-mock');
-  });
-
   it('prevents payment when production cannot verify the fulfillment webhook', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.stubEnv('STRIPE_WEBHOOK_SECRET', undefined);
