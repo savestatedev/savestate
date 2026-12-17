@@ -117,7 +117,11 @@ function smtpSend(opts: {
   return new Promise((resolve, reject) => {
     let step = 0;
     let timedOut = false;
-    const socket = tlsConnect(opts.port, opts.host, { rejectUnauthorized: true }, () => {
+    // tls.connect needs an explicit SNI name so a shared relay can select its certificate.
+    const socket = tlsConnect(opts.port, opts.host, {
+      servername: opts.host,
+      rejectUnauthorized: true,
+    }, () => {
       let buffer = '';
 
       socket.on('data', (chunk) => {

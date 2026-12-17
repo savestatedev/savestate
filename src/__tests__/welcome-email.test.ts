@@ -23,6 +23,19 @@ function mockRelay() {
   return socket;
 }
 
+it('identifies the welcome email relay during TLS negotiation for SNI routing', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('close');
+  await expect(delivery).rejects.toThrow('Connection closed prematurely');
+
+  expect(connect).toHaveBeenLastCalledWith(
+    465, 'smtp.purelymail.com',
+    expect.objectContaining({ servername: 'smtp.purelymail.com', rejectUnauthorized: true }),
+    expect.any(Function),
+  );
+});
+
 it.each(['Pro', 'Team'])('delivers the %s welcome email over strict 7-bit SMTP with CRLF lines', async plan => {
   const socket = mockRelay();
 
