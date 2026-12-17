@@ -30,7 +30,7 @@ vi.mock('@neondatabase/serverless', () => ({
 db.exec(`CREATE TABLE accounts (stripe_customer_id, stripe_subscription_id,
   stripe_status, tier, storage_limit_bytes, updated_at, api_key, storage_used_bytes)`);
 beforeEach(() => {
-  retrieve.mockReset().mockResolvedValue({ status: 'unpaid' });
+  retrieve.mockReset();
   vi.stubEnv('DATABASE_URL', 'local');
   db.exec(`DELETE FROM accounts;
     INSERT INTO accounts VALUES ('cus', 'current', 'active', 'team', 100, NULL, 'ss_live_fixture', 0)`);
@@ -41,6 +41,7 @@ afterAll(() => {
 });
 
 async function deliver(type: string, object: object) {
+  retrieve.mockResolvedValue(object);
   constructEvent.mockReturnValueOnce({ type, livemode: true, data: { object } });
   const req = Object.assign(Readable.from(['{}']), { method: 'POST', headers: {} });
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
@@ -155,4 +156,19 @@ it('keeps paid Team storage when an unpaid retry arrives after recovery', async 
     status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
   });
   expect(retrieve).toHaveBeenLastCalledWith('current');
+});
+
+it('keeps paid Team storage when an older active Pro update arrives after upgrade', async () => {
+  const subscription = { customer: 'cus', id: 'current', status: 'active' };
+  retrieve.mockResolvedValueOnce({
+    ...subscription,
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
+  await deliver('customer.subscription.updated', {
+    ...subscription,
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDks7Q6SHO' } }] },
+  });
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
+  });
 });

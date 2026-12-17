@@ -337,16 +337,18 @@ describe('production Stripe mode', () => {
   });
 
   it('applies a paid Team upgrade when another subscription item comes first', async () => {
+    const subscription = {
+      id: 'sub_upgrade', customer: 'customer', status: 'active',
+      items: { data: [
+        { price: { id: 'price_other_product' } },
+        { price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } },
+      ] },
+    };
+    stripeState.retrieveSubscription.mockResolvedValueOnce(subscription);
     stripeState.constructEvent.mockReturnValueOnce({
       type: 'customer.subscription.updated',
       livemode: true,
-      data: { object: {
-        id: 'sub_upgrade', customer: 'customer', status: 'active',
-        items: { data: [
-          { price: { id: 'price_other_product' } },
-          { price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } },
-        ] },
-      } },
+      data: { object: subscription },
     });
     const res = mockRes();
     await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);

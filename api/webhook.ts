@@ -253,19 +253,30 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     if (current.status !== 'unpaid') return;
   }
 
-  // A failed plan change can already list the new price. Keep the buyer's
-  // existing allowance until Stripe reports the subscription as active.
-  const tier = status === 'active' ? subscriptionTier(subscription) : undefined;
+  // An older active event can replay the previous price after an upgrade.
+  // Only look up plans we recognize on the shared Stripe account.
+  let tier: 'pro' | 'team' | undefined;
+  if (status === 'active' && paidPlan(subscription)) {
+    const current = await getStripe().subscriptions.retrieve(subscription.id);
+    if (current.status !== 'active') return;
+    tier = paidPlan(current);
+  }
+
+  await updateSubscriptionStatus(customerId, subscription.id, status, tier);
+}
+
+function paidPlan(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
+  const tier = subscriptionTier(subscription);
+  if (tier) return tier;
 
   // Agent checkout uses inline prices, so recovery after an unpaid downgrade
   // needs the plan metadata written when the subscription was created.
-  const agentPro = status === 'active'
-    && subscription.items.data.length === 1
+  const agentPro = subscription.items.data.length === 1
     && subscription.metadata?.source === 'agent_v1_keys'
     && subscription.metadata.product === 'pro'
     && subscription.metadata.claim_id;
 
-  await updateSubscriptionStatus(customerId, subscription.id, status, tier ?? (agentPro ? 'pro' : undefined));
+  return agentPro ? 'pro' : undefined;
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
