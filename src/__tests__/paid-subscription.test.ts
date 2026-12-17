@@ -187,14 +187,14 @@ it.each(['invoice.payment_failed', 'customer.subscription.updated'])(
   },
 );
 
-it('restores Team at login when invoice.paid arrives before the active update', async () => {
+it.each(['invoice.paid', 'invoice.payment_succeeded'])('restores Team at login when %s arrives before the active update', async type => {
   const subscription = {
     customer: 'cus', id: 'current',
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
   };
   await deliver('customer.subscription.updated', { ...subscription, status: 'unpaid' });
   retrieve.mockResolvedValueOnce({ ...subscription, status: 'active' });
-  await deliver('invoice.paid', {
+  await deliver(type, {
     customer: 'cus', parent: { subscription_details: { subscription: 'current' } },
   });
   expect(await login()).toMatchObject({
@@ -202,7 +202,7 @@ it('restores Team at login when invoice.paid arrives before the active update', 
   });
 });
 
-it('ignores a delayed paid invoice when the subscription is still unpaid', async () => {
+it.each(['invoice.paid', 'invoice.payment_succeeded'])('ignores delayed %s when the subscription is still unpaid', async type => {
   const subscription = {
     customer: 'cus', id: 'current', status: 'unpaid',
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
@@ -210,7 +210,7 @@ it('ignores a delayed paid invoice when the subscription is still unpaid', async
   await deliver('customer.subscription.updated', subscription);
   retrieve.mockResolvedValueOnce(subscription);
   retrieve.mockClear();
-  await deliver('invoice.paid', { customer: 'cus', subscription: 'current' });
+  await deliver(type, { customer: 'cus', subscription: 'current' });
   expect(retrieve).toHaveBeenCalledWith('current');
   expect(await login()).toMatchObject({ status: 'unpaid', tier: 'free', storage: { limit: 0 } });
 });

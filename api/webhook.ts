@@ -11,7 +11,7 @@
  * - checkout.session.async_payment_failed → End polling for unpaid claims
  * - customer.subscription.updated → Update tier/status
  * - customer.subscription.deleted → Downgrade to free
- * - invoice.paid → Restore an existing subscription after payment recovery
+ * - invoice.paid / invoice.payment_succeeded → Restore an existing subscription after payment recovery
  * - invoice.payment_failed → Mark as past_due
  *
  * Fulfillment is ONLY via this signed webhook. success_url must not mint keys.
@@ -99,6 +99,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       case 'invoice.paid':
+      case 'invoice.payment_succeeded':
       case 'invoice.payment_failed': {
         const invoice = event.data.object as Stripe.Invoice;
         // Older webhook versions put the subscription directly on the invoice.
@@ -108,7 +109,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           await confirmPaymentStatus(
             typeof invoice.customer === 'string' ? invoice.customer : invoice.customer.id,
             typeof subscription === 'string' ? subscription : subscription.id,
-            event.type === 'invoice.paid' ? 'active' : 'past_due',
+            event.type === 'invoice.payment_failed' ? 'past_due' : 'active',
           );
         }
         break;
