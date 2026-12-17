@@ -55,7 +55,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const self = claimUrl(base, claim.id);
   const expired = new Date(claim.expires_at).getTime() < Date.now();
 
-  if (expired && claim.status !== 'claimed') {
+  // Delayed payments can settle after the initial deadline. The signed webhook
+  // starts a fresh delivery window on issuance, which must still be enforced.
+  if (expired && claim.status === 'issued') {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
@@ -95,7 +97,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       claim_url: self,
     });
   }
-  if (session.status === 'expired') {
+  if (session.status === 'expired' || (expired && session.payment_status !== 'paid')) {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
