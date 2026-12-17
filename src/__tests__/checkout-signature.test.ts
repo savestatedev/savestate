@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import Stripe from 'stripe';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { createAccount } from '../../api/lib/db.js';
 
@@ -27,13 +27,24 @@ vi.mock('../../api/lib/db.js', () => ({
   claimWelcomeEmail: async () => null,
 }));
 
+afterEach(() => { vi.unstubAllEnvs(); });
+
+it('leaves fulfillment retryable without a configured signing secret', async () => {
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', '  ');
+  const { default: webhook } = await import('../../api/webhook.js');
+  const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+  await webhook({ method: 'POST', headers: {} } as VercelRequest, res as unknown as VercelResponse);
+  expect(res.status).toHaveBeenCalledWith(503);
+});
+
 it.each([
-  { tampered: false, status: 200 },
-  { tampered: true, status: 400 },
-])('verifies a split UTF-8 checkout name (tampered=$tampered)', async ({ tampered, status }) => {
+  { tampered: false, status: 200, padded: true },
+  { tampered: false, status: 200, padded: false },
+  { tampered: true, status: 400, padded: false },
+])('verifies a split UTF-8 checkout name (tampered=$tampered, padded=$padded)', async ({ tampered, status, padded }) => {
   vi.mocked(createAccount).mockClear();
   const secret = randomUUID();
-  vi.stubEnv('STRIPE_WEBHOOK_SECRET', secret);
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', padded ? ` ${secret}\n` : secret);
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
     const { default: webhook } = await import('../../api/webhook.js');
@@ -66,6 +77,5 @@ it.each([
     expect(createAccount).toHaveBeenCalledWith(expect.objectContaining({ name: 'Café', tier: 'team' }));
   } finally {
     log.mockRestore();
-    vi.unstubAllEnvs();
   }
 });

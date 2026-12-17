@@ -30,6 +30,7 @@ vi.mock('@neondatabase/serverless', () => ({
 db.exec(`CREATE TABLE accounts (stripe_customer_id, stripe_subscription_id,
   stripe_status, tier, storage_limit_bytes, updated_at, api_key, storage_used_bytes)`);
 beforeEach(() => {
+  vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'configured-for-mock');
   retrieve.mockReset();
   vi.stubEnv('DATABASE_URL', 'local');
   db.exec(`DELETE FROM accounts;

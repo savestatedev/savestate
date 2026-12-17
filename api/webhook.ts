@@ -39,8 +39,6 @@ import { sendEmail, welcomeEmailHtml } from './lib/email.js';
 import { CLAIM_TTL_MS } from './lib/pro-checkout.js';
 import { getStripe } from './lib/stripe-client.js';
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? '';
-
 /** Map existing live Payment Link price IDs to tiers. Agent checkouts use price_data and fall through to pro. */
 const PRICE_TO_TIER: Record<string, 'pro' | 'team'> = {
   'price_1SuN4PEJ7b5sfPTDks7Q6SHO': 'pro',   // $9/mo
@@ -50,6 +48,12 @@ const PRICE_TO_TIER: Record<string, 'pro' | 'team'> = {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  // Match checkout readiness when deployment settings include a trailing newline.
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!webhookSecret) {
+    return res.status(503).json({ error: 'Webhook is not configured' });
   }
 
   const sig = req.headers['stripe-signature'] as string;
