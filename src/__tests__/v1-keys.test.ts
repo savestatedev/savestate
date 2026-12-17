@@ -260,6 +260,38 @@ describe('createProCheckoutSession', () => {
 describe('production Stripe mode', () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  beforeEach(() => {
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'configured-for-mock');
+  });
+
+  it('prevents payment when production cannot verify the fulfillment webhook', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', undefined);
+    stripeState.liveSession = true;
+    const res = mockRes();
+    await keysHandler(mockReq({}), res);
+    expect(res.statusCode).toBe(503);
+    expect(stripeState.created).toHaveLength(0);
+    expect(db.store.claim).toBeNull();
+  });
+
+  it('withholds an unpaid checkout if webhook configuration disappears after signup', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    await keysHandler(mockReq({}), mockRes());
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', ' ');
+    const req = mockReq({ method: 'GET', query: { id: db.store.claim!.id } });
+    const res = mockRes();
+    await claimHandler(req, res);
+    expect(res.statusCode).toBe(503);
+    expect(res.body).not.toHaveProperty('pay_url');
+
+    stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
+    const paid = mockRes();
+    await claimHandler(req, paid);
+    expect(paid.statusCode).toBe(202);
+  });
+
   it('lets Stripe collect email when it rejects the agent prefill', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     stripeState.liveSession = true;

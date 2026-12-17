@@ -22,3 +22,8 @@ export const HUMAN_TEAM_PAYMENT_LINK =
 
 export const CLAIM_TTL_MS = 24 * 60 * 60 * 1000;
 export const PUBLIC_SITE = 'https://savestate.dev';
+
+// Only the signed webhook can issue a key after payment.
+export function canOfferProCheckout(): boolean {
+  return process.env.VERCEL_ENV !== 'production' || Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim());
+}

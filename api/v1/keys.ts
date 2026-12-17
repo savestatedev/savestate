@@ -17,7 +17,7 @@ import {
   publicBaseUrl,
   setCors,
 } from '../lib/http.js';
-import { CLAIM_TTL_MS } from '../lib/pro-checkout.js';
+import { canOfferProCheckout, CLAIM_TTL_MS } from '../lib/pro-checkout.js';
 import { getStripe } from '../lib/stripe-client.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -29,6 +29,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (!canOfferProCheckout()) {
+    return res.status(503).json({ error: 'Checkout is not configured' });
   }
 
   const body = parseJsonBody(req);
