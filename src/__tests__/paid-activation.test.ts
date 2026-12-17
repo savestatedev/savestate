@@ -7,7 +7,23 @@ import { welcomeEmailHtml } from '../../api/lib/email.js';
 import { loginCommand } from '../commands/login.js';
 import { initializeProject, loadConfig } from '../config.js';
 
+const setupSections = {
+  'homepage hero': ['index', 'class="hero-fulfillment"'],
+  'homepage footer': ['index', 'class="footer-fulfillment"'],
+  'dashboard': ['dashboard', '<div class="login-footer"'],
+  'pricing page': ['pricing', 'id="cli-setup"'],
+} as const;
+
+async function setupSteps(source: keyof typeof setupSections): Promise<string> {
+  const [page, marker] = setupSections[source];
+  const html = await readFile(join(process.cwd(), 'site', page + '.html'), 'utf8');
+  return html.split(marker)[1].split('</ol>')[0];
+}
+
 it.each([
+  ['pro', 'homepage hero'],
+  ['team', 'homepage footer'],
+  ['pro', 'dashboard'],
   ['pro', 'welcome email'],
   ['team', 'welcome email'],
   ['pro', 'pricing page'],
@@ -17,8 +33,7 @@ it.each([
   const apiKey = 'ss_live_fixture';
   const html = source === 'welcome email'
     ? welcomeEmailHtml({ email, apiKey, tier })
-    : (await readFile(join(process.cwd(), 'site/pricing.html'), 'utf8'))
-        .split('<h3 id="cli-setup">')[1].split('</ol>')[0];
+    : await setupSteps(source);
   const project = await mkdtemp(join(process.cwd(), '.activation-'));
   const account = vi.fn(async () => Response.json({ email, tier }));
   vi.stubGlobal('fetch', account);
