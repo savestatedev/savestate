@@ -368,12 +368,18 @@ describe('production Stripe mode', () => {
     expect(res.statusCode).toBe(503);
   });
 
-  it('applies a paid Team upgrade when another subscription item comes first', async () => {
+  const proPrice = 'price_1SuN4PEJ7b5sfPTDks7Q6SHO';
+  const teamPrice = 'price_1SuN4PEJ7b5sfPTDmE9uHVM6';
+  it.each([
+    ['another product before Team', 'price_other_product', teamPrice],
+    ['Pro before Team', proPrice, teamPrice],
+    ['Team before Pro', teamPrice, proPrice],
+  ])('applies a paid Team upgrade with %s', async (_, firstPrice, secondPrice) => {
     const subscription = {
       id: 'sub_upgrade', customer: 'customer', status: 'active',
       items: { data: [
-        { price: { id: 'price_other_product' } },
-        { price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } },
+        { price: { id: firstPrice } },
+        { price: { id: secondPrice } },
       ] },
     };
     stripeState.retrieveSubscription.mockResolvedValueOnce(subscription);

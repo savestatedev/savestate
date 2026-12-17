@@ -231,11 +231,14 @@ async function resolvePaidTier(
 
 function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
   // Other products share this Stripe account and can charge the same amount.
+  // A Team upgrade can coexist with Pro. Item order must not limit paid access.
+  let hasPro = false;
   for (const item of subscription.items.data) {
     const tier = PRICE_TO_TIER[item.price?.id];
-    if (tier) return tier;
+    if (tier === 'team') return 'team';
+    if (tier === 'pro') hasPro = true;
   }
-  return undefined;
+  return hasPro ? 'pro' : undefined;
 }
 
 // Both invoice and subscription events can arrive after a successful retry.
