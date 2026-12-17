@@ -16,6 +16,7 @@ import {
   publicBaseUrl,
   setCors,
 } from '../../../lib/http.js';
+import { canOfferProCheckout } from '../../../lib/pro-checkout.js';
 import { getStripe } from '../../../lib/stripe-client.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -116,6 +117,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       status: 'processing',
       claim_url: self,
     });
+  }
+
+  if (!canOfferProCheckout()) {
+    return res.status(503).json({ error: 'Checkout is not configured', claim_url: self });
   }
 
   return res.status(402).json(
