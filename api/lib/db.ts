@@ -622,9 +622,8 @@ export async function expireUnpaidKeyClaim(sessionId: string): Promise<void> {
   const sql = getDb();
   // End polling, but let a later confirmed payment issue a fresh claim deadline.
   await sql`
-    UPDATE key_claims SET expires_at = NOW()
+    UPDATE key_claims SET status = 'expired'
     WHERE stripe_session_id = ${sessionId} AND status = 'unpaid'
-      AND expires_at > NOW()
   `;
 }
 
@@ -632,7 +631,7 @@ export async function markKeyClaimProcessing(sessionId: string): Promise<void> {
   const sql = getDb();
   await sql`
     UPDATE key_claims SET status = 'processing'
-    WHERE stripe_session_id = ${sessionId} AND status = 'unpaid'
+    WHERE stripe_session_id = ${sessionId} AND status IN ('unpaid', 'expired')
   `;
 }
 

@@ -97,11 +97,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       claim_url: self,
     });
   }
-  if (session.status === 'expired' || (expired && session.payment_status !== 'paid')) {
+  // A completed Checkout can still be settling after the original 24 hours.
+  // The signed failure event explicitly expires those claims.
+  const pending = session.payment_status === 'paid' || session.status === 'complete';
+  if (session.status === 'expired' || (expired && !pending)) {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
-  if (session.payment_status === 'paid' || session.status === 'complete') {
+  if (pending) {
     return res.status(202).json({
       status: 'processing',
       claim_url: self,

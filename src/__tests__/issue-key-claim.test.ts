@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { expect, it, vi } from 'vitest';
 
-import { issueKeyClaim } from '../../api/lib/db.js';
+import { expireUnpaidKeyClaim, issueKeyClaim, markKeyClaimProcessing } from '../../api/lib/db.js';
 
 vi.mock('@neondatabase/serverless', () => ({
   neon: () => async (parts: TemplateStringsArray, ...values: string[]) => {
@@ -21,8 +21,14 @@ it('issues the key to the paid session even when metadata names another claim', 
       api_key TEXT, account_id TEXT, expires_at TEXT
     );
     INSERT INTO key_claims (id, stripe_session_id, status) VALUES
-      ('buyer', 'paid-session', 'processing'), ('other', 'other-session', 'unpaid')`);
+      ('buyer', 'paid-session', 'unpaid'), ('other', 'other-session', 'unpaid')`);
 
+    await expireUnpaidKeyClaim('paid-session');
+    expect(db.prepare("SELECT status FROM key_claims WHERE id = 'buyer'").get())
+      .toEqual({ status: 'expired' });
+    // A later signed payment can recover this session even after failure.
+    await markKeyClaimProcessing('paid-session');
+    await expireUnpaidKeyClaim('paid-session');
     const checkout = {
       sessionId: 'paid-session',
       claimId: 'other',

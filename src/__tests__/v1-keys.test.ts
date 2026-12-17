@@ -74,11 +74,11 @@ vi.mock('../../api/lib/db.js', () => ({
   expireUnpaidKeyClaim: vi.fn(async (sessionId: string) => {
     const claim = db.store.claim;
     if (claim?.stripe_session_id === sessionId && claim.status === 'unpaid') {
-      claim.expires_at = new Date(0).toISOString();
+      claim.status = 'expired';
     }
   }),
   markKeyClaimProcessing: vi.fn(async (sessionId: string) => {
-    if (db.store.claim && db.store.claim.stripe_session_id === sessionId && db.store.claim.status === 'unpaid') {
+    if (db.store.claim && db.store.claim.stripe_session_id === sessionId && ['unpaid', 'expired'].includes(db.store.claim.status)) {
       db.store.claim.status = 'processing';
     }
   }),
@@ -538,8 +538,8 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(res.body).toEqual({ error: 'claim_expired' });
   });
 
-  it('ends polling after delayed checkout payment fails', async () => {
-    db.store.claim = unpaidClaim();
+  it.each([10000, -10000])('keeps delayed checkout pollable until payment fails with %i ms left', async remaining => {
+    db.store.claim = { ...unpaidClaim(), expires_at: new Date(Date.now() + remaining).toISOString() };
     stripeState.retrieve = { payment_status: 'unpaid', status: 'complete' };
     const poll = async () => {
       const res = mockRes();
