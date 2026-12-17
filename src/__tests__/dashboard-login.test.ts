@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 const html = readFileSync('site/dashboard.html', 'utf8');
 const script = html.split('<script>')[1].split('</script>')[0];
 
-it.each(['blocked', 'full', 'available'])('allows paid dashboard login with %s storage', async mode => {
+function dashboard(mode: string, savedKey: string | null = null) {
   const elements = new Map();
   function getElementById(id: string) {
     if (!elements.has(id)) elements.set(id, {
@@ -18,7 +18,7 @@ it.each(['blocked', 'full', 'available'])('allows paid dashboard login with %s s
   }
 
   const storage = {
-    getItem: () => null,
+    getItem: () => savedKey,
     setItem: vi.fn(() => {
       if (mode === 'full') throw new Error('QuotaExceededError');
     }),
@@ -38,6 +38,33 @@ it.each(['blocked', 'full', 'available'])('allows paid dashboard login with %s s
       return storage;
     },
   };
+  return { context, getElementById, storage, fetch };
+}
+
+it.each(['rejected', 'accepted'])('keeps the paid login when the saved key is %s late', async result => {
+  const { context, getElementById, storage, fetch } = dashboard('available', 'ss_live_old');
+  let finishSaved!: () => void;
+  fetch.mockImplementationOnce(() => new Promise((resolve, reject) => {
+    finishSaved = () => {
+      if (result === 'rejected') return reject(new Error('Request timed out'));
+      resolve({ ok: true, json: async () => ({ tier: 'team', storage: { used: 0, limit: 200 } }) });
+    };
+  }));
+  runInNewContext(script, context);
+  getElementById('api-key').value = 'ss_live_new';
+  const submit = getElementById('login-form').addEventListener.mock.calls[0][1];
+  await submit({ preventDefault() {} });
+  expect(storage.setItem).toHaveBeenCalledWith('savestate_api_key', 'ss_live_new');
+
+  finishSaved();
+  await new Promise(resolve => setImmediate(resolve));
+  expect(getElementById('tier-badge').textContent).toBe('PRO');
+  expect(storage.removeItem).not.toHaveBeenCalled();
+  expect(getElementById('dashboard').classList.remove).not.toHaveBeenCalledWith('active');
+});
+
+it.each(['blocked', 'full', 'available'])('allows paid dashboard login with %s storage', async mode => {
+  const { context, getElementById, storage, fetch } = dashboard(mode);
   runInNewContext(script, context);
   const key = 'ss_live_fixture';
   getElementById('api-key').value = key;
