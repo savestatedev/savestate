@@ -211,10 +211,16 @@ async function resolvePaidTier(
   session: Stripe.Checkout.Session,
   subscriptionId: string,
 ): Promise<'pro' | 'team' | undefined> {
-  if (session.metadata?.source === 'agent_v1_keys') return 'pro';
-
   // Let Stripe retry the webhook before we permanently record the wrong tier.
   const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
+  // The checkout snapshot still says Pro if an upgrade reached Stripe before
+  // the account existed. Only an active Team subscription supersedes it.
+  if (session.metadata?.source === 'agent_v1_keys') {
+    return subscription.status === 'active' && subscriptionTier(subscription) === 'team'
+      ? 'team'
+      : 'pro';
+  }
+
   const items = subscription.items.data;
   if (!items.length || items.some(item => !item.price?.id)) {
     throw new Error('Checkout subscription is missing its price');
