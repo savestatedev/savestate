@@ -385,6 +385,36 @@ describe('production Stripe mode', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  it('delivers a paid Pro claim when Checkout source metadata is missing', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    const checkout = mockRes();
+    await keysHandler(mockReq({}), checkout);
+    expect(checkout.statusCode).toBe(402);
+    const claim = db.store.claim!;
+    stripeState.retrieveSubscription.mockResolvedValue({
+      items: { data: [{ price: { id: 'price_inline' } }] },
+    });
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.completed',
+      livemode: true,
+      data: { object: {
+        id: claim.stripe_session_id, customer: 'customer', subscription: 'subscription',
+        customer_email: 'buyer@example.com', metadata: {}, payment_status: 'paid',
+      } },
+    });
+    const webhook = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), webhook);
+    expect(webhook.statusCode).toBe(200);
+    expect(claim.status).toBe('issued');
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'pro' }));
+    for (const status of [200, 409]) {
+      const res = mockRes();
+      await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
+      expect(res.statusCode).toBe(status);
+    }
+  });
+
   it('waits for delayed payment and fulfills the checkout once', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.mocked(sendEmail).mockClear();

@@ -27,6 +27,7 @@ import {
   finishWelcomeEmail,
   createAccount,
   updateSubscriptionStatus,
+  getKeyClaimBySessionId,
   isCheckoutSessionProcessed,
   markCheckoutSessionProcessed,
   expireUnpaidKeyClaim,
@@ -217,7 +218,13 @@ async function resolvePaidTier(
     throw new Error('Checkout subscription is missing its price');
   }
 
-  return subscriptionTier(subscription);
+  const tier = subscriptionTier(subscription);
+  if (tier) return tier;
+
+  // Inline Pro prices have no fixed ID. If Checkout metadata changed, only
+  // the exact session recorded by POST /v1/keys identifies our purchase.
+  const claim = await getKeyClaimBySessionId(session.id);
+  return claim ? 'pro' : undefined;
 }
 
 function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
