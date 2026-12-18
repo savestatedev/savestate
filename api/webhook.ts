@@ -247,19 +247,16 @@ async function resolvePaidTier(
   session: Stripe.Checkout.Session,
   subscription: Stripe.Subscription,
 ): Promise<'pro' | 'team' | undefined> {
-  // The checkout snapshot still says Pro if an upgrade reached Stripe before
-  // the account existed. Only an active Team subscription supersedes it.
-  if (session.metadata?.source === 'agent_v1_keys') {
-    return subscription.status === 'active' && subscriptionTier(subscription) === 'team'
-      ? 'team'
-      : 'pro';
-  }
-
+  const agentCheckout = session.metadata?.source === 'agent_v1_keys';
+  // An active Team upgrade can precede fulfillment. Marking the original
+  // Pro checkout processed would prevent a retry from applying that upgrade.
+  if (agentCheckout && subscription.status !== 'active') return 'pro';
   if (missingSubscriptionPrice(subscription)) {
     throw new Error('Checkout subscription is missing its price');
   }
 
   const tier = subscriptionTier(subscription);
+  if (agentCheckout) return tier ?? 'pro';
   if (tier === 'pro' || (tier === 'team' && subscription.status === 'active')) return tier;
 
   // Payment Links have no agent claim. A delayed webhook can see a later
