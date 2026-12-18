@@ -82,7 +82,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const mode = req.headers['sec-fetch-mode'];
     // Some webviews omit Fetch Metadata. Keep JSON and wildcard polling intact.
     const accept = req.headers.accept ?? '';
-    const htmlRequest = !mode && /^\s*text\/html\s*(?:,|$)/i.test(accept)
+    const [firstType, ...parameters] = accept.split(',', 1)[0].split(';');
+    const htmlRequest = !mode && firstType.trim().toLowerCase() === 'text/html'
+      && !parameters.some(value => /^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(value))
       && !/\bapplication\/json\b/i.test(accept);
     if (mode === 'navigate' || htmlRequest) {
       res.setHeader('Referrer-Policy', 'no-referrer');
