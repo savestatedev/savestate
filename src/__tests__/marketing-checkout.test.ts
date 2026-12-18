@@ -2198,6 +2198,14 @@ describe('public marketing checkout CTAs', () => {
     expect(federalGuidelines).not.toMatch(/class="btn-nav"[^>]*npmjs\.com|npmjs\.com[^>]*class="btn-nav"/);
   });
 
+  it('routes the CLI account URL to dashboard sign-in and paid checkout', () => {
+    const vercel = JSON.parse(loadHtml('vercel.json'));
+    expect(vercel.redirects).toContainEqual({
+      source: '/account', destination: '/dashboard', permanent: false,
+    });
+    expect(dashboard).toContain('id="login-form"');
+  });
+
   it('points the dashboard CTAs at the live Payment Links', () => {
     expect(hrefForCta(dashboard, 'dashboard-nav-pro-checkout')).toBe(stripe.products.pro.payment_link);
     expect(hrefForCta(dashboard, 'dashboard-pro-checkout')).toBe(stripe.products.pro.payment_link);
