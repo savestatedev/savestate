@@ -111,3 +111,17 @@ it('clears a saved key rejected by the account API', async () => {
   expect(storage.removeItem).toHaveBeenCalledWith('savestate_api_key');
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it.each(['\u200b', '\u00ad'])('signs in with a paid key copied across an invisible email line break (%j)', async wrap => {
+  const { context, getElementById, storage, fetch } = dashboard('available');
+  runInNewContext(script, context);
+  const key = 'ss_live_' + 'Ab12'.repeat(8);
+  getElementById('api-key').value = key.slice(0, 20) + wrap + key.slice(20);
+  const submit = getElementById('login-form').addEventListener.mock.calls[0][1];
+  await submit({ preventDefault() {} });
+  expect(fetch).toHaveBeenCalledWith('/api/account', {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  expect(getElementById('dashboard').classList.add).toHaveBeenCalledWith('active');
+  expect(storage.setItem).toHaveBeenCalledWith('savestate_api_key', key);
+});
