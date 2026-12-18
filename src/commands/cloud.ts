@@ -7,10 +7,12 @@
 
 import chalk from 'chalk';
 import ora from 'ora';
-import { existsSync, readFileSync, writeFileSync, createWriteStream, statSync } from 'node:fs';
+import { existsSync, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { isInitialized, loadConfig } from '../config.js';
+import { snapshotFilename } from '../format.js';
+import { resolveStorage } from '../storage/resolve.js';
 import { loadIndex } from '../index-file.js';
 
 /** Get the snapshots directory (global ~/.savestate/snapshots/) */
@@ -1002,15 +1004,15 @@ export async function cloudPushCommand(options: CloudOptions): Promise<void> {
     console.log();
   }
 
-  const snapshotsDir = getSnapshotsDir();
+  const storage = resolveStorage(await loadConfig());
   const snapshots: CloudPushSnapshotJson[] = [];
   let success = 0;
   let failed = 0;
 
   for (const entry of toPush) {
-    const filePath = join(snapshotsDir, `${entry.id}.saf.enc`);
-    
-    if (!existsSync(filePath)) {
+    const filename = snapshotFilename(entry.id);
+
+    if (!(await storage.exists(filename))) {
       if (!options.json) {
         console.log(chalk.yellow(`  ⚠ ${entry.id.slice(0, 8)} — file not found, skipping`));
       }
@@ -1019,14 +1021,13 @@ export async function cloudPushCommand(options: CloudOptions): Promise<void> {
       continue;
     }
 
-    const stat = statSync(filePath);
     const uploadSpinner = options.json
       ? null
-      : ora(`  Uploading ${entry.id.slice(0, 8)}... (${Math.round(stat.size / 1024)} KB)`).start();
+      : ora(`  Uploading ${entry.id.slice(0, 8)}... (${Math.round(entry.size / 1024)} KB)`).start();
 
     try {
       // Read and upload the file through the proxy API
-      const fileBuffer = readFileSync(filePath);
+      const fileBuffer = await storage.get(filename);
       const result = await uploadToCloud(entry.id, fileBuffer);
 
       if (!result.success) {
