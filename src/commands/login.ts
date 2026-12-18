@@ -106,11 +106,16 @@ export function selectLoginEntries<T>(entries: T[], limit?: number, offset?: num
   return entries.slice(offset ?? 0, (offset ?? 0) + (limit ?? entries.length));
 }
 
+// Match dashboard sign-in for keys pasted from wrapped welcome emails.
+function normalizeLoginKey(value: string): string {
+  return value.replace(/[\u200b\u00ad]/g, '').trim();
+}
+
 /** Parse login --key without treating blank or comma-separated values as an API key. */
 export function parseLoginKey(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
 
-  const key = value.trim();
+  const key = normalizeLoginKey(value);
   if (key.length === 0 || key.includes(',') || /\s/.test(key)) {
     throw new Error(
       `Invalid --key value "${value}". Expected a single non-empty API key.`,
@@ -216,7 +221,7 @@ export async function loginCommand(options: LoginOptions): Promise<void> {
     apiKey = await new Promise<string>((resolve) => {
       rl.question(chalk.dim('  API Key: '), (answer) => {
         rl.close();
-        resolve(answer.trim());
+        resolve(normalizeLoginKey(answer));
       });
     });
   }

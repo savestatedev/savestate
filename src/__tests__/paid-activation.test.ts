@@ -36,19 +36,31 @@ it.each([
     : await setupSteps(source);
   const project = await mkdtemp(join(process.cwd(), '.activation-'));
   const account = vi.fn(async () => Response.json({ email, tier }));
+  // Mail clients can add invisible wrap points when copying the welcome key.
+  if (source === 'welcome email') {
+    const wrap = tier === 'pro' ? '\u200b' : '\u00ad';
+    vi.doMock('node:readline', () => ({
+      createInterface: () => ({
+        question: (_prompt: string, answer: (key: string) => void) =>
+          answer(apiKey.slice(0, 10) + wrap + apiKey.slice(10)),
+        close: vi.fn(),
+      }),
+    }));
+  }
   vi.stubGlobal('fetch', account);
   vi.spyOn(process, 'cwd').mockReturnValue(project);
   vi.spyOn(console, 'log').mockImplementation(() => {});
   try {
     for (const [, command] of html.matchAll(/<code>savestate (init|login)<\/code>/g)) {
       if (command === 'init') await initializeProject();
-      if (command === 'login') await loginCommand({ key: apiKey, json: true });
+      if (command === 'login') await loginCommand({ key: source === 'welcome email' ? undefined : apiKey, json: true });
     }
     expect(account).toHaveBeenCalledWith('https://savestate.dev/api/account', {
       headers: { Authorization: `Bearer ${apiKey}` },
     });
     expect(await loadConfig()).toMatchObject({ account: { email, tier }, apiKey });
   } finally {
+    vi.doUnmock('node:readline');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     await rm(project, { recursive: true, force: true });
