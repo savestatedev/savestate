@@ -78,6 +78,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (claim.status === 'claimed') {
+    if (claim.claimed_at === null) {
+      return res.status(409).json({
+        error: 'email_only',
+        message: 'Check the checkout inbox for your account key.',
+      });
+    }
     return res.status(409).json({ error: 'already_claimed' });
   }
 
