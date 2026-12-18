@@ -779,6 +779,19 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(res.statusCode).toBe(202);
   });
 
+  it.each(['image', 'script'])('preserves the paid key when a browser requests it as %s', async destination => {
+    db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
+    const query = { id: claimId };
+    const resource = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query, headers: { 'sec-fetch-dest': destination } }), resource);
+    expect(resource.statusCode).toBe(204);
+    expect(resource.body).toBeUndefined();
+
+    const agent = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query, headers: { 'sec-fetch-dest': 'empty' } }), agent);
+    expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
+  });
+
   it.each([
     { 'sec-purpose': 'prefetch' },
     { 'sec-purpose': 'prefetch;prerender' },
@@ -802,6 +815,7 @@ describe('GET /v1/keys/claims/:id', () => {
 
   it.each([
     { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+    { 'sec-fetch-dest': 'document' },
     { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
     { accept: 'text/html;q=1.0,application/xhtml+xml;q=0.9,*/*;q=0.8' },
   ])('keeps the paid key for the agent when a buyer opens the claim link %j', async headers => {

@@ -31,6 +31,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // Browser fetch/XHR uses "empty". Embedded resources cannot use the JSON
+  // response and would spend the agent's one-time claim just by loading.
+  const destination = req.headers['sec-fetch-dest'];
+  const navigation = req.headers['sec-fetch-mode'] === 'navigate' || destination === 'document';
+  if (destination && destination !== 'empty' && !navigation) {
+    return res.status(204).end();
+  }
+
   // A speculative GET must leave the one-time key for the agent.
   const purposes = [req.headers['sec-purpose'], req.headers.purpose];
   if (purposes.some(value => /\bprefetch\b/i.test(String(value)))) {
@@ -86,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const htmlRequest = !mode && firstType.trim().toLowerCase() === 'text/html'
       && !parameters.some(value => /^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(value))
       && !/\bapplication\/json\b/i.test(accept);
-    if (mode === 'navigate' || htmlRequest) {
+    if (navigation || htmlRequest) {
       res.setHeader('Referrer-Policy', 'no-referrer');
       res.setHeader('Location', '/agent-checkout-return');
       return res.status(303).end();
