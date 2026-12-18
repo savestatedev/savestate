@@ -71,9 +71,10 @@ vi.mock('../../api/lib/db.js', () => ({
       ? db.store.claim
       : null,
   ),
-  expireUnpaidKeyClaim: vi.fn(async (sessionId: string) => {
+  expirePendingKeyClaim: vi.fn(async (sessionId: string, reason: string) => {
     const claim = db.store.claim;
-    if (claim?.stripe_session_id === sessionId && claim.status === 'unpaid') {
+    if (claim?.stripe_session_id === sessionId &&
+        (claim.status === 'unpaid' || (reason === 'canceled' && claim.status === 'processing'))) {
       claim.status = 'expired';
     }
   }),
@@ -563,9 +564,9 @@ describe('GET /v1/keys/claims/:id', () => {
     };
   }
 
-  it.each(['payment link', 'agent'])('ignores delayed paid %s checkout for a canceled subscription', async source => {
-    const agent = source === 'agent';
-    if (agent) db.store.claim = unpaidClaim();
+  it.each(['payment link', 'unpaid', 'processing'] as const)('ends canceled checkout delivery for %s', async source => {
+    const agent = source !== 'payment link';
+    if (agent) db.store.claim = { ...unpaidClaim(), status: source };
     vi.mocked(sendEmail).mockClear();
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       status: 'canceled',

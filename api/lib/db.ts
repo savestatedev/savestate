@@ -618,12 +618,17 @@ export async function getKeyClaimBySessionId(sessionId: string): Promise<KeyClai
   return result.length > 0 ? (result[0] as unknown as KeyClaim) : null;
 }
 
-export async function expireUnpaidKeyClaim(sessionId: string): Promise<void> {
+export async function expirePendingKeyClaim(
+  sessionId: string,
+  reason: 'payment_failed' | 'canceled',
+): Promise<void> {
   const sql = getDb();
-  // End polling, but let a later confirmed payment issue a fresh claim deadline.
+  // A stale payment failure must not interrupt confirmed fulfillment.
+  // Cancellation can also end a stalled attempt before a key was issued.
+  const pendingStatus = reason === 'canceled' ? 'processing' : 'unpaid';
   await sql`
     UPDATE key_claims SET status = 'expired'
-    WHERE stripe_session_id = ${sessionId} AND status = 'unpaid'
+    WHERE stripe_session_id = ${sessionId} AND status IN ('unpaid', ${pendingStatus})
   `;
 }
 
