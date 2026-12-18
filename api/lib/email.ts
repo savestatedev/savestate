@@ -10,7 +10,7 @@ const SMTP_PORT = 465; // SSL
 const SMTP_USER = 'noreply@savestate.dev';
 // SMTP_PASS from env: SMTP_PASSWORD
 
-import { createConnection } from 'node:net';
+import { domainToASCII } from 'node:url';
 import { connect as tlsConnect } from 'node:tls';
 import { randomUUID } from 'node:crypto';
 
@@ -53,7 +53,18 @@ export async function sendEmail(params: {
     throw new Error('SMTP_PASSWORD is required for email delivery');
   }
 
-  const { to, subject, html, text } = params;
+  const { subject, html, text } = params;
+  // This relay session does not request SMTPUTF8. Encode only the domain,
+  // keeping the buyer's mailbox and plus tag intact in both recipient fields.
+  const at = params.to.lastIndexOf('@');
+  let to = params.to;
+  if (at > 0 && /[^\x00-\x7f]/.test(to.slice(at + 1))) {
+    const domain = to.slice(at + 1);
+    // URL host parsing can silently discard a path or decode percent escapes.
+    const ascii = /[\s%/?#\\]/.test(domain) ? '' : domainToASCII(domain);
+    if (!ascii) throw new Error('Invalid recipient domain');
+    to = to.slice(0, at + 1) + ascii;
+  }
 
   const boundary = `----=_Part_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
