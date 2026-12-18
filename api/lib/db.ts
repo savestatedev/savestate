@@ -11,7 +11,7 @@ let _sql: NeonQueryFunction<false, false> | null = null;
 
 export function getDb(): NeonQueryFunction<false, false> {
   if (!_sql) {
-    const url = process.env.DATABASE_URL || process.env.NEON_DATABASE_URL;
+    const url = process.env.DATABASE_URL?.trim() || process.env.NEON_DATABASE_URL?.trim();
     if (!url) {
       throw new Error('DATABASE_URL or NEON_DATABASE_URL environment variable is required');
     }
