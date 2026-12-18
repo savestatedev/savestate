@@ -8,7 +8,7 @@
  * - checkout.session.completed / checkout.session.async_payment_succeeded
  *   → Create account + send API key after payment
  *   (and, for agent claims, attach the secret to GET /v1/keys/claims/:id)
- * - checkout.session.async_payment_failed → End polling for unpaid claims
+ * - checkout.session.async_payment_failed / checkout.session.expired → End polling for unpaid claims
  * - customer.subscription.updated → Update tier/status
  * - customer.subscription.deleted → Downgrade to free
  * - invoice.paid / invoice.payment_succeeded → Restore an existing subscription after payment recovery
@@ -82,6 +82,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const session = event.data.object as Stripe.Checkout.Session;
         // Delayed payment methods can complete Checkout before funds clear.
         if (session.payment_status === 'paid') await fulfillCheckoutSession(session);
+        break;
+      }
+
+      case 'checkout.session.expired': {
+        await expirePendingKeyClaim(event.data.object.id, 'expired');
         break;
       }
 

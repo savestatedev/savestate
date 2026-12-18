@@ -620,10 +620,10 @@ export async function getKeyClaimBySessionId(sessionId: string): Promise<KeyClai
 
 export async function expirePendingKeyClaim(
   sessionId: string,
-  reason: 'payment_failed' | 'canceled',
+  reason: 'payment_failed' | 'expired' | 'canceled',
 ): Promise<void> {
   const sql = getDb();
-  // A stale payment failure must not interrupt confirmed fulfillment.
+  // A stale payment failure or expiration must not interrupt confirmed fulfillment.
   // Cancellation can also end a stalled attempt before a key was issued.
   const pendingStatus = reason === 'canceled' ? 'processing' : 'unpaid';
   await sql`
