@@ -39,6 +39,7 @@ const stripeState = vi.hoisted(() => ({
   created: [] as unknown[],
   retrieveSubscription: vi.fn(),
   listItems: vi.fn(),
+  listLineItems: vi.fn(),
   retrieveCustomer: vi.fn(),
   retrieveSession: vi.fn(),
 }));
@@ -153,6 +154,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
           return { id: 'cs_test_agent', url: sessionUrl, livemode: false };
         },
         retrieve: stripeState.retrieveSession,
+        listLineItems: stripeState.listLineItems,
       },
     },
     customers: { retrieve: stripeState.retrieveCustomer },
@@ -370,6 +372,43 @@ describe('production Stripe mode', () => {
 
   const proPrice = 'price_1SuN4PEJ7b5sfPTDks7Q6SHO';
   const teamPrice = 'price_1SuN4PEJ7b5sfPTDmE9uHVM6';
+  it.each([
+    [proPrice, 'pro'],
+    [teamPrice, 'team'],
+  ])('honors the original Payment Link purchase of %s when Team is past due', async (price, tier) => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'past_due', items: { data: [{ price: { id: teamPrice } }] },
+    });
+    stripeState.listLineItems.mockReturnValueOnce([{ price: { id: price } }]);
+    await fulfillCheckoutSession({
+      id: 'link_checkout', payment_link: 'link', payment_status: 'paid',
+      customer: 'customer', subscription: 'subscription', customer_email: 'buyer@example.com',
+    } as Stripe.Checkout.Session);
+
+    expect(db.store.accounts).toBe(1);
+    expect(vi.mocked(createAccount).mock.lastCall?.[0].tier).toBe(tier);
+    expect(stripeState.listLineItems).toHaveBeenCalledWith('link_checkout');
+  });
+
+  it('keeps a Payment Link retryable when the purchased price is missing', async () => {
+    stripeState.retrieveSubscription.mockResolvedValue({
+      status: 'unpaid', items: { data: [{ price: { id: teamPrice } }] },
+    });
+    const session = {
+      id: 'retry_link', payment_link: 'link', payment_status: 'paid',
+      customer: 'customer', subscription: 'subscription', customer_email: 'buyer@example.com',
+    } as Stripe.Checkout.Session;
+    stripeState.listLineItems.mockReturnValueOnce([]);
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow('Missing SaveState price');
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has(session.id)).toBe(false);
+
+    stripeState.listLineItems.mockReturnValueOnce([{ price: { id: proPrice } }]);
+    await fulfillCheckoutSession(session);
+    expect(db.store.accounts).toBe(1);
+    expect(vi.mocked(createAccount).mock.lastCall?.[0].tier).toBe('pro');
+  });
+
   it.each([
     ['another product before Team', 'price_other_product', teamPrice],
     ['Pro before Team', proPrice, teamPrice],

@@ -262,6 +262,20 @@ async function resolvePaidTier(
   const tier = subscriptionTier(subscription);
   if (tier === 'pro' || (tier === 'team' && subscription.status === 'active')) return tier;
 
+  // Payment Links have no agent claim. A delayed webhook can see a later
+  // unpaid Team upgrade, so use the prices from the completed purchase.
+  if (session.payment_link && tier === 'team' &&
+      (subscription.status === 'past_due' || subscription.status === 'unpaid')) {
+    let purchasedPro = false;
+    for await (const item of getStripe().checkout.sessions.listLineItems(session.id)) {
+      const purchased = item.price && PRICE_TO_TIER[item.price.id];
+      if (purchased === 'team') return 'team';
+      if (purchased === 'pro') purchasedPro = true;
+    }
+    if (purchasedPro) return 'pro';
+    throw new Error('Missing SaveState price on paid Payment Link');
+  }
+
   // A stored agent claim proves the original purchase was Pro even if
   // Checkout lost its metadata and a later Team upgrade is still unpaid.
   const claim = await getKeyClaimBySessionId(session.id);
