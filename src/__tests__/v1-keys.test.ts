@@ -702,6 +702,26 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(agent).toMatchObject({ headers: { 'Cache-Control': 'no-store' } });
   });
 
+  it('keeps the paid key for the agent when a buyer opens the claim link', async () => {
+    db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
+    const query = { id: claimId };
+    const browser = mockRes();
+    const headers = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+    await claimHandler(mockReq({ method: 'GET', query, headers }), browser);
+    expect(db.store.claim.status).toBe('issued');
+    expect(browser.statusCode).toBe(303);
+    expect(browser.body).toBeUndefined();
+    expect(browser).toMatchObject({ headers: {
+      Location: '/agent-checkout-return',
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store',
+    } });
+
+    const agent = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query }), agent);
+    expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
+  });
+
   it('returns the api_key once on issued, then 409', async () => {
     db.store.claim = {
       ...unpaidClaim(),
