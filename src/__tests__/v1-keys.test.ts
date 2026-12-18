@@ -38,6 +38,7 @@ const stripeState = vi.hoisted(() => ({
   constructEvent: vi.fn(),
   created: [] as unknown[],
   retrieveSubscription: vi.fn(),
+  listItems: vi.fn(),
   retrieveCustomer: vi.fn(),
   retrieveSession: vi.fn(),
 }));
@@ -155,6 +156,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
       },
     },
     customers: { retrieve: stripeState.retrieveCustomer },
+    subscriptionItems: { list: stripeState.listItems },
     subscriptions: {
       retrieve: stripeState.retrieveSubscription,
     },
@@ -390,6 +392,40 @@ describe('production Stripe mode', () => {
     await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
     expect(res.statusCode).toBe(200);
     expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_upgrade', 'active', 'team');
+  });
+
+  it('activates Team when Stripe returns the Team price after the embedded Pro item', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      id: 'sub_multi', status: 'active',
+      items: { has_more: true, data: [{ id: 'si_pro', price: { id: proPrice } }] },
+    });
+    stripeState.listItems.mockReturnValueOnce([{ id: 'si_team', price: { id: teamPrice } }]);
+    await fulfillCheckoutSession({
+      id: 'checkout_multi', customer: 'customer', subscription: 'sub_multi',
+      customer_email: 'buyer@example.com', payment_status: 'paid',
+    } as Stripe.Checkout.Session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
+    expect(stripeState.listItems).toHaveBeenCalledWith({
+      subscription: 'sub_multi', starting_after: 'si_pro',
+    });
+  });
+
+  it('leaves checkout retryable when later subscription items cannot be read', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      id: 'sub_partial', status: 'active',
+      items: { has_more: true, data: [{ id: 'si_pro', price: { id: proPrice } }] },
+    });
+    stripeState.listItems.mockImplementationOnce(async function* () {
+      throw new Error('Stripe unavailable');
+    });
+    await expect(fulfillCheckoutSession({
+      id: 'checkout_partial', customer: 'customer', subscription: 'sub_partial',
+      customer_email: 'buyer@example.com', payment_status: 'paid',
+    } as Stripe.Checkout.Session)).rejects.toThrow('Stripe unavailable');
+
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has('checkout_partial')).toBe(false);
   });
 
   it('recovers a paid subscription checkout missing its subscription ID before acknowledging delivery', async () => {

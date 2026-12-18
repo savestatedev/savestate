@@ -164,7 +164,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
 
   // A delayed checkout for a canceled plan can overwrite the buyer's replacement
   // subscription because createAccount upgrades the existing row by email.
-  const current = await getStripe().subscriptions.retrieve(subscriptionId);
+  const current = await retrieveSubscriptionWithItems(subscriptionId);
   if (current.status === 'canceled') {
     await expirePendingKeyClaim(session.id, 'canceled');
     return;
@@ -225,6 +225,23 @@ async function deliverWelcomeEmail(sessionId: string): Promise<void> {
   await finishWelcomeEmail(sessionId, true);
 }
 
+// Stripe embeds only the first page. Checkout and later renewals must agree
+// on the highest paid tier even when its price appears after that page.
+async function retrieveSubscriptionWithItems(id: string): Promise<Stripe.Subscription> {
+  const stripe = getStripe();
+  const subscription = await stripe.subscriptions.retrieve(id);
+  const { items } = subscription;
+  if (!items?.has_more || subscription.status === 'canceled') return subscription;
+
+  const data = [...items.data];
+  const cursor = data[data.length - 1]?.id;
+  if (!cursor) throw new Error('Missing Stripe subscription item cursor');
+  for await (const item of stripe.subscriptionItems.list({ subscription: id, starting_after: cursor })) {
+    data.push(item);
+  }
+  return { ...subscription, items: { ...items, data, has_more: false } };
+}
+
 async function resolvePaidTier(
   session: Stripe.Checkout.Session,
   subscription: Stripe.Subscription,
@@ -270,7 +287,7 @@ async function confirmPaymentStatus(
   subscriptionId: string,
   status: 'active' | 'past_due' | 'unpaid' | 'trialing' | 'paused',
 ): Promise<void> {
-  const current = await getStripe().subscriptions.retrieve(subscriptionId);
+  const current = await retrieveSubscriptionWithItems(subscriptionId);
   if (current.status === 'active') {
     // A retried failure notification can be the first lookup after recovery.
     // Restore only recognized plans on the subscription linked at checkout.
@@ -298,10 +315,10 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   }
 
   // An older active event can replay the previous price after an upgrade.
-  // Only look up plans we recognize on the shared Stripe account.
+  // A partial list can hide the only SaveState price on the shared account.
   let tier: 'pro' | 'team' | undefined;
-  if (status === 'active' && paidPlan(subscription)) {
-    const current = await getStripe().subscriptions.retrieve(subscription.id);
+  if (status === 'active' && (subscription.items.has_more || paidPlan(subscription))) {
+    const current = await retrieveSubscriptionWithItems(subscription.id);
     if (current.status !== 'active') return;
     tier = paidPlan(current);
   }
