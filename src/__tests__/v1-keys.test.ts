@@ -724,6 +724,7 @@ describe('GET /v1/keys/claims/:id', () => {
   it.each([
     { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
     { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+    { accept: 'text/html;q=1.0,application/xhtml+xml;q=0.9,*/*;q=0.8' },
   ])('keeps the paid key for the agent when a buyer opens the claim link %j', async headers => {
     db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
     const query = { id: claimId };
@@ -742,6 +743,16 @@ describe('GET /v1/keys/claims/:id', () => {
     await claimHandler(mockReq({ method: 'GET', query, headers: { accept: 'application/json' } }), agent);
     expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
   });
+
+  it.each(['text/html;q=0, */*', 'text/html;q=0.5, application/json', '*/*'])(
+    'delivers the paid key to an agent accepting %s',
+    async accept => {
+      db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
+      const agent = mockRes();
+      await claimHandler(mockReq({ method: 'GET', query: { id: claimId }, headers: { accept } }), agent);
+      expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
+    },
+  );
 
   it('returns the api_key once on issued, then 409', async () => {
     db.store.claim = {
