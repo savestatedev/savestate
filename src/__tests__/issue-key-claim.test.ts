@@ -28,6 +28,7 @@ it('issues the key to the paid session even when metadata names another claim', 
       .toEqual({ status: 'expired' });
     // A later signed payment can recover this session even after failure.
     await markKeyClaimProcessing('paid-session');
+    await expirePendingKeyClaim('paid-session', 'expired');
     await expirePendingKeyClaim('paid-session', 'payment_failed');
     const checkout = {
       sessionId: 'paid-session',

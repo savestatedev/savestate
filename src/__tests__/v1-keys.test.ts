@@ -621,6 +621,24 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(retry.statusCode).toBe(202);
   });
 
+  it('ends expired checkout retries when Stripe lookup is unavailable', async () => {
+    db.store.claim = unpaidClaim();
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.expired',
+      livemode: true,
+      data: { object: { id: db.store.claim.stripe_session_id } },
+    });
+    const response = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), response);
+    expect(response.statusCode).toBe(200);
+
+    stripeState.retrieveSession.mockRejectedValueOnce(new Error('Stripe timeout'));
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claimId } }), res);
+    expect(res.statusCode).toBe(410);
+    expect(res.body).toEqual({ error: 'claim_expired' });
+  });
+
   it('returns 410 instead of a dead payment link when Stripe expires checkout first', async () => {
     db.store.claim = unpaidClaim();
     stripeState.retrieve = { payment_status: 'unpaid', status: 'expired' };
