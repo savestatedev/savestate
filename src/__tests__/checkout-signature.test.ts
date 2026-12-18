@@ -12,6 +12,7 @@ vi.mock('../../api/lib/stripe-client.js', () => ({
     webhooks: Stripe.webhooks,
     subscriptions: {
       retrieve: async () => ({
+        status: 'active',
         items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
       }),
     },
