@@ -7,18 +7,10 @@
 
 import chalk from 'chalk';
 import ora from 'ora';
-import { existsSync, createWriteStream } from 'node:fs';
-import { join } from 'node:path';
-import { homedir } from 'node:os';
 import { isInitialized, loadConfig } from '../config.js';
 import { snapshotFilename } from '../format.js';
 import { resolveStorage } from '../storage/resolve.js';
 import { loadIndex } from '../index-file.js';
-
-/** Get the snapshots directory (global ~/.savestate/snapshots/) */
-function getSnapshotsDir(): string {
-  return join(homedir(), '.savestate', 'snapshots');
-}
 
 const API_BASE = process.env.SAVESTATE_API_URL || 'https://savestate.dev/api';
 
@@ -1144,16 +1136,16 @@ export async function cloudPullCommand(options: CloudOptions): Promise<void> {
     console.log();
   }
 
-  const snapshotsDir = getSnapshotsDir();
+  const storage = resolveStorage(await loadConfig());
   const snapshots: CloudPullSnapshotJson[] = [];
   let success = 0;
   let failed = 0;
   let skipped = 0;
 
   for (const snap of toPull) {
-    const filePath = join(snapshotsDir, `${snap.id}.saf.enc`);
+    const filename = snapshotFilename(snap.id);
     
-    if (existsSync(filePath) && !options.force) {
+    if (!options.force && await storage.exists(filename)) {
       if (!options.json) {
         console.log(chalk.dim(`  ⏭ ${snap.id.slice(0, 8)} — already exists locally`));
       }
@@ -1175,9 +1167,7 @@ export async function cloudPullCommand(options: CloudOptions): Promise<void> {
         continue;
       }
 
-      const fileStream = createWriteStream(filePath);
-      fileStream.write(data);
-      fileStream.end();
+      await storage.put(filename, data);
 
       dlSpinner?.succeed(`  ${snap.id.slice(0, 8)} — downloaded`);
       snapshots.push({ id: snap.id, downloaded: true, skipped: false });
