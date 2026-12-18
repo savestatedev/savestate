@@ -26,6 +26,13 @@
 <meta name="agent:endpoint" content="https://savestate.dev/.well-known/search?q={query}">
 <meta name="agent:method" content="GET">
 <meta name="agent:documentation" content="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/">
+<style>
+  #capacity { padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+  #capacity h2 { margin-top: 0; }
+  #capacity .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+  #capacity input { display: block; width: 100%; margin-top: .4rem; padding: .65rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--text-dim); border-radius: var(--radius-sm); }
+  #capacity output { display: block; margin-top: 1rem; }
+</style>
 </head>
 <body>
 
@@ -118,6 +125,7 @@
         <div class="period">billed monthly</div>
         <ul>
           <li><strong>Everything in Pro</strong></li>
+          <li>Cloud storage (50 GB total)</li>
           <li>Shared snapshots across the team</li>
           <li>Audit log export (CSV / JSON)</li>
           <li>Role-based access (owner / admin / member / viewer)</li>
@@ -128,6 +136,20 @@
         <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="btn btn-secondary btn-full" data-cta="pricing-team-checkout">Subscribe to Team</a>
       </div>
     </div>
+
+    <section id="capacity" hidden>
+      <h2>How much cloud storage will I need?</h2>
+      <p>Use the average size of your encrypted .saf.enc files and count all the snapshots you plan to keep in the cloud. Allow extra room if your archives are growing.</p>
+      <div class="inputs">
+        <label>Average snapshot size (MiB)
+          <input id="size" type="number" min="0.01" step="0.01" value="2">
+        </label>
+        <label>Snapshots to keep
+          <input id="count" type="number" min="1" step="1" value="365">
+        </label>
+      </div>
+      <output for="size count"></output>
+    </section>
 
     <h2 id="claim">Get the API key</h2>
     <p>After you pay, your API key is emailed to the address you used at checkout. To sign in from a browser, open the <a href="/dashboard">dashboard</a> and paste the key.</p>
@@ -160,6 +182,38 @@
 </main>
 
 <script>
+const capacity = document.getElementById('capacity');
+const size = capacity.querySelector('#size');
+const count = capacity.querySelector('#count');
+const result = capacity.querySelector('output');
+
+function estimateStorage() {
+  if (!size.value || !count.value || !size.validity.valid || !count.validity.valid) {
+    result.textContent = 'Enter a size of at least 0.01 MiB in hundredths and a whole number of snapshots above zero.';
+    return;
+  }
+
+  // Match the binary quotas in api/lib/db.ts. Compare before rounding for display.
+  const total = Math.round(size.valueAsNumber * 100) * count.valueAsNumber / 100;
+  if (total > 50 * 1024) {
+    result.textContent = 'This exceeds the Team limit of 51,200 MiB. Keep fewer snapshots in the cloud or use local storage.';
+    return;
+  }
+
+  const pro = total <= 10 * 1024;
+  const plan = pro ? 'pro' : 'team';
+  const checkout = document.querySelector(`[data-cta="pricing-${plan}-checkout"]`);
+  const link = document.createElement('a');
+  link.href = checkout.href;
+  link.textContent = pro ? 'Pro ($9/month)' : 'Team ($29/month)';
+  const limit = pro ? '10,240' : '51,200';
+  result.replaceChildren(`Estimated storage of ${total.toLocaleString('en-US')} MiB fits within the ${limit} MiB limit on `, link, '.');
+}
+
+capacity.addEventListener('input', estimateStorage);
+estimateStorage();
+capacity.hidden = false;
+
 function toggleSidebar() {
   document.getElementById('sidebar').classList.toggle('open');
   document.getElementById('sidebarOverlay').classList.toggle('show');
