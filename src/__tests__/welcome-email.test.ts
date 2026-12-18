@@ -147,3 +147,27 @@ it.each(['\n', '\r\n'])('delivers the key with a trailing %j in SMTP configurati
   }
   await expect(delivery).resolves.toBeUndefined();
 });
+
+it('delivers a paid key to an internationalized domain over ASCII SMTP', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'buyer+pro@bücher.example', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  for (const code of [220, 250, 334, 334, 235, 250, 250, 354, 250]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+  await delivery;
+
+  const recipient = 'buyer+pro@xn--bcher-kva.example';
+  expect(socket.write.mock.calls.find(([line]) => line.startsWith('RCPT TO:'))?.[0]).toBe(`RCPT TO:<${recipient}>\r\n`);
+  const message = socket.write.mock.calls.find(([line]) => line.startsWith('From:'))?.[0];
+  expect(message).toContain(`\r\nTo: ${recipient}\r\n`);
+});
+
+it('rejects a malformed internationalized domain before the relay can receive a key', async () => {
+  vi.stubEnv('SMTP_PASSWORD', 'fixture');
+  const attempts = connect.mock.calls.length;
+  await expect(sendEmail({
+    to: 'buyer@bücher.example/path', subject: 'Welcome', html: 'fixture-key',
+  })).rejects.toThrow('Invalid recipient domain');
+  expect(connect.mock.calls).toHaveLength(attempts);
+});
