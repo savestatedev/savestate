@@ -310,6 +310,9 @@ async function confirmPaymentStatus(
   if (current.status === 'active') {
     // A retried failure notification can be the first lookup after recovery.
     // Restore only recognized plans on the subscription linked at checkout.
+    if (status === 'active' && missingSubscriptionPrice(current)) {
+      throw new Error('Paid invoice is missing subscription pricing');
+    }
     const tier = paidPlan(current);
     if (tier) await updateSubscriptionStatus(customerId, subscriptionId, 'active', tier);
     return;
