@@ -74,7 +74,8 @@ Response is **HTTP 402**:
    - `402` unpaid
    - `202` processing — webhook is minting
    - `200` `{ "api_key": "ss_live_..." }` — once
-   - `409` already claimed
+   - `409` `already_claimed` — stop polling. The key was already collected.
+   - `409` `email_only` — stop polling and direct the buyer to their checkout inbox. Have them configure the key privately using https://savestate.dev/pricing#cli-setup. Do not start another checkout.
    - `410` expired
 3. Call hosted MCP with `Authorization: Bearer ss_live_...`.
 4. `401` = bad or missing key. `402` = unpaid.

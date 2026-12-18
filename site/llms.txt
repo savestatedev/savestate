@@ -58,7 +58,7 @@ Team $29/mo: https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01
    - unpaid → 402
    - processing → 202
    - issued → 200 once `{ api_key }` — store it
-   - claimed → 409
+   - already_claimed or email_only → 409. Stop polling. For email_only, direct the buyer to their checkout inbox.
    - expired → 410
 4. `Authorization: Bearer <api_key>`
 
