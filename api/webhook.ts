@@ -260,12 +260,12 @@ async function resolvePaidTier(
   }
 
   const tier = subscriptionTier(subscription);
-  if (tier) return tier;
+  if (tier === 'pro' || (tier === 'team' && subscription.status === 'active')) return tier;
 
-  // Inline Pro prices have no fixed ID. If Checkout metadata changed, only
-  // the exact session recorded by POST /v1/keys identifies our purchase.
+  // A stored agent claim proves the original purchase was Pro even if
+  // Checkout lost its metadata and a later Team upgrade is still unpaid.
   const claim = await getKeyClaimBySessionId(session.id);
-  return claim ? 'pro' : undefined;
+  return claim ? 'pro' : tier;
 }
 
 function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
