@@ -171,3 +171,26 @@ it('rejects a malformed internationalized domain before the relay can receive a 
   })).rejects.toThrow('Invalid recipient domain');
   expect(connect.mock.calls).toHaveLength(attempts);
 });
+
+it('requests SMTPUTF8 for a paid buyer with a Unicode mailbox', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'zoë@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  socket.emit('data', Buffer.from('220 Ready\r\n250-relay\r\n250-SMTPUTF8\r\n250 AUTH LOGIN\r\n'));
+  for (const code of [334, 334, 235, 250, 250, 354, 250]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+  await delivery;
+  expect(socket.write).toHaveBeenCalledWith('MAIL FROM:<noreply@savestate.dev> SMTPUTF8\r\n');
+  expect(socket.write).toHaveBeenCalledWith('RCPT TO:<zoë@example.com>\r\n');
+});
+
+it('keeps Unicode mailbox delivery retryable if SMTPUTF8 is unavailable', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'zoë@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  socket.emit('data', Buffer.from('220 Ready\r\n250-relay\r\n250 AUTH LOGIN\r\n'));
+  socket.emit('close');
+  await expect(delivery).rejects.toThrow('SMTPUTF8');
+  expect(socket.write).toHaveBeenCalledTimes(1);
+});
