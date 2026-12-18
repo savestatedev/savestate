@@ -54,7 +54,7 @@ export async function sendEmail(params: {
   }
 
   const { subject, html, text } = params;
-  // This relay session does not request SMTPUTF8. Encode only the domain,
+  // Avoid requiring SMTPUTF8 for an internationalized domain alone,
   // keeping the buyer's mailbox and plus tag intact in both recipient fields.
   const at = params.to.lastIndexOf('@');
   let to = params.to;
@@ -131,6 +131,8 @@ function smtpSend(opts: {
   data: string;
 }): Promise<void> {
   return new Promise((resolve, reject) => {
+    const needsUtf8 = /[^\x00-\x7f]/.test(opts.to);
+    let supportsUtf8 = false;
     let step = 0;
     let timedOut = false;
     // tls.connect needs an explicit SNI name so a shared relay can select its certificate.
@@ -155,6 +157,9 @@ function smtpSend(opts: {
             return reject(new Error(`SMTP error: ${line}`));
           }
 
+          // EHLO extensions can appear before the final reply line.
+          if (step === 1 && /^250[- ]SMTPUTF8\s*$/i.test(line)) supportsUtf8 = true;
+
           // Multi-line responses (e.g., 250-PIPELINING)
           if (line[3] === '-') continue;
 
@@ -164,6 +169,10 @@ function smtpSend(opts: {
               step = 1;
               break;
             case 1: // EHLO response
+              if (needsUtf8 && !supportsUtf8) {
+                socket.end();
+                return reject(new Error('Recipient requires SMTPUTF8 support'));
+              }
               socket.write(`AUTH LOGIN\r\n`);
               step = 2;
               break;
@@ -176,7 +185,7 @@ function smtpSend(opts: {
               step = 4;
               break;
             case 4: // Auth success
-              socket.write(`MAIL FROM:<${opts.from}>\r\n`);
+              socket.write(`MAIL FROM:<${opts.from}>${needsUtf8 ? ' SMTPUTF8' : ''}\r\n`);
               step = 5;
               break;
             case 5: // MAIL OK
