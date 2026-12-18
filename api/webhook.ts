@@ -255,8 +255,7 @@ async function resolvePaidTier(
       : 'pro';
   }
 
-  const items = subscription.items.data;
-  if (!items.length || items.some(item => !item.price?.id)) {
+  if (missingSubscriptionPrice(subscription)) {
     throw new Error('Checkout subscription is missing its price');
   }
 
@@ -281,6 +280,11 @@ async function resolvePaidTier(
   // Checkout lost its metadata and a later Team upgrade is still unpaid.
   const claim = await getKeyClaimBySessionId(session.id);
   return claim ? 'pro' : tier;
+}
+
+function missingSubscriptionPrice(subscription: Stripe.Subscription): boolean {
+  const items = subscription.items.data;
+  return !items.length || items.some(item => !item.price?.id);
 }
 
 function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
@@ -332,9 +336,12 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   // An older active event can replay the previous price after an upgrade.
   // A partial list can hide the only SaveState price on the shared account.
   let tier: 'pro' | 'team' | undefined;
-  if (status === 'active' && (subscription.items.has_more || paidPlan(subscription))) {
+  if (status === 'active' && (
+    subscription.items.has_more || missingSubscriptionPrice(subscription) || paidPlan(subscription)
+  )) {
     const current = await retrieveSubscriptionWithItems(subscription.id);
     if (current.status !== 'active') return;
+    if (missingSubscriptionPrice(current)) throw new Error('Active subscription is missing its price');
     tier = paidPlan(current);
   }
 

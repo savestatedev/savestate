@@ -435,6 +435,30 @@ describe('production Stripe mode', () => {
     expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_upgrade', 'active', 'team');
   });
 
+  it('restores paid Team storage when the active update omits its price', async () => {
+    const subscription = { id: 'sub_recovered', customer: 'customer', status: 'active' };
+    const incomplete = { ...subscription, items: { data: [{}] } };
+    const deliver = async () => {
+      stripeState.constructEvent.mockReturnValueOnce({
+        type: 'customer.subscription.updated', livemode: true, data: { object: incomplete },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      return res.statusCode;
+    };
+
+    vi.mocked(updateSubscriptionStatus).mockClear();
+    stripeState.retrieveSubscription.mockResolvedValueOnce(incomplete);
+    expect(await deliver()).toBe(500);
+    expect(updateSubscriptionStatus).not.toHaveBeenCalled();
+
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      ...subscription, items: { data: [{ price: { id: teamPrice } }] },
+    });
+    expect(await deliver()).toBe(200);
+    expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_recovered', 'active', 'team');
+  });
+
   it('activates Team when Stripe returns the Team price after the embedded Pro item', async () => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       id: 'sub_multi', status: 'active',
