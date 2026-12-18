@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import { expect, it, vi } from 'vitest';
 
-import { expireUnpaidKeyClaim, issueKeyClaim, markKeyClaimProcessing } from '../../api/lib/db.js';
+import { expirePendingKeyClaim, issueKeyClaim, markKeyClaimProcessing } from '../../api/lib/db.js';
 
 vi.mock('@neondatabase/serverless', () => ({
   neon: () => async (parts: TemplateStringsArray, ...values: string[]) => {
@@ -23,12 +23,12 @@ it('issues the key to the paid session even when metadata names another claim', 
     INSERT INTO key_claims (id, stripe_session_id, status) VALUES
       ('buyer', 'paid-session', 'unpaid'), ('other', 'other-session', 'unpaid')`);
 
-    await expireUnpaidKeyClaim('paid-session');
+    await expirePendingKeyClaim('paid-session', 'payment_failed');
     expect(db.prepare("SELECT status FROM key_claims WHERE id = 'buyer'").get())
       .toEqual({ status: 'expired' });
     // A later signed payment can recover this session even after failure.
     await markKeyClaimProcessing('paid-session');
-    await expireUnpaidKeyClaim('paid-session');
+    await expirePendingKeyClaim('paid-session', 'payment_failed');
     const checkout = {
       sessionId: 'paid-session',
       claimId: 'other',
@@ -38,8 +38,16 @@ it('issues the key to the paid session even when metadata names another claim', 
     };
     const issued = await issueKeyClaim(checkout);
     expect(issued?.id).toBe('buyer');
+
     expect(db.prepare("SELECT status, api_key FROM key_claims WHERE id = 'other'").get())
       .toEqual({ status: 'unpaid', api_key: null });
+    await markKeyClaimProcessing('other-session');
+    await expirePendingKeyClaim('other-session', 'canceled');
+    await expirePendingKeyClaim('paid-session', 'canceled');
+    expect(db.prepare("SELECT status FROM key_claims WHERE id = 'buyer'").get())
+      .toEqual({ status: 'issued' });
+    expect(db.prepare("SELECT status, api_key FROM key_claims WHERE id = 'other'").get())
+      .toEqual({ status: 'expired', api_key: null });
   } finally {
     db.close();
     vi.unstubAllEnvs();

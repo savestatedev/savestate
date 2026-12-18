@@ -31,7 +31,7 @@ import {
   getKeyClaimBySessionId,
   isCheckoutSessionProcessed,
   markCheckoutSessionProcessed,
-  expireUnpaidKeyClaim,
+  expirePendingKeyClaim,
   markKeyClaimProcessing,
   issueKeyClaim,
 } from './lib/db.js';
@@ -86,7 +86,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       case 'checkout.session.async_payment_failed': {
-        await expireUnpaidKeyClaim(event.data.object.id);
+        await expirePendingKeyClaim(event.data.object.id, 'payment_failed');
         break;
       }
 
@@ -161,7 +161,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   // subscription because createAccount upgrades the existing row by email.
   const current = await getStripe().subscriptions.retrieve(subscriptionId);
   if (current.status === 'canceled') {
-    await expireUnpaidKeyClaim(session.id);
+    await expirePendingKeyClaim(session.id, 'canceled');
     return;
   }
 
