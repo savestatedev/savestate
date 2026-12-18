@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SaveState CLI vs Manual ChatGPT Export | Comparison</title>
-<meta name="description" content="Compare SaveState CLI to ChatGPT's manual export feature. SaveState offers encryption, automation, incremental backups, and cross-platform migration.">
+<meta name="description" content="Learn how to turn a ChatGPT export into an encrypted local snapshot and when to pay for cloud storage. New chats still require a fresh export.">
 
 <!-- Open Graph -->
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://savestate.dev/compare/vs-manual-export">
 <meta property="og:title" content="SaveState CLI vs Manual ChatGPT Export">
-<meta property="og:description" content="Why developers choose SaveState CLI over ChatGPT's built-in export.">
+<meta property="og:description" content="Learn how to turn a ChatGPT export into an encrypted local snapshot and when to pay for cloud storage. New chats still require a fresh export.">
 <meta property="og:image" content="https://savestate.dev/og-image.png">
 
 <!-- Canonical -->
@@ -22,7 +22,7 @@
   "@context": "https://schema.org",
   "@type": "Article",
   "headline": "SaveState CLI vs Manual ChatGPT Export",
-  "description": "A comparison of SaveState CLI automated backup versus ChatGPT's manual export feature.",
+  "description": "Learn how to turn a ChatGPT export into an encrypted local snapshot and when to pay for cloud storage. New chats still require a fresh export.",
   "author": {
     "@type": "Organization",
     "name": "SaveState.dev"
@@ -191,6 +191,7 @@ h1 {
 
 .comparison-table th,
 .comparison-table td {
+  overflow-wrap: anywhere;
   padding: 16px 20px;
   text-align: left;
   border-bottom: 1px solid var(--border);
@@ -362,128 +363,61 @@ footer a:hover { color: var(--blue); }
 <main>
   <div class="container">
     <h1>SaveState CLI vs Manual ChatGPT Export</h1>
-    <p class="subtitle">ChatGPT offers a built-in export feature, but it has significant limitations. Here's why developers choose SaveState CLI for AI conversation backup.</p>
+    <p class="subtitle">ChatGPT gives you a download. SaveState can turn that download into an encrypted snapshot you keep alongside earlier versions.</p>
 
-    <!-- Summary -->
     <div class="summary-box">
-      <p><strong>SaveState CLI is an automated backup tool for ChatGPT and other AI platforms.</strong> Unlike ChatGPT's manual export (Settings → Data Controls → Export), SaveState provides encryption, incremental snapshots, cross-platform migration, and automation — the features developers actually need.</p>
+      <p><strong>Do you need a subscription?</strong> For a one-time copy, keep the export. For an encrypted archive on your computer, start with SaveState Free. Consider Pro if you want a second copy in cloud storage.</p>
     </div>
 
-    <!-- Comparison Table -->
     <table class="comparison-table">
       <thead>
         <tr>
-          <th>Feature</th>
-          <th>ChatGPT Manual Export</th>
+          <th>Task</th>
+          <th>ChatGPT export</th>
           <th>SaveState CLI</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td class="feature-name">Encryption</td>
-          <td><span class="cross">✗</span> Unencrypted ZIP file</td>
-          <td><span class="check">✓</span> AES-256 encryption</td>
+          <td class="feature-name">Collect chats</td>
+          <td>Request and download your data</td>
+          <td>Read the extracted conversations.json file</td>
         </tr>
         <tr>
-          <td class="feature-name">Automation</td>
-          <td><span class="cross">✗</span> Manual process each time</td>
-          <td><span class="check">✓</span> One command, scriptable</td>
+          <td class="feature-name">Keep a copy</td>
+          <td>Store the original ZIP yourself</td>
+          <td>Create a separate encrypted snapshot</td>
         </tr>
         <tr>
-          <td class="feature-name">Incremental Backups</td>
-          <td><span class="cross">✗</span> Full export only</td>
-          <td><span class="check">✓</span> Only saves changes</td>
+          <td class="feature-name">Include new chats</td>
+          <td>Request another export</td>
+          <td>Replace the input files and take another snapshot</td>
         </tr>
         <tr>
-          <td class="feature-name">Cross-Platform</td>
-          <td><span class="cross">✗</span> ChatGPT only</td>
-          <td><span class="check">✓</span> ChatGPT, Claude, Gemini, etc.</td>
-        </tr>
-        <tr>
-          <td class="feature-name">Migration</td>
-          <td><span class="cross">✗</span> No migration support</td>
-          <td><span class="check">✓</span> Migrate to any platform</td>
-        </tr>
-        <tr>
-          <td class="feature-name">Cloud Storage</td>
-          <td><span class="cross">✗</span> Local download only</td>
-          <td><span class="check">✓</span> S3, R2, local</td>
-        </tr>
-        <tr>
-          <td class="feature-name">Version History</td>
-          <td><span class="cross">✗</span> Single export</td>
-          <td><span class="check">✓</span> Full snapshot history</td>
-        </tr>
-        <tr>
-          <td class="feature-name">Restore Capability</td>
-          <td><span class="partial">~</span> Manual reimport</td>
-          <td><span class="check">✓</span> One-command restore</td>
+          <td class="feature-name">Recover data</td>
+          <td>Open the downloaded files</td>
+          <td>Generate a local restore guide. Chats stay outside your ChatGPT account.</td>
         </tr>
       </tbody>
     </table>
 
-    <!-- Why Encryption Matters -->
     <section class="section">
-      <h2>Why Encryption Matters for AI Backups</h2>
-      <p>ChatGPT's manual export creates an unencrypted ZIP file containing all your conversations in plain text. If that file is accessed by anyone — through a data breach, lost device, or unauthorized access — your entire AI history is exposed.</p>
-      <p><strong>SaveState CLI encrypts every backup with AES-256 encryption.</strong> Your encryption key stays on your machine. Even if someone accesses your backup files, they cannot read your conversations without the key.</p>
-      
+      <h2>Try one export before you subscribe</h2>
+      <p>Download your ChatGPT data export. In a new project folder, extract the ZIP into a folder named <code>chatgpt-export</code>. Check that <code>chatgpt-export/conversations.json</code> exists.</p>
+      <p>From the project folder, run these commands and save your passphrase somewhere safe.</p>
       <div class="command-block">
-        <code><span class="prompt"># Your backups are encrypted by default</span></code><br>
-        <code><span class="prompt">$ </span>savestate snapshot --adapter chatgpt</code>
+        <code>npm install -g @savestate/cli</code><br>
+        <code>savestate init</code><br>
+        <code>savestate snapshot --adapter chatgpt</code><br>
+        <code>savestate list</code>
       </div>
+      <p>Look for the new snapshot in the list. The original ZIP and extracted files remain readable, so keep them somewhere private.</p>
     </section>
 
-    <!-- Automation -->
     <section class="section">
-      <h2>Automated Backups vs Manual Exports</h2>
-      <p>ChatGPT's export process requires you to:</p>
-      <ol style="margin: 16px 0 16px 24px; color: var(--text-muted);">
-        <li>Open Settings → Data Controls</li>
-        <li>Click "Export data"</li>
-        <li>Wait for the email (can take hours)</li>
-        <li>Download from the email link</li>
-        <li>Manually organize and store the file</li>
-      </ol>
-      <p><strong>SaveState CLI runs with one command:</strong></p>
-      
-      <div class="command-block">
-        <code><span class="prompt">$ </span>savestate snapshot</code>
-      </div>
-      
-      <p>You can schedule this with cron, run it in CI/CD, or integrate it into your workflow. Backups happen automatically — you never have to remember.</p>
-    </section>
-
-    <!-- Cross-Platform -->
-    <section class="section">
-      <h2>Cross-Platform Support</h2>
-      <p>ChatGPT's export only works with ChatGPT. If you use multiple AI platforms — Claude, Gemini, Copilot — you need separate export processes for each.</p>
-      <p><strong>SaveState CLI backs up all your AI platforms with the same tool:</strong></p>
-      
-      <div class="command-block">
-        <code><span class="prompt">$ </span>savestate snapshot --adapter chatgpt</code><br>
-        <code><span class="prompt">$ </span>savestate snapshot --adapter claude</code><br>
-        <code><span class="prompt">$ </span>savestate snapshot --adapter gemini</code>
-      </div>
-      
-      <p>And when you want to migrate from one platform to another, SaveState handles the format conversion:</p>
-      
-      <div class="command-block">
-        <code><span class="prompt">$ </span>savestate migrate --from chatgpt --to claude</code>
-      </div>
-    </section>
-
-    <!-- Benefits -->
-    <section class="section">
-      <h2>Why Developers Choose SaveState CLI</h2>
-      <ul class="benefits">
-        <li><strong>Security:</strong> AES-256 encryption protects your AI conversations</li>
-        <li><strong>Automation:</strong> Scriptable CLI that integrates with any workflow</li>
-        <li><strong>Efficiency:</strong> Incremental snapshots save 90% storage space</li>
-        <li><strong>Portability:</strong> Migrate between AI platforms freely</li>
-        <li><strong>Control:</strong> Your data stays on your infrastructure</li>
-        <li><strong>Open Source:</strong> Audit the code, self-host if you want</li>
-      </ul>
+      <h2>What changes when you upgrade?</h2>
+      <p>Suppose you keep monthly snapshots on your laptop. If you lose the laptop, you also lose every copy stored only there. Pro includes 10 GB of cloud storage for $9/month. <a style="color: var(--blue)" href="/pricing#cli-setup">Connect your project</a> with the key sent after checkout.</p>
+      <p>On every plan, a scheduled snapshot reads the files you supply. To include chats from this month, request a fresh export and replace last month’s files before the next snapshot.</p>
     </section>
 
     <!-- CTA -->
