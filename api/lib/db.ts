@@ -191,7 +191,7 @@ export async function createAccount(params: {
   tier: 'pro' | 'team';
   stripeCustomerId: string;
   stripeSubscriptionId: string;
-}): Promise<Account> {
+}): Promise<Account & { keyCreated: boolean }> {
   const sql = getDb();
   const apiKey = generateApiKey();
   const storageLimit = TIER_LIMITS[params.tier] || 0;
@@ -214,7 +214,7 @@ export async function createAccount(params: {
       WHERE email = ${params.email}
       RETURNING *
     `;
-    return updated[0] as unknown as Account;
+    return { ...(updated[0] as unknown as Account), keyCreated: false };
   }
 
   // Create new account
@@ -223,7 +223,7 @@ export async function createAccount(params: {
     VALUES (${params.email}, ${params.name || null}, ${apiKey}, ${params.tier}, ${params.stripeCustomerId}, ${params.stripeSubscriptionId}, 'active', ${storageLimit})
     RETURNING *
   `;
-  return result[0] as unknown as Account;
+  return { ...(result[0] as unknown as Account), keyCreated: true };
 }
 
 /**
@@ -642,7 +642,7 @@ export async function markKeyClaimProcessing(sessionId: string): Promise<void> {
 
 export async function issueKeyClaim(params: {
   sessionId: string;
-  apiKey: string;
+  apiKey: string | null;
   accountId: string;
   expiresAt: Date;
 }): Promise<KeyClaim | null> {
@@ -650,9 +650,11 @@ export async function issueKeyClaim(params: {
   const expiresAt = params.expiresAt.toISOString();
   // The unique Checkout session links payment to the buyer's original claim.
   // Stripe metadata can change after the claim URL has been handed out.
+  // Email-only delivery closes the claim without a redemption timestamp.
+  const status = params.apiKey === null ? 'claimed' : 'issued';
   const result = await sql`
     UPDATE key_claims SET
-      status = 'issued',
+      status = ${status},
       api_key = ${params.apiKey},
       account_id = ${params.accountId}::uuid,
       expires_at = ${expiresAt}::timestamptz

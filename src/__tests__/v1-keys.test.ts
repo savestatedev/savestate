@@ -22,7 +22,7 @@ const db = vi.hoisted(() => {
     processed: new Set(),
     accounts: 0,
   };
-  return { store, pending: new Set<string>() };
+  return { newAccount: true, store, pending: new Set<string>() };
 });
 
 const stripeState = vi.hoisted(() => ({
@@ -85,13 +85,13 @@ vi.mock('../../api/lib/db.js', () => ({
       db.store.claim.status = 'processing';
     }
   }),
-  issueKeyClaim: vi.fn(async (params: { sessionId: string; apiKey: string; accountId: string }) => {
+  issueKeyClaim: vi.fn(async (params: { sessionId: string; apiKey: string | null; accountId: string }) => {
     if (!db.store.claim) return null;
     if (db.store.claim.stripe_session_id !== params.sessionId) return null;
     if (db.store.claim.status !== 'unpaid' && db.store.claim.status !== 'processing') {
       return db.store.claim;
     }
-    db.store.claim.status = 'issued';
+    db.store.claim.status = params.apiKey === null ? 'claimed' : 'issued';
     db.store.claim.api_key = params.apiKey;
     db.store.claim.account_id = params.accountId;
     return db.store.claim;
@@ -123,6 +123,7 @@ vi.mock('../../api/lib/db.js', () => ({
   createAccount: vi.fn(async (params: { tier: string; email: string }) => {
     db.store.accounts += 1;
     return {
+      keyCreated: db.newAccount,
       id: 'acct_1',
       email: params.email,
       name: null,
@@ -223,6 +224,7 @@ beforeEach(() => {
   db.store.claim = null;
   db.store.processed.clear();
   db.pending.clear();
+  db.newAccount = true;
   db.store.accounts = 0;
   stripeState.retrieveCustomer.mockReset();
   stripeState.retrieveSession.mockReset().mockImplementation(async () => stripeState.retrieve);
@@ -530,6 +532,30 @@ describe('production Stripe mode', () => {
       await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
       expect(res.statusCode).toBe(expectedStatus);
     }
+  });
+
+  it('keeps a returning buyer’s existing key out of a new checkout claim', async () => {
+    db.newAccount = false;
+    vi.mocked(sendEmail).mockClear();
+    await keysHandler(mockReq({}), mockRes());
+    const claim = db.store.claim!;
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.completed',
+      livemode: true,
+      data: { object: {
+        id: claim.stripe_session_id, customer: 'customer', subscription: 'subscription',
+        customer_email: 'buyer@example.com', metadata: { source: 'agent_v1_keys' }, payment_status: 'paid',
+      } },
+    });
+    const webhook = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), webhook);
+    expect(webhook.statusCode).toBe(200);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+    expect(claim.api_key === null).toBe(true);
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
+    expect(res.statusCode).toBe(409);
+    expect(res.body).toEqual({ error: 'email_only', message: 'Check the checkout inbox for your account key.' });
   });
 
   it('waits for delayed payment and fulfills the checkout once', async () => {

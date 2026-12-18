@@ -192,7 +192,8 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
 
   await issueKeyClaim({
     sessionId: session.id,
-    apiKey: account.api_key,
+    // Payment confirms the purchase, not ownership of an existing inbox.
+    apiKey: account.keyCreated ? account.api_key : null,
     accountId: account.id,
     expiresAt: new Date(Date.now() + CLAIM_TTL_MS),
   });
