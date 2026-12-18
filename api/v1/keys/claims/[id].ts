@@ -78,6 +78,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (claim.status === 'issued') {
+    // Opening the link in a tab must not spend the agent's one-time claim.
+    if (req.headers['sec-fetch-mode'] === 'navigate') {
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('Location', '/agent-checkout-return');
+      return res.status(303).end();
+    }
+
     const apiKey = await consumeKeyClaim(claim.id);
     if (!apiKey) {
       return res.status(409).json({ error: 'already_claimed' });
