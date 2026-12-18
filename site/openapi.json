@@ -3,7 +3,7 @@
   "info": {
     "title": "SaveState Agent API",
     "version": "0.9.1",
-    "description": "Cloud key issuance and account API for SaveState. Start at https://savestate.dev/agents.md. Local CLI is free. Agents: POST /v1/keys (empty body ok) → 402 with pay_url + claim_url. Poll GET /v1/keys/claims/{id} until 200 returns api_key once. 401 = bad key. 402 = unpaid. Hosted MCP: https://savestate.dev/api/mcp (Bearer). Registry name: io.github.savestatedev/memory. Local stdio: npx -y @savestate/cli mcp. Human secondary Payment Link: https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00"
+    "description": "Cloud key issuance and account API for SaveState. Start at https://savestate.dev/agents.md. Local CLI is free. Agents: POST /v1/keys (empty body ok) → 402 with pay_url + claim_url. Poll GET /v1/keys/claims/{id} for one-time pickup (200). Stop on 409 or 410. For email_only, direct the buyer to their checkout inbox. 401 = bad key. 402 = unpaid. Hosted MCP: https://savestate.dev/api/mcp (Bearer). Registry name: io.github.savestatedev/memory. Local stdio: npx -y @savestate/cli mcp. Human secondary Payment Link: https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00"
   },
   "servers": [
     { "url": "https://savestate.dev" }
@@ -99,10 +99,10 @@
           },
           "404": { "description": "Unknown claim" },
           "409": {
-            "description": "Already claimed",
+            "description": "Stop polling. For email_only, ask the buyer to check their checkout inbox. For already_claimed, the key was collected earlier.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/AlreadyClaimed" }
+                "schema": { "$ref": "#/components/schemas/ClaimConflict" }
               }
             }
           },
@@ -174,7 +174,7 @@
           "claim_url": {
             "type": "string",
             "format": "uri",
-            "description": "GET this URL to retrieve the api_key once after payment"
+            "description": "GET this URL after payment for one-time pickup or email delivery instructions"
           },
           "human_pay_url": {
             "type": "string",
@@ -198,10 +198,12 @@
           "claim_url": { "type": "string", "format": "uri" }
         }
       },
-      "AlreadyClaimed": {
+      "ClaimConflict": {
+        "required": ["error"],
         "type": "object",
         "properties": {
-          "error": { "type": "string", "const": "already_claimed" }
+          "error": { "type": "string", "enum": ["already_claimed", "email_only"] },
+          "message": { "type": "string" }
         }
       },
       "Expired": {

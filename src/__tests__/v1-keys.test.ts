@@ -556,6 +556,11 @@ describe('production Stripe mode', () => {
     await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
     expect(res.statusCode).toBe(409);
     expect(res.body).toEqual({ error: 'email_only', message: 'Check the checkout inbox for your account key.' });
+    const spec = JSON.parse(readFileSync(join(root, 'site/openapi.json'), 'utf8'));
+    const conflict = spec.paths['/v1/keys/claims/{id}'].get.responses['409'];
+    const ref = conflict.content['application/json'].schema.$ref;
+    const schema = spec.components.schemas[ref.split('/').pop()];
+    expect(schema.properties.error.enum).toEqual(expect.arrayContaining(['already_claimed', 'email_only']));
   });
 
   it('waits for delayed payment and fulfills the checkout once', async () => {
