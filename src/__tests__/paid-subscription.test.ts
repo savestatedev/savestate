@@ -41,13 +41,13 @@ afterAll(() => {
   db.close();
 });
 
-async function deliver(type: string, object: object) {
+async function deliver(type: string, object: object, expectedStatus = 200) {
   if (type === 'customer.subscription.updated') retrieve.mockResolvedValue(object);
   constructEvent.mockReturnValueOnce({ type, livemode: true, data: { object } });
   const req = Object.assign(Readable.from(['{}']), { method: 'POST', headers: {} });
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
   await webhook(req as VercelRequest, res as unknown as VercelResponse);
-  expect(res.status).toHaveBeenCalledWith(200);
+  expect(res.status).toHaveBeenCalledWith(expectedStatus);
   return db.prepare('SELECT stripe_status, tier, storage_limit_bytes FROM accounts').get();
 }
 
@@ -218,6 +218,20 @@ it.each(['invoice.payment_failed', 'customer.subscription.updated'])(
     expect(retrieve).toHaveBeenCalledWith('current');
   },
 );
+
+it('retries a paid invoice when incomplete pricing would leave Team storage disabled', async () => {
+  db.exec("UPDATE accounts SET stripe_status = 'unpaid', tier = 'free', storage_limit_bytes = 0");
+  const invoice = { customer: 'cus', subscription: 'current' };
+  retrieve.mockResolvedValueOnce({ status: 'active', items: { data: [] } });
+  expect((await deliver('invoice.paid', invoice, 500))?.storage_limit_bytes).toBe(0);
+
+  retrieve.mockResolvedValueOnce({
+    status: 'active', items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
+  expect(await deliver('invoice.paid', invoice)).toMatchObject({
+    stripe_status: 'active', tier: 'team', storage_limit_bytes: 50 * 1024 ** 3,
+  });
+});
 
 it.each(['invoice.paid', 'invoice.payment_succeeded'])('restores Team at login when %s arrives before the active update', async type => {
   const subscription = {
