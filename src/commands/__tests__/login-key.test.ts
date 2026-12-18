@@ -12,6 +12,10 @@ describe('savestate login --key', () => {
     expect(parseLoginKey(' ss_live_abc ')).toBe('ss_live_abc');
   });
 
+  it('accepts a key wrapped by an email client', () => {
+    expect(parseLoginKey('ss_\u200blive_a\u00adbc')).toBe('ss_live_abc');
+  });
+
   it.each(['', ' ', ',', 'ss_live_a,ss_live_b', 'ss_live_abc other'])(
     'rejects invalid value %s',
     (value) => {
