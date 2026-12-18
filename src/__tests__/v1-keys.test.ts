@@ -217,6 +217,7 @@ function mockRes(): VercelResponse & { statusCode: number; body: unknown } {
 afterEach(() => { vi.unstubAllEnvs(); });
 
 beforeEach(() => {
+  vi.stubEnv('SMTP_PASSWORD', 'configured-for-mock');
   vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'configured-for-mock');
   stripeState.retrieveSubscription.mockResolvedValue({
     items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
@@ -268,9 +269,9 @@ describe('createProCheckoutSession', () => {
 });
 
 describe('production Stripe mode', () => {
-  it('prevents payment when production cannot verify the fulfillment webhook', async () => {
+  it.each(['STRIPE_WEBHOOK_SECRET', 'SMTP_PASSWORD'])('prevents payment without %s in production', async (setting) => {
     vi.stubEnv('VERCEL_ENV', 'production');
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', undefined);
+    vi.stubEnv(setting, undefined);
     stripeState.liveSession = true;
     const res = mockRes();
     await keysHandler(mockReq({}), res);
@@ -279,11 +280,11 @@ describe('production Stripe mode', () => {
     expect(db.store.claim).toBeNull();
   });
 
-  it('withholds an unpaid checkout if webhook configuration disappears after signup', async () => {
+  it.each(['STRIPE_WEBHOOK_SECRET', 'SMTP_PASSWORD'])('withholds unpaid checkout if %s disappears after signup', async (setting) => {
     vi.stubEnv('VERCEL_ENV', 'production');
     stripeState.liveSession = true;
     await keysHandler(mockReq({}), mockRes());
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', ' ');
+    vi.stubEnv(setting, '\r\n');
     const req = mockReq({ method: 'GET', query: { id: db.store.claim!.id } });
     const res = mockRes();
     await claimHandler(req, res);

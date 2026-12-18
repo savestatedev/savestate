@@ -25,5 +25,9 @@ export const PUBLIC_SITE = 'https://savestate.dev';
 
 // Only the signed webhook can issue a key after payment.
 export function canOfferProCheckout(): boolean {
-  return process.env.VERCEL_ENV !== 'production' || Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim());
+  if (process.env.VERCEL_ENV !== 'production') return true;
+  // Returning buyers receive their existing key only by email. Match sendEmail's
+  // handling of deployment line endings without stripping password spaces.
+  return Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim()
+    && process.env.SMTP_PASSWORD?.replace(/[\r\n]+$/, ''));
 }
