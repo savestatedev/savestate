@@ -79,7 +79,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (claim.status === 'issued') {
     // Opening the link in a tab must not spend the agent's one-time claim.
-    if (req.headers['sec-fetch-mode'] === 'navigate') {
+    const mode = req.headers['sec-fetch-mode'];
+    // Some webviews omit Fetch Metadata. Keep JSON and wildcard polling intact.
+    const accept = req.headers.accept ?? '';
+    const htmlRequest = !mode && /^\s*text\/html\s*(?:,|$)/i.test(accept)
+      && !/\bapplication\/json\b/i.test(accept);
+    if (mode === 'navigate' || htmlRequest) {
       res.setHeader('Referrer-Policy', 'no-referrer');
       res.setHeader('Location', '/agent-checkout-return');
       return res.status(303).end();

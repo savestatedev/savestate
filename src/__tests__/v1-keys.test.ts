@@ -703,11 +703,13 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(agent).toMatchObject({ headers: { 'Cache-Control': 'no-store' } });
   });
 
-  it('keeps the paid key for the agent when a buyer opens the claim link', async () => {
+  it.each([
+    { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+    { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
+  ])('keeps the paid key for the agent when a buyer opens the claim link %j', async headers => {
     db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
     const query = { id: claimId };
     const browser = mockRes();
-    const headers = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
     await claimHandler(mockReq({ method: 'GET', query, headers }), browser);
     expect(db.store.claim.status).toBe('issued');
     expect(browser.statusCode).toBe(303);
@@ -719,7 +721,7 @@ describe('GET /v1/keys/claims/:id', () => {
     } });
 
     const agent = mockRes();
-    await claimHandler(mockReq({ method: 'GET', query }), agent);
+    await claimHandler(mockReq({ method: 'GET', query, headers: { accept: 'application/json' } }), agent);
     expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
   });
 
