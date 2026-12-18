@@ -108,7 +108,10 @@ export function selectLoginEntries<T>(entries: T[], limit?: number, offset?: num
 
 // Match dashboard sign-in for keys pasted from wrapped welcome emails.
 function normalizeLoginKey(value: string): string {
-  return value.replace(/[\u200b\u00ad]/g, '').trim();
+  const key = value.replace(/[\u200b\u00ad]/g, '').trim();
+  // Only join fragments that match generateApiKey, so separate arguments stay invalid.
+  const compact = key.replace(/\s/g, '');
+  return /^ss_live_[A-Za-z0-9]{32}$/.test(compact) ? compact : key;
 }
 
 /** Parse login --key without treating blank or comma-separated values as an API key. */

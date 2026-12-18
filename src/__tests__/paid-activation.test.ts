@@ -30,15 +30,15 @@ it.each([
   ['team', 'pricing page'],
 ] as const)('activates a fresh %s project in %s order', async (tier, source) => {
   const email = 'buyer@example.com';
-  const apiKey = 'ss_live_fixture';
+  const apiKey = 'ss_live_' + 'a'.repeat(32);
   const html = source === 'welcome email'
     ? welcomeEmailHtml({ email, apiKey, tier })
     : await setupSteps(source);
   const project = await mkdtemp(join(process.cwd(), '.activation-'));
   const account = vi.fn(async () => Response.json({ email, tier }));
-  // Mail clients can add invisible wrap points when copying the welcome key.
+  // Mail clients can add spaces and invisible wrap points when copying the welcome key.
   if (source === 'welcome email') {
-    const wrap = tier === 'pro' ? '\u200b' : '\u00ad';
+    const wrap = tier === 'pro' ? '\u200b ' : '\u00ad\u00a0';
     vi.doMock('node:readline', () => ({
       createInterface: () => ({
         question: (_prompt: string, answer: (key: string) => void) =>
