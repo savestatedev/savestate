@@ -112,7 +112,7 @@ it('clears a saved key rejected by the account API', async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-it.each(['\u200b', '\u00ad'])('signs in with a paid key copied across an invisible email line break (%j)', async wrap => {
+it.each(['\u200b', '\u00ad', ' ', '\u00a0'])('signs in with a paid key copied across an email line break (%j)', async wrap => {
   const { context, getElementById, storage, fetch } = dashboard('available');
   runInNewContext(script, context);
   const key = 'ss_live_' + 'Ab12'.repeat(8);

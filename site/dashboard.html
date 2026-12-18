@@ -910,8 +910,8 @@ if (apiKey) {
 // Login form
 document.getElementById('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  // Mail clients can insert invisible wrap points that HTTP headers reject.
-  const key = document.getElementById('api-key').value.replace(/[\u200b\u00ad]/g, '').trim();
+  // Mail clients can add spaces or soft breaks inside a key when wrapping it.
+  const key = document.getElementById('api-key').value.replace(/[\s\u200b\u00ad]/g, '');
   const btn = document.getElementById('login-btn');
   const error = document.getElementById('login-error');
 
