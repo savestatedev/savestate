@@ -47,7 +47,8 @@ export async function sendEmail(params: {
   html: string;
   text?: string;
 }): Promise<void> {
-  const password = process.env.SMTP_PASSWORD;
+  // Deployment tools can append a line ending. Spaces may belong to the password.
+  const password = process.env.SMTP_PASSWORD?.replace(/[\r\n]+$/, '');
   if (!password) {
     throw new Error('SMTP_PASSWORD is required for email delivery');
   }

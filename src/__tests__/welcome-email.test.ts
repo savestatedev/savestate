@@ -131,3 +131,19 @@ it('does not submit a key email after the SMTP attempt has timed out', async () 
   expect(socket.write).not.toHaveBeenCalled();
   expect(socket.destroy).toHaveBeenCalledOnce();
 });
+
+it.each(['\n', '\r\n'])('delivers the key with a trailing %j in SMTP configuration', async ending => {
+  const socket = mockRelay();
+  vi.stubEnv('SMTP_PASSWORD', ' fixture ' + ending);
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  for (const code of [220, 250, 334, 334]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+  const expected = Buffer.from(' fixture ').toString('base64') + '\r\n';
+  const authenticated = socket.write.mock.calls.at(-1)?.[0] === expected;
+  for (const code of authenticated ? [235, 250, 250, 354, 250] : [535]) {
+    socket.emit('data', Buffer.from(`${code} reply\r\n`));
+  }
+  await expect(delivery).resolves.toBeUndefined();
+});
