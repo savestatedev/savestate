@@ -255,6 +255,17 @@ export async function getAccountByStripeCustomer(customerId: string): Promise<Ac
   return result.length > 0 ? (result[0] as unknown as Account) : null;
 }
 
+export async function hasFreeSubscription(customerId: string, subscriptionId: string): Promise<boolean> {
+  const sql = getDb();
+  const rows = await sql`
+    SELECT 1 FROM accounts
+    WHERE stripe_customer_id = ${customerId}
+      AND stripe_subscription_id = ${subscriptionId}
+      AND tier = 'free'
+  `;
+  return rows.length > 0;
+}
+
 /**
  * Update subscription status (from webhook events).
  */

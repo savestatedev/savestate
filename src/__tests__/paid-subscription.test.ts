@@ -20,7 +20,7 @@ vi.mock('@neondatabase/serverless', () => ({
     if (/^\s*UPDATE accounts/i.test(sql)) {
       db.prepare(sql.replace('NOW()', 'CURRENT_TIMESTAMP')).run(...values);
     }
-    if (/^\s*SELECT \* FROM accounts WHERE api_key/i.test(sql)) {
+    if (/^\s*SELECT (?:\*|1) FROM accounts/i.test(sql)) {
       return db.prepare(sql).all(...values);
     }
     return [];
@@ -172,6 +172,29 @@ it('restores Team at login when a failed invoice retry first reveals successful 
 
   retrieve.mockResolvedValueOnce({ ...subscription, status: 'active' });
   await deliver('invoice.payment_failed', { customer: 'cus', subscription: 'current' });
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
+  });
+});
+
+it('acknowledges missing prices for a replaced subscription even when the buyer is on Free', async () => {
+  await deliver('customer.subscription.updated', { customer: 'cus', id: 'current', status: 'unpaid' });
+  retrieve.mockResolvedValueOnce({ status: 'active', items: { data: [] } });
+  await deliver('invoice.payment_failed', { customer: 'cus', subscription: 'old' });
+  expect(await login()).toMatchObject({ tier: 'free', storage: { limit: 0 } });
+});
+
+it('retries a delayed failed invoice when missing prices leave a recovered buyer on Free', async () => {
+  const invoice = { customer: 'cus', subscription: 'current' };
+  await deliver('customer.subscription.updated', { customer: 'cus', id: 'current', status: 'unpaid' });
+  retrieve.mockResolvedValueOnce({ status: 'active', items: { data: [] } });
+  await deliver('invoice.payment_failed', invoice, 500);
+  expect(await login()).toMatchObject({ tier: 'free', storage: { limit: 0 } });
+
+  retrieve.mockResolvedValueOnce({
+    status: 'active', items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
+  await deliver('invoice.payment_failed', invoice);
   expect(await login()).toMatchObject({
     status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
   });

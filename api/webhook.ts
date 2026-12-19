@@ -28,6 +28,7 @@ import {
   finishWelcomeEmail,
   createAccount,
   updateSubscriptionStatus,
+  hasFreeSubscription,
   getKeyClaimBySessionId,
   isCheckoutSessionProcessed,
   markCheckoutSessionProcessed,
@@ -314,9 +315,13 @@ async function confirmPaymentStatus(
     // A retried failure notification can be the first lookup after recovery.
     // Restore only recognized plans on the subscription linked at checkout.
     const tier = paidPlan(current);
-    // A partial Pro match can hide Team even on a stale failure notification.
-    if ((status === 'active' || tier === 'pro') && missingSubscriptionPrice(current)) {
-      throw new Error('Incomplete subscription pricing during payment recovery');
+    if (missingSubscriptionPrice(current)) {
+      // A delayed failure may be the first evidence of recovery. Retry if
+      // missing prices could hide Team or leave a linked buyer on Free.
+      if (status === 'active' || tier === 'pro' ||
+          (!tier && await hasFreeSubscription(customerId, subscriptionId))) {
+        throw new Error('Incomplete subscription pricing during payment recovery');
+      }
     }
     if (tier) await updateSubscriptionStatus(customerId, subscriptionId, 'active', tier);
     return;
