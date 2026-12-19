@@ -443,20 +443,23 @@ footer a { color: var(--text-muted); }
       <li><strong>.cursor/mcp.json</strong> Project MCP servers, merged over global. Project wins on name clash.</li>
       <li><strong>.cursor/rules/*.mdc</strong> Project rules, one skill per file. Written back on restore.</li>
     </ul>
-    <p class="note">Workspace SQLite (<code>state.vscdb</code> under Cursor workspaceStorage) is recorded in the file manifest today — path and size only. We do not parse Composer threads yet. That is v2. Restore never writes back into the live IDE database.</p>
-    <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
+    <p class="note"><strong>Before you back up a work project</strong>, check what you can store off-device. SaveState can include chats from other Cursor workspaces on this computer along with your global settings. Restoring rules and MCP servers won’t reopen those chats in Composer.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
+    <h2>Try a free backup before switching laptops</h2>
+    <p>Open a terminal in the project that contains <code>.cursor/rules</code>. Install the CLI if needed. Skip <code>savestate init</code> if you already use SaveState in this project.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init</code></pre>
+    <p>With the default local storage settings, this command creates an encrypted <a href="/docs/format.html">archive</a> on this laptop.</p>
+    <pre><code>savestate snapshot --adapter cursor</code></pre>
+    <p>Copy the full snapshot ID from the result. Save your passphrase somewhere you can reach from the new laptop.</p>
+
+    <h2>Verify your first off-device copy</h2>
+    <p><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">SaveState Pro ($9/month)</a> includes 10 GB of cloud storage. If you already have Pro or Team, use your existing account.</p>
+    <p>Run <code>savestate login</code> in the same project and enter the API key from your checkout email. You’ll still need your passphrase to decrypt the archive.</p>
+    <p>Replace <code>SNAPSHOT_ID</code> with the ID you copied to upload just that archive.</p>
+    <pre><code>savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Find the matching ID under <code>snapshots</code> in the cloud list. If it’s missing, keep your local copy and check the upload result before wiping the old laptop.</p>
 
     <h2>Wire SaveState as Cursor MCP</h2>
     <p>Below the fold, one file: <code>~/.cursor/mcp.json</code> or project <code>.cursor/mcp.json</code>. Full setup lives in the <a href="/docs/mcp.html">MCP guide</a>.</p>
