@@ -18,9 +18,12 @@ afterEach(() => {
 });
 
 it.each([
-  { used: 200_000, expected: 200 },
-  { used: TIER_LIMITS.pro - 1, expected: 413 },
-])('checks a second Pro upload against $used bytes already stored', async ({ used, expected }) => {
+  { used: 0, expected: 200, buffered: true, empty: false },
+  { used: 0, expected: 400, buffered: true, empty: true },
+  { used: 0, expected: 400, buffered: false, empty: true },
+  { used: 200_000, expected: 200, buffered: false, empty: false },
+  { used: TIER_LIMITS.pro - 1, expected: 413, buffered: false, empty: false },
+])('returns $expected for Pro upload (buffered=$buffered, empty=$empty, used=$used)', async ({ used, expected, buffered, empty }) => {
   vi.stubEnv('DATABASE_URL', 'mock');
   vi.stubEnv('R2_ENDPOINT', 'https://storage.invalid');
   vi.stubEnv('R2_BUCKET', 'mock');
@@ -40,7 +43,9 @@ it.each([
     .mockResolvedValueOnce(new Response(null, { status: 404 }))
     .mockResolvedValueOnce(new Response(null, { status: 200 }));
   vi.stubGlobal('fetch', fetchMock);
-  const req = Object.assign(Readable.from([Buffer.alloc(100_000)]), {
+  const archive = Buffer.alloc(empty ? 0 : 100_000, 0xfe);
+  const req = Object.assign(Readable.from(buffered ? [] : [archive]), {
+    body: buffered ? archive : undefined,
     method: 'PUT',
     headers: { authorization: 'Bearer mock' },
     query: { key: 'second.saf.enc' },
@@ -50,11 +55,16 @@ it.each([
   await storage(req as unknown as VercelRequest, res as unknown as VercelResponse);
 
   expect(res.status).toHaveBeenCalledWith(expected);
+  if (empty) {
+    expect(fetchMock).not.toHaveBeenCalled();
+    return;
+  }
   expect(fetchMock).toHaveBeenCalledTimes(expected === 200 ? 2 : 1);
   if (expected === 200) {
+    expect(archive.equals(fetchMock.mock.calls[1][1].body)).toBe(true);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-      storageUsed: 300_000, storageLimit: TIER_LIMITS.pro,
+      storageUsed: used + archive.length, storageLimit: TIER_LIMITS.pro,
     }));
-    expect(sql).toHaveBeenLastCalledWith(expect.anything(), 300_000, 'buyer');
+    expect(sql).toHaveBeenLastCalledWith(expect.anything(), used + archive.length, 'buyer');
   }
 });
