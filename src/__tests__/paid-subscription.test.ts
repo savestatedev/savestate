@@ -177,6 +177,20 @@ it('restores Team at login when a failed invoice retry first reveals successful 
   });
 });
 
+it('retries a stale failed invoice before partial pricing cuts Team storage to Pro', async () => {
+  const invoice = { customer: 'cus', subscription: 'current' };
+  const pro = { price: { id: 'price_1SuN4PEJ7b5sfPTDks7Q6SHO' } };
+  const team = { price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } };
+  db.prepare('UPDATE accounts SET storage_limit_bytes = ?').run(50 * 1024 ** 3);
+  retrieve.mockResolvedValueOnce({ status: 'active', items: { data: [pro, { price: null }] } });
+  await deliver('invoice.payment_failed', invoice, 500);
+  expect(await login()).toMatchObject({ tier: 'team', storage: { limit: 50 * 1024 ** 3 } });
+
+  retrieve.mockResolvedValueOnce({ status: 'active', items: { data: [pro, team] } });
+  await deliver('invoice.payment_failed', invoice);
+  expect(await login()).toMatchObject({ tier: 'team', storage: { limit: 50 * 1024 ** 3 } });
+});
+
 it('keeps paid Team storage when an unpaid retry arrives after recovery', async () => {
   const subscription = {
     customer: 'cus', id: 'current',
