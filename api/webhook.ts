@@ -29,6 +29,7 @@ import {
   createAccount,
   updateSubscriptionStatus,
   hasFreeSubscription,
+  getKeyClaim,
   getKeyClaimBySessionId,
   isCheckoutSessionProcessed,
   markCheckoutSessionProcessed,
@@ -315,7 +316,7 @@ async function confirmPaymentStatus(
   if (current.status === 'active') {
     // A retried failure notification can be the first lookup after recovery.
     // Restore only recognized plans on the subscription linked at checkout.
-    const tier = paidPlan(current);
+    const tier = await paidPlan(current);
     if (missingSubscriptionPrice(current)) {
       // A delayed failure may be the first evidence of recovery. Retry if
       // missing prices could hide Team or leave a linked buyer on Free.
@@ -353,24 +354,33 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     const current = await retrieveSubscriptionWithItems(subscription.id);
     if (current.status !== 'active') return;
     if (missingSubscriptionPrice(current)) throw new Error('Active subscription is missing its price');
-    tier = paidPlan(current);
+    tier = await paidPlan(current);
   }
 
   await updateSubscriptionStatus(customerId, subscription.id, status, tier);
 }
 
-function paidPlan(subscription: Stripe.Subscription): 'pro' | 'team' | undefined {
+async function paidPlan(subscription: Stripe.Subscription): Promise<'pro' | 'team' | undefined> {
   const tier = subscriptionTier(subscription);
   if (tier) return tier;
 
   // Agent checkout uses inline prices, so recovery after an unpaid downgrade
   // needs the plan metadata written when the subscription was created.
-  const agentPro = subscription.items.data.length === 1
-    && subscription.metadata?.source === 'agent_v1_keys'
-    && subscription.metadata.product === 'pro'
-    && subscription.metadata.claim_id;
+  const claimId = subscription.metadata?.claim_id;
+  if (subscription.metadata?.source !== 'agent_v1_keys' ||
+      subscription.metadata.product !== 'pro' || !claimId) return undefined;
+  const items = subscription.items.data;
+  if (!items.length) return undefined;
+  if (items.length === 1) return 'pro';
 
-  return agentPro ? 'pro' : undefined;
+  // With multiple items, metadata alone cannot tell us whether the original
+  // Pro price is still present. Other products can cost the same amount.
+  const claim = await getKeyClaim(claimId);
+  if (!claim) return undefined;
+  for await (const line of getStripe().checkout.sessions.listLineItems(claim.stripe_session_id)) {
+    if (line.price?.id && items.some(item => item.price?.id === line.price?.id)) return 'pro';
+  }
+  return undefined;
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
