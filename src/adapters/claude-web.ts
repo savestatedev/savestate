@@ -128,6 +128,8 @@ const MEMORY_FILE_CANDIDATES = [
 /** Maximum file size to read (5MB for export files) */
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
+const CONVERSATION_SOURCE = 'claude-web-conversation';
+
 export class ClaudeWebAdapter implements Adapter {
   readonly id = 'claude-web';
   readonly name = 'Claude Web (claude.ai)';
@@ -197,6 +199,16 @@ export class ClaudeWebAdapter implements Adapter {
       path: `conversations/${c.id}.json`,
     }));
 
+    // The SAF conversation index stores metadata only. Persist the full
+    // threads as searchable entries, as the ChatGPT adapter does.
+    const threads: MemoryEntry[] = conversations.map(thread => ({
+      id: `conversation:${thread.id}`,
+      source: CONVERSATION_SOURCE,
+      content: JSON.stringify(thread),
+      createdAt: thread.createdAt,
+      updatedAt: thread.updatedAt,
+    }));
+
     const snapshot: Snapshot = {
       manifest: {
         version: SAF_VERSION,
@@ -213,7 +225,7 @@ export class ClaudeWebAdapter implements Adapter {
         tools: [],
       },
       memory: {
-        core: memoryEntries,
+        core: [...memoryEntries, ...threads],
         knowledge,
       },
       conversations: {
@@ -262,13 +274,14 @@ export class ClaudeWebAdapter implements Adapter {
     const restoreDir = join(this.baseDir, '.savestate', 'restore', 'claude-web');
     await mkdir(restoreDir, { recursive: true });
 
-    const guide = this.generateRestoreGuide(snapshot);
+    const memories = snapshot.memory.core.filter(entry => entry.source !== CONVERSATION_SOURCE);
+    const guide = this.generateRestoreGuide(snapshot, memories);
     const guidePath = join(restoreDir, 'claude-restore-guide.md');
     await writeFile(guidePath, guide, 'utf-8');
 
     // Export memories as a standalone file for easy copy-paste
-    if (snapshot.memory.core.length > 0) {
-      const memoriesContent = this.formatMemoriesForRestore(snapshot.memory.core);
+    if (memories.length > 0) {
+      const memoriesContent = this.formatMemoriesForRestore(memories);
       const memoriesPath = join(restoreDir, 'memories-to-import.md');
       await writeFile(memoriesPath, memoriesContent, 'utf-8');
       console.log(`  📝 Memories file: ${memoriesPath}`);
@@ -941,7 +954,7 @@ export class ClaudeWebAdapter implements Adapter {
 
   // ─── Private: Restore Guide Generation ────────────────────
 
-  private generateRestoreGuide(snapshot: Snapshot): string {
+  private generateRestoreGuide(snapshot: Snapshot, memories: MemoryEntry[]): string {
     const lines: string[] = [];
 
     lines.push('# Claude.ai Restore Guide');
@@ -954,12 +967,12 @@ export class ClaudeWebAdapter implements Adapter {
     lines.push('');
 
     // Memories section
-    if (snapshot.memory.core.length > 0) {
+    if (memories.length > 0) {
       lines.push('## 🧠 Memories');
       lines.push('');
       lines.push('Go to **Claude.ai → Settings → Memory** and add each memory:');
       lines.push('');
-      for (const entry of snapshot.memory.core) {
+      for (const entry of memories) {
         lines.push(`- ${entry.content}`);
       }
       lines.push('');
