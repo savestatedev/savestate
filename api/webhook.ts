@@ -262,11 +262,13 @@ async function resolvePaidTier(
 
   // Payment Links have no agent claim. A delayed webhook can see a later
   // unpaid plan change in either direction, so use the completed purchase.
-  if (session.payment_link && tier &&
+  if (session.payment_link &&
       (subscription.status === 'past_due' || subscription.status === 'unpaid')) {
     let purchasedPro = false;
+    let hasItems = false;
     let missingPrice = false;
     for await (const item of getStripe().checkout.sessions.listLineItems(session.id)) {
+      hasItems = true;
       if (!item.price?.id) {
         missingPrice = true;
         continue;
@@ -277,6 +279,9 @@ async function resolvePaidTier(
     }
     // A missing price could be Team. Finalizing Pro would block a corrected retry.
     if (purchasedPro && !missingPrice) return 'pro';
+    // Other products share this account. Ignore a fully identified purchase
+    // when neither Checkout nor the subscription contains a SaveState plan.
+    if (!tier && hasItems && !missingPrice) return undefined;
     throw new Error('Missing SaveState price on paid Payment Link');
   }
 
