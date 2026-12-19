@@ -4,8 +4,11 @@ import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 
 import { welcomeEmailHtml } from '../../api/lib/email.js';
+import { resolveStorage } from '../storage/resolve.js';
 import { loginCommand } from '../commands/login.js';
-import { initializeProject, loadConfig } from '../config.js';
+import { cloudCommand } from '../commands/cloud.js';
+import { addToIndex } from '../index-file.js';
+import { initializeProject, loadConfig, saveConfig } from '../config.js';
 
 const setupSections = {
   'homepage hero': ['index', 'class="hero-fulfillment"'],
@@ -35,7 +38,7 @@ it.each([
     ? welcomeEmailHtml({ email, apiKey, tier })
     : await setupSteps(source);
   const project = await mkdtemp(join(process.cwd(), '.activation-'));
-  const account = vi.fn(async () => Response.json({ email, tier }));
+  const request = vi.fn(async () => Response.json({ email, tier }));
   // Mail clients can add spaces and invisible wrap points when copying the welcome key.
   if (source === 'welcome email') {
     const wrap = tier === 'pro' ? '\u200b ' : '\u00ad\u00a0';
@@ -47,15 +50,39 @@ it.each([
       }),
     }));
   }
-  vi.stubGlobal('fetch', account);
+  vi.stubGlobal('fetch', request);
   vi.spyOn(process, 'cwd').mockReturnValue(project);
   vi.spyOn(console, 'log').mockImplementation(() => {});
   try {
-    for (const [, command] of html.matchAll(/<code>savestate (init|login)<\/code>/g)) {
+    const archive = Buffer.from([0, 255, 128, 1]);
+    for (const [, command] of html.matchAll(/<code>savestate (init|login|snapshot|cloud push)<\/code>/g)) {
       if (command === 'init') await initializeProject();
       if (command === 'login') await loginCommand({ key: source === 'welcome email' ? undefined : apiKey, json: true });
+      if (source !== 'welcome email') continue;
+      if (command === 'snapshot') {
+        // Stand in for the buyer's private export with a local archive fixture.
+        const config = await loadConfig();
+        config.storage.options.path = join(project, 'archives');
+        await saveConfig(config);
+        const filename = 'first.saf.enc';
+        await resolveStorage(config).put(filename, archive);
+        await addToIndex({
+          id: 'first', filename, size: archive.length, timestamp: new Date().toISOString(),
+          platform: 'test', adapter: 'test',
+        });
+      }
+      if (command === 'cloud push') await cloudCommand('push', { json: true });
     }
-    expect(account).toHaveBeenCalledWith('https://savestate.dev/api/account', {
+    if (source === 'welcome email') {
+      expect(request).toHaveBeenCalledWith(
+        'https://savestate.dev/api/storage?key=snapshots%2Ffirst.saf.enc',
+        expect.objectContaining({
+          method: 'PUT', body: archive,
+          headers: expect.objectContaining({ Authorization: `Bearer ${apiKey}` }),
+        }),
+      );
+    }
+    expect(request).toHaveBeenCalledWith('https://savestate.dev/api/account', {
       headers: { Authorization: `Bearer ${apiKey}` },
     });
     expect(await loadConfig()).toMatchObject({ account: { email, tier }, apiKey });

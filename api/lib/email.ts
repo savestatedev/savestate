@@ -287,6 +287,7 @@ export function welcomeEmailHtml(params: {
       <div class="step"><strong>2.</strong> Run <code>savestate init</code> if this project is new to SaveState.</div>
       <div class="step"><strong>3.</strong> Run <code>savestate login</code> and paste your API key at the prompt.</div>
       <div class="step"><strong>4.</strong> Run <code>savestate snapshot</code> to create a local encrypted archive.</div>
+      <div class="step"><strong>5.</strong> After the snapshot succeeds, run <code>savestate cloud push</code> to upload the newest encrypted snapshot to your ${tierName} storage. Refresh the <a href="https://savestate.dev/dashboard">dashboard</a> to check that it appears.</div>
     </div>
 
     <div class="card">
