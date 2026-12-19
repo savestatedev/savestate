@@ -3,23 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SaveState for Clawdbot: When the Gateway Restarts, the Agent Still Knows</title>
-<meta name="description" content="Encrypted portable memory for Clawdbot / OpenClaw. First-party snapshot of SOUL.md, MEMORY.md, skills, gateway config, and conversations. When the process dies, the agent still knows.">
+<title>Back up OpenClaw and Clawdbot memory with SaveState</title>
+<meta name="description" content="Create an encrypted OpenClaw backup and find a saved memory locally before choosing Pro cloud storage.">
 <meta name="keywords" content="Clawdbot backup, OpenClaw memory, SOUL.md, MEMORY.md, gateway config, encrypted AI memory, SaveState Pro">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://savestate.dev/clawdbot">
-<meta property="og:title" content="SaveState for Clawdbot: When the Gateway Restarts, the Agent Still Knows">
-<meta property="og:description" content="First-party encrypted memory for Clawdbot / OpenClaw. When the gateway restarts, the agent still knows: if the memory is yours.">
+<meta property="og:title" content="Back up OpenClaw and Clawdbot memory with SaveState">
+<meta property="og:description" content="Create an encrypted OpenClaw backup and find a saved memory locally before choosing Pro cloud storage.">
 <meta property="og:image" content="https://savestate.dev/og-image.png">
 <meta property="og:site_name" content="SaveState">
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://savestate.dev/clawdbot">
-<meta name="twitter:title" content="SaveState for Clawdbot: When the Gateway Restarts, the Agent Still Knows">
-<meta name="twitter:description" content="First-party encrypted memory for Clawdbot / OpenClaw. When the gateway restarts, the agent still knows: if the memory is yours.">
+<meta name="twitter:title" content="Back up OpenClaw and Clawdbot memory with SaveState">
+<meta name="twitter:description" content="Create an encrypted OpenClaw backup and find a saved memory locally before choosing Pro cloud storage.">
 <meta name="twitter:image" content="https://savestate.dev/og-image.png">
 
 <!-- Canonical -->
@@ -31,7 +31,7 @@
   "@type": "WebPage",
   "name": "SaveState for Clawdbot",
   "url": "https://savestate.dev/clawdbot",
-  "description": "First-party encrypted memory for Clawdbot / OpenClaw. When the gateway restarts, the agent still knows — if the memory is yours.",
+  "description": "Create an encrypted OpenClaw backup and find a saved memory locally before choosing Pro cloud storage.",
   "isPartOf": {
     "@type": "WebSite",
     "name": "SaveState",
@@ -420,56 +420,50 @@ footer a { color: var(--text-muted); }
 <main class="page">
   <div class="container">
     <p class="eyebrow">For Clawdbot / OpenClaw</p>
-    <h1>When the gateway restarts, the agent still knows</h1>
-    <p class="lede">The chat can die. The archive does not. First-party encrypted memory for the workspace and runtime that <em>are</em> the agent.</p>
+    <h1>Back up OpenClaw before you move servers</h1>
+    <p class="lede">Can you find the project decision you saved in <code>MEMORY.md</code> last week? Check your encrypted backup on this machine before you pay for an off-site copy.</p>
 
     <div class="cta-box">
-      <h3>Pro is live. $9/month.</h3>
-      <p>Full Clawdbot support. Scheduled snapshots. Cloud storage you can search. The next process is the same agent — SOUL.md, MEMORY.md, skills, gateway — not a stranger.</p>
+      <h3>SaveState Pro · $9/month</h3>
+      <p>Keep a copy away from the gateway host with 10 GB of cloud storage. <a href="#local-check">Try the local backup first</a>.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="clawdbot-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="clawdbot-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
     </div>
 
-    <h2>A restart is not a restore</h2>
-    <p>Clawdbot died. The gateway came back. Without the workspace, the next process has no soul, no memory, no skills, no routing. It answers like it just met you.</p>
-    <p>This is the first-party adapter — the one SaveState is built against. We do not stop at a rules file.</p>
+    <h2 id="local-check">Find a saved memory in a free local backup</h2>
+    <p>Open a terminal in the workspace that contains <code>SOUL.md</code> and <code>MEMORY.md</code>. Pick a distinctive, non-sensitive word from a memory you want to keep.</p>
+    <p class="note">Review your files first. SaveState masks recognized secrets in gateway settings, but the encrypted archive can include the full contents of your workspace <code>.env</code> and config files. Keep the passphrase somewhere you can access if you lose this server.</p>
+    <p>Install the CLI and initialize the workspace once. Skip <code>savestate init</code> if you already use SaveState here.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init</code></pre>
+    <p>Create a local snapshot and save the full ID it prints.</p>
+    <pre><code>savestate snapshot --adapter clawdbot</code></pre>
+    <p>Search just that snapshot. Replace <code>Orchid</code> with your word and <code>SNAPSHOT_ID</code> with the ID you saved.</p>
+    <pre><code>savestate search "Orchid" --snapshot SNAPSHOT_ID</code></pre>
+    <p>Look for the expected text in a memory result from the new snapshot. If the text is missing, check the workspace directory and the contents of <code>MEMORY.md</code> before you upload.</p>
 
-    <h2>What we snapshot in Clawdbot</h2>
-    <p>Full extract and restore of the agent, not a vendor sidecar.</p>
+    <h2>What the OpenClaw adapter reads</h2>
     <ul class="snap-list">
       <li><strong>SOUL.md + identity</strong> <code>SOUL.md</code>, <code>USER.md</code>, <code>AGENTS.md</code>, <code>TOOLS.md</code>, and the other identity files that name the agent.</li>
       <li><strong>MEMORY.md + memory/</strong> Standalone memory files and the <code>memory/</code> directory. Written back on restore.</li>
       <li><strong>Skills</strong> <code>skills/*/SKILL.md</code> plus the scripts that make each skill real.</li>
-      <li><strong>Gateway config</strong> <code>openclaw.json</code> / <code>clawdbot.json</code> under <code>~/.openclaw</code> (or the legacy <code>~/.clawdbot</code> / <code>~/.moltbot</code> dirs). Secrets redacted by default.</li>
+      <li><strong>Gateway config</strong> <code>openclaw.json</code> / <code>clawdbot.json</code> under <code>~/.openclaw</code> (or the legacy <code>~/.clawdbot</code> / <code>~/.moltbot</code> dirs).</li>
       <li><strong>Conversations</strong> Session JSONL under the gateway agents directory. Metadata always; content when the file fits.</li>
     </ul>
-    <p class="note">Credentials stay out unless you opt in. Channel tokens are a re-auth after restore, not something we silently copy. Clawdbot restore rewrites workspace files. Cursor is also a built-in adapter; it restores MCP config and rules, and does not write chat history back into the live IDE SQLite.</p>
-    <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
-
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
-
-    <h2>Snapshot the workspace</h2>
-    <p>Below the fold, one command. Run it in the Clawdbot workspace. The first-party adapter finds <code>SOUL.md</code>, <code>MEMORY.md</code>, and the gateway config on its own.</p>
-    <pre><code>savestate snapshot --adapter clawdbot</code></pre>
+    <h2>Keep the verified snapshot off the server</h2>
+    <p>Local backups are free. For an off-site copy, choose Pro below. After checkout, enter the emailed API key at the login prompt. Replace <code>SNAPSHOT_ID</code> with the full ID you saved earlier.</p>
+    <pre><code>savestate login
+savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Check the cloud listing for the same full ID before retiring the old server. Keep your archive passphrase separate from the API key. You’ll need the passphrase to decrypt the backup.</p>
 
     <p class="tool-row">
       Also: <a href="/cursor">Cursor</a> · <a href="/claude-code">Claude Code</a> · <a href="/blog/when-the-chat-dies">When the chat dies</a>
     </p>
 
     <div class="cta-box">
-      <h3>Keep the memory. Lose the chat.</h3>
-      <p>Subscribe to Pro. The Clawdbot that knew you this morning still knows you after the gateway comes back.</p>
+      <h3>Cloud storage for your OpenClaw backup</h3>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="clawdbot-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="clawdbot-footer-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
