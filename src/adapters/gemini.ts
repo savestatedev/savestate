@@ -172,6 +172,11 @@ export class GeminiAdapter implements Adapter {
   async extract(): Promise<Snapshot> {
     this.warnings = [];
 
+    // Explicit and configured adapters can reach extract without auto-detection.
+    if (!this.exportDir && !(await this.detect())) {
+      throw new Error('No Gemini source found. Set SAVESTATE_GEMINI_EXPORT to your extracted Takeout folder or configure a Gemini API key.');
+    }
+
     // Gather data from both sources
     const conversations = await this.extractConversations();
     const fullConversations = await this.extractFullConversations();
@@ -551,11 +556,13 @@ export class GeminiAdapter implements Adapter {
 
     const gems: GemData[] = [];
 
-    // Check for gems.json in export directory
+    // Use the actual spelling so case-insensitive disks don't load one file twice.
+    const exportDir = this.exportDir;
+    const entries = await readdir(exportDir);
     const gemsFiles = [
-      join(this.exportDir, 'gems.json'),
+      ...entries.filter(name => name === 'gems.json' || name === 'Gems.json')
+        .map(name => join(exportDir, name)),
       join(this.exportDir, 'Gems', 'gems.json'),
-      join(this.exportDir, 'Gems.json'),
     ];
 
     for (const gemFile of gemsFiles) {

@@ -447,21 +447,22 @@ footer a { color: var(--text-muted); }
     <p class="note">Restore writes <code>gemini-restore-guide.md</code> and Gem JSON for manual recreation at <code>gemini.google.com/gems</code>. Gemini has no import API. Adapter detail lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
+    <h2>Check a Gem before you pay for storage</h2>
+    <p>Start with an extracted export that contains <code>Gemini Apps/gems.json</code>. In a new private folder, place the <code>Gemini Apps</code> folder and run these commands. Local backups are free.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init
+savestate snapshot --adapter gemini
+savestate restore --adapter gemini</code></pre>
+    <p>Open <code>.savestate/restore/gemini/gems/</code> and compare the restored instructions with a Gem you know. These files are readable on disk. If the Gem is missing, check the original export before relying on the backup.</p>
 
-    <h2>Capture Gemini into the archive</h2>
-    <p>One command. Full adapter setup lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <pre><code>savestate snapshot --adapter gemini</code></pre>
+    <h2>Keep the verified archive off this computer</h2>
+    <p>Save the snapshot ID and keep your passphrase somewhere safe. <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">SaveState Pro ($9/month)</a> includes 10 GB of cloud storage. If you already have Pro or Team, use your existing account.</p>
+    <p>In the same folder, enter your emailed API key when prompted by <code>savestate login</code>. Replace <code>SNAPSHOT_ID</code> with the ID of the archive you checked.</p>
+    <pre><code>savestate login
+savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Confirm the same ID appears under <code>snapshots</code> before retiring the old computer.</p>
+
     <p>Also search the same archive from any MCP client:</p>
     <pre><code>{
   "mcpServers": {
