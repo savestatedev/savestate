@@ -393,6 +393,26 @@ describe('production Stripe mode', () => {
     expect(stripeState.listLineItems).toHaveBeenCalledWith('link_checkout');
   });
 
+  it('retries a paid Payment Link when a missing line price could hide Team', async () => {
+    stripeState.retrieveSubscription.mockResolvedValue({
+      status: 'past_due', items: { data: [{ price: { id: teamPrice } }] },
+    });
+    const session = {
+      id: 'partial_link', payment_link: 'link', payment_status: 'paid',
+      customer: 'customer', subscription: 'subscription', customer_email: 'buyer@example.com',
+    } as Stripe.Checkout.Session;
+    const pro = { price: { id: proPrice } };
+    stripeState.listLineItems.mockReturnValueOnce([pro, { price: null }]);
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow('Missing SaveState price');
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has(session.id)).toBe(false);
+
+    stripeState.listLineItems.mockReturnValueOnce([pro, { price: { id: teamPrice } }]);
+    await fulfillCheckoutSession(session);
+    expect(db.store.accounts).toBe(1);
+    expect(vi.mocked(createAccount).mock.lastCall?.[0].tier).toBe('team');
+  });
+
   it('keeps a Payment Link retryable when the purchased price is missing', async () => {
     stripeState.retrieveSubscription.mockResolvedValue({
       status: 'unpaid', items: { data: [{ price: { id: teamPrice } }] },
