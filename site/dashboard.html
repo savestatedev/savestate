@@ -1193,11 +1193,16 @@ async function downloadAudit(format) {
 }
 
 async function loadSnapshots() {
+  const revision = authRevision;
   const loading = document.getElementById('snapshots-loading');
   const empty = document.getElementById('snapshots-empty');
   const table = document.getElementById('snapshots-table');
   const tbody = document.getElementById('snapshots-body');
 
+  // A new buyer may have no uploads yet, or the list request may fail.
+  document.getElementById('stat-snapshots').textContent = '—';
+  tbody.innerHTML = '';
+  renderTimeline([]);
   loading.style.display = 'flex';
   empty.style.display = 'none';
   table.style.display = 'none';
@@ -1210,6 +1215,7 @@ async function loadSnapshots() {
     if (!res.ok) throw new Error('Failed to load');
 
     const data = await res.json();
+    if (revision !== authRevision) return;
     const items = data.items || [];
 
     document.getElementById('stat-snapshots').textContent = items.length;
@@ -1240,6 +1246,7 @@ async function loadSnapshots() {
 
     table.style.display = 'table';
   } catch (err) {
+    if (revision !== authRevision) return;
     loading.innerHTML = `<span style="color: var(--error)">Failed to load snapshots</span>`;
   }
 }
@@ -1252,15 +1259,18 @@ function renderTimeline(items) {
   const detail = document.getElementById('timeline-detail');
   const legend = document.getElementById('timeline-legend');
 
-  if (!card || !items || items.length === 0) {
-    if (card) card.style.display = 'none';
+  if (!card) return;
+  track.innerHTML = '';
+  detail.classList.remove('show');
+  detail.innerHTML = '';
+  if (!items.length) {
+    card.style.display = 'none';
+    axisStart.textContent = axisEnd.textContent = '—';
+    legend.innerHTML = '';
     return;
   }
 
   card.style.display = 'block';
-  track.innerHTML = '';
-  detail.classList.remove('show');
-  detail.innerHTML = '';
 
   // Use timestamps for axis range
   const sorted = [...items].sort(
