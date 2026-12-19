@@ -381,7 +381,9 @@ describe('production Stripe mode', () => {
     [teamPrice, 'team', teamPrice],
     [teamPrice, 'team', proPrice],
     [teamPrice, 'team', 'price_other_product'],
-  ])('honors the Payment Link purchase of %s (%s) when %s is past due', async (price, tier, currentPrice) => {
+    [teamPrice, 'team', undefined],
+    [proPrice, 'pro', undefined],
+  ])('honors the Payment Link purchase of %s (%s) when the past-due price ID is %s', async (price, tier, currentPrice) => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       status: 'past_due', items: { data: [{ price: { id: currentPrice } }] },
     });
