@@ -340,12 +340,10 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     return confirmPaymentStatus(customerId, subscription.id, status);
   }
 
-  // An older active event can replay the previous price after an upgrade.
-  // A partial list can hide the only SaveState price on the shared account.
+  // Even an unrecognized inline price can predate a paid Team upgrade.
+  // Resolve the current plan before marking a previously unpaid account active.
   let tier: 'pro' | 'team' | undefined;
-  if (status === 'active' && (
-    subscription.items.has_more || missingSubscriptionPrice(subscription) || paidPlan(subscription)
-  )) {
+  if (status === 'active') {
     const current = await retrieveSubscriptionWithItems(subscription.id);
     if (current.status !== 'active') return;
     if (missingSubscriptionPrice(current)) throw new Error('Active subscription is missing its price');

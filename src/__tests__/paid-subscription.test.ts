@@ -274,3 +274,19 @@ it.each(['invoice.paid', 'invoice.payment_succeeded'])('ignores delayed %s when 
   expect(retrieve).toHaveBeenCalledWith('current');
   expect(await login()).toMatchObject({ status: 'unpaid', tier: 'free', storage: { limit: 0 } });
 });
+
+it('restores Team at login when a delayed inline price update lacks plan metadata', async () => {
+  db.exec("UPDATE accounts SET stripe_status = 'unpaid', tier = 'free', storage_limit_bytes = 0");
+  const subscription = { customer: 'cus', id: 'current', status: 'active' };
+  retrieve.mockResolvedValueOnce({
+    ...subscription,
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  });
+
+  await deliver('customer.subscription.updated', {
+    ...subscription, items: { data: [{ price: { id: 'price_inline' } }] },
+  });
+  expect(await login()).toMatchObject({
+    status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
+  });
+});
