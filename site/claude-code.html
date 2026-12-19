@@ -425,7 +425,7 @@ footer a { color: var(--text-muted); }
 
     <div class="cta-box">
       <h3>Pro is live. $9/month.</h3>
-      <p>Full extract and restore. Scheduled snapshots. Cloud storage you can search. The next Claude Code session starts with your instructions — not a blank repo.</p>
+      <p>Keep an encrypted copy of your Claude Code instructions off your laptop. You can test a local backup for free before you subscribe.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="claude-code-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="claude-code-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
@@ -445,17 +445,22 @@ footer a { color: var(--text-muted); }
     <p class="note">This is a full extract and restore. We put CLAUDE.md, project <code>.claude/</code>, and <code>~/.claude/</code> back on disk. Review paths after a machine switch. We do not invent conversation replay Claude Code does not store as files.</p>
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
+    <h2>Test a backup before changing CLAUDE.md</h2>
+    <p>Open a terminal at the root of the project that contains <code>CLAUDE.md</code>. Install the CLI if needed. Run <code>savestate init</code> once per project and keep your archive passphrase somewhere you can reach if you lose this laptop.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init</code></pre>
+    <p>Create a full snapshot so you can recover this version without an earlier backup.</p>
+    <pre><code>savestate snapshot --adapter claude-code --full</code></pre>
+    <p>Copy the full ID beginning with <code>ss-</code>. Replace <code>SNAPSHOT_ID</code> below with that ID to check that SaveState can decrypt the archive without overwriting your working files.</p>
+    <pre><code>savestate restore SNAPSHOT_ID --dry-run</code></pre>
+    <p>Check that the platform is <code>claude-code</code> and the dry run reports no files modified. If storage is local, losing the laptop could still cost you both the project and its backup.</p>
+
+    <h2>Keep a second copy with Pro</h2>
+    <p><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" data-cta="claude-code-backup-pro-checkout">SaveState Pro ($9/month)</a> includes 10 GB of cloud storage. After checkout, run <code>savestate login</code> in the same project. Enter the API key from your email at the prompt. You’ll still need your passphrase to decrypt the archive.</p>
+    <p>Use the same snapshot ID you just tested.</p>
+    <pre><code>savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Look for that ID under <code>snapshots</code> in the cloud list. If it’s missing, keep the local copy and check the upload result before you switch machines.</p>
 
     <h2>Wire SaveState as Claude Code MCP</h2>
     <p>Below the fold, one file: <code>~/.claude/settings.json</code>. Full setup lives in the <a href="/docs/mcp.html">MCP guide</a>.</p>
