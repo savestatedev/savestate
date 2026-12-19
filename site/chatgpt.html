@@ -425,44 +425,33 @@ footer a { color: var(--text-muted); }
 
     <div class="cta-box">
       <h3>Pro is live. $9/month.</h3>
-      <p>Scheduled snapshots. Cloud storage you can search. The next ChatGPT session starts with your archive — not a blank thread.</p>
+      <p>Keep an encrypted copy of your ChatGPT export off your computer. Pro includes 10 GB of cloud storage.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="chatgpt-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="chatgpt-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
     </div>
 
-    <h2>The next ChatGPT thread is blank</h2>
-    <p>The session ended. You switched machines. The memory is gone. ChatGPT still talks — it does not remember last Tuesday unless the memory lives outside the chat.</p>
-    <p>An export zip is not a restore. The chat is not the memory.</p>
+    <h2>Find a conversation before you subscribe</h2>
+    <p>Try the free CLI with a chat you’d hate to lose. In ChatGPT, request an export under Settings → Data Controls → Export Data. Unzip it and open a terminal in the folder containing <code>conversations.json</code>.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init
+savestate snapshot --adapter chatgpt
+savestate search "Orchard" --type conversation</code></pre>
+    <p>Replace <code>Orchard</code> with a distinctive word from a conversation title. Look for that title in the results and save the full ID from the snapshot command. If the title is missing, check that you used the right export before uploading anything.</p>
 
-    <h2>What we snapshot in ChatGPT</h2>
-    <p>First-class adapter. Data export for conversations, memories, and custom instructions. Restore is partial — we generate the guide, you paste the memories back.</p>
-    <ul class="snap-list">
-      <li><strong>Conversations</strong> Full tree-structured history from Settings → Data Controls → Export Data. Point <code>SAVESTATE_CHATGPT_EXPORT</code> at the folder.</li>
-      <li><strong>Memories</strong> ChatGPT memories from <code>memories.json</code>.</li>
-      <li><strong>Custom instructions</strong> "About user" and response preferences from <code>custom_instructions.json</code>.</li>
-      <li><strong>User profile</strong> Account metadata from <code>user.json</code>.</li>
-      <li><strong>Capture</strong> <code>savestate snapshot --adapter chatgpt</code></li>
-    </ul>
-    <p class="note">Restore writes <code>chatgpt-restore-guide.md</code>, <code>chatgpt-memories.md</code>, and <code>chatgpt-custom-instructions.md</code> for manual re-entry. ChatGPT has no import API. Adapter detail lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
+    <h2>What can you recover?</h2>
+    <p>You can look up past conversations in your archive. If the export includes <code>memories.json</code> or <code>custom_instructions.json</code>, SaveState can also prepare those details for you to paste back into ChatGPT. Restoring a snapshot doesn’t recreate chats in your sidebar. See the <a href="/docs/adapters.html">adapter guide</a> for restore instructions.</p>
+    <p>Each snapshot covers the files you supplied. To include newer chats, download a fresh export and take another snapshot.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
+    <h2>Keep a second copy with Pro</h2>
+    <p>Local search is free. If you want a backup you can retrieve after losing your computer, Pro includes 10 GB for $9/month. Use your encrypted archive size in the <a href="/pricing#capacity">storage calculator</a> to estimate how many exports will fit.</p>
+    <p>After checkout, run these commands in the same folder. Enter the emailed API key at the login prompt and replace <code>SNAPSHOT_ID</code> with the full ID you saved.</p>
+    <pre><code>savestate login
+savestate cloud push --id SNAPSHOT_ID</code></pre>
+    <p>Open the <a href="/dashboard">dashboard</a> and check for the uploaded archive before relying on the cloud copy.</p>
 
-    <h2>Capture ChatGPT into the archive</h2>
-    <p>One command. Full adapter setup lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <pre><code>savestate snapshot --adapter chatgpt</code></pre>
-    <p>Also search the same archive from any MCP client:</p>
+    <h2>Search from an MCP client</h2>
+    <p>Add this entry to your MCP configuration to search the local archive.</p>
     <pre><code>{
   "mcpServers": {
     "savestate": {
@@ -478,7 +467,7 @@ footer a { color: var(--text-muted); }
 
     <div class="cta-box">
       <h3>Keep the memory. Lose the chat.</h3>
-      <p>Subscribe to Pro. The ChatGPT that knew you this morning still knows you after the session dies.</p>
+      <p>Keep your passphrase somewhere you can reach if you lose your computer. You’ll need it to decrypt your backup.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="chatgpt-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="chatgpt-footer-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
