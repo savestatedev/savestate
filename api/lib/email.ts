@@ -133,6 +133,7 @@ function smtpSend(opts: {
   return new Promise((resolve, reject) => {
     const needsUtf8 = /[^\x00-\x7f]/.test(opts.to);
     let supportsUtf8 = false;
+    const authMethods = new Set<string>();
     let step = 0;
     let timedOut = false;
     // tls.connect needs an explicit SNI name so a shared relay can select its certificate.
@@ -160,6 +161,12 @@ function smtpSend(opts: {
           // EHLO extensions can appear before the final reply line.
           if (step === 1 && /^250[- ]SMTPUTF8\s*$/i.test(line)) supportsUtf8 = true;
 
+          if (step === 1 && /^250[- ]AUTH[ =]/i.test(line)) {
+            for (const method of line.slice(9).trim().toUpperCase().split(/\s+/)) {
+              authMethods.add(method);
+            }
+          }
+
           // Multi-line responses (e.g., 250-PIPELINING)
           if (line[3] === '-') continue;
 
@@ -173,6 +180,13 @@ function smtpSend(opts: {
                 socket.end();
                 return reject(new Error('Recipient requires SMTPUTF8 support'));
               }
+              // PLAIN sends both fields in one response over the verified TLS connection.
+              if (authMethods.has('PLAIN') && !authMethods.has('LOGIN')) {
+                const response = Buffer.from(`\0${opts.user}\0${opts.pass}`).toString('base64');
+                socket.write(`AUTH PLAIN ${response}\r\n`);
+                step = 4;
+                break;
+              }
               socket.write(`AUTH LOGIN\r\n`);
               step = 2;
               break;
@@ -184,7 +198,11 @@ function smtpSend(opts: {
               socket.write(Buffer.from(opts.pass).toString('base64') + '\r\n');
               step = 4;
               break;
-            case 4: // Auth success
+            case 4:
+              if (code !== 235) {
+                socket.end();
+                return reject(new Error('SMTP relay did not confirm authentication'));
+              }
               socket.write(`MAIL FROM:<${opts.from}>${needsUtf8 ? ' SMTPUTF8' : ''}\r\n`);
               step = 5;
               break;
