@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SaveState for Claude: When the Thread Dies, the Memory Is Yours</title>
-<meta name="description" content="Encrypted portable memory for Claude.ai. Snapshot conversations, memories, and Projects. Search the archive. Restore on the next box. Pro $9/mo at savestate.dev.">
+<meta name="description" content="Search an encrypted backup of your Claude.ai export for a message you remember. Try it locally for free before choosing Pro storage.">
 <meta name="keywords" content="Claude memory, Claude.ai backup, Claude export, encrypted AI memory, SaveState Pro">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://savestate.dev/claude">
 <meta property="og:title" content="SaveState for Claude: When the Thread Dies, the Memory Is Yours">
-<meta property="og:description" content="Encrypted portable memory for Claude.ai. When the thread dies, the next session still knows: if the memory is yours.">
+<meta property="og:description" content="Search an encrypted backup of your Claude.ai export for a message you remember. Try it locally for free before choosing Pro storage.">
 <meta property="og:image" content="https://savestate.dev/og-image.png">
 <meta property="og:site_name" content="SaveState">
 
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://savestate.dev/claude">
 <meta name="twitter:title" content="SaveState for Claude: When the Thread Dies, the Memory Is Yours">
-<meta name="twitter:description" content="Encrypted portable memory for Claude.ai. When the thread dies, the next session still knows: if the memory is yours.">
+<meta name="twitter:description" content="Search an encrypted backup of your Claude.ai export for a message you remember. Try it locally for free before choosing Pro storage.">
 <meta name="twitter:image" content="https://savestate.dev/og-image.png">
 
 <!-- Canonical -->
@@ -31,7 +31,7 @@
   "@type": "WebPage",
   "name": "SaveState for Claude",
   "url": "https://savestate.dev/claude",
-  "description": "Encrypted portable memory for Claude.ai. When the thread dies, the next session still knows — if the memory is yours.",
+  "description": "Search an encrypted backup of your Claude.ai export for a message you remember. Try it locally for free before choosing Pro storage.",
   "isPartOf": {
     "@type": "WebSite",
     "name": "SaveState",
@@ -421,56 +421,32 @@ footer a { color: var(--text-muted); }
   <div class="container">
     <p class="eyebrow">For Claude.ai</p>
     <h1>When the Claude thread dies, the memory is yours</h1>
-    <p class="lede">The chat can die. The archive does not. Encrypted portable memory for Claude.ai — conversations, memories, and the Projects you actually use. Not Claude Code; that page is <a href="/claude-code">here</a>.</p>
+    <p class="lede">Find a decision buried in an old Claude.ai conversation and copy the relevant passage into a new chat. For terminal sessions, see <a href="/claude-code">Claude Code</a>.</p>
 
     <div class="cta-box">
       <h3>Pro is live. $9/month.</h3>
-      <p>Scheduled snapshots. Cloud storage you can search. The next Claude session starts with your archive — not a blank thread.</p>
+      <p><a href="#try-export">Check your export for free</a> before paying for an off-device copy.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="claude-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="claude-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
     </div>
 
-    <h2>The next Claude thread is blank</h2>
-    <p>The session ended. You switched machines. The memory is gone. Claude still talks — it does not remember last Tuesday unless the memory lives outside the chat.</p>
-    <p>An export zip is not a restore. The chat is not the memory.</p>
+    <h2 id="try-export">Find a message before you subscribe</h2>
+    <p>Unzip your Claude.ai export. In a new folder, place the extracted files inside <code>claude-export</code> so the path is <code>claude-export/conversations.json</code>. Open a terminal in the parent folder.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init
+savestate snapshot --adapter claude-web</code></pre>
+    <p>Save your passphrase and copy the snapshot ID. Check the conversation count and any warnings. SaveState skips individual files over 5 MiB. If it skips your chat file or finds zero conversations, keep the original export and resolve that before buying storage.</p>
+    <p>Replace <code>SNAPSHOT_ID</code> with the full ID and use a distinctive, non-sensitive phrase from a message, preferably one absent from the title.</p>
+    <pre><code>savestate search "saffron crocuses" --snapshot SNAPSHOT_ID --type memory</code></pre>
+    <p>Look for the words around your phrase and a path containing <code>#conversation:</code>. The memory search includes archived message text. Conversation search covers titles. If an older snapshot only has titles, take a fresh snapshot from the original export.</p>
+    <p>Chat history is read-only. SaveState does not insert it into Claude.ai. The <a href="/docs/adapters.html">Claude.ai restore guide</a> explains how to re-enter saved memories and project instructions manually.</p>
 
-    <h2>What we snapshot in Claude.ai</h2>
-    <p>First-class adapter. Data export for conversations, memories, and Projects. Restore is partial — we generate the guide, you paste the memories back.</p>
-    <ul class="snap-list">
-      <li><strong>Conversations</strong> Full history from the Anthropic data export. Point <code>SAVESTATE_CLAUDE_EXPORT</code> at the folder.</li>
-      <li><strong>Memories</strong> Claude memory entries from markdown or JSON.</li>
-      <li><strong>Projects</strong> Project instructions and uploaded files.</li>
-      <li><strong>Account info</strong> User profile from <code>account_info.json</code>.</li>
-      <li><strong>Capture</strong> <code>savestate snapshot --adapter claude-web</code></li>
-    </ul>
-    <p class="note">Restore writes <code>claude-restore-guide.md</code>, <code>memories-to-import.md</code>, and <code>projects/project-instructions.md</code> for manual re-entry. Claude.ai has no import API. Adapter detail lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
-
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
-
-    <h2>Capture Claude into the archive</h2>
-    <p>One command. Full adapter setup lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <pre><code>savestate snapshot --adapter claude-web</code></pre>
-    <p>Also search the same archive from any MCP client:</p>
-    <pre><code>{
-  "mcpServers": {
-    "savestate": {
-      "command": "npx",
-      "args": ["-y", "@savestate/cli", "mcp"]
-    }
-  }
-}</code></pre>
+    <h2>Keep the verified snapshot off this computer</h2>
+    <p>Pro includes 10 GB of cloud storage. After checkout, run <code>savestate login</code> in the same folder and enter the emailed API key at the prompt. Use the ID you just checked.</p>
+    <pre><code>savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Check for that full ID under <code>snapshots</code>. Keep your passphrase safe. The API key alone cannot unlock the archive.</p>
 
     <p class="tool-row">
       Also: <a href="/cursor">Cursor</a> · <a href="/claude-code">Claude Code</a> · <a href="/chatgpt">ChatGPT</a> · <a href="/mcp">MCP</a> · <a href="/blog/when-the-chat-dies">When the chat dies</a>
@@ -478,7 +454,6 @@ footer a { color: var(--text-muted); }
 
     <div class="cta-box">
       <h3>Keep the memory. Lose the chat.</h3>
-      <p>Subscribe to Pro. The Claude that knew you this morning still knows you after the session dies.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="claude-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="claude-footer-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
