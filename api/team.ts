@@ -157,7 +157,8 @@ async function handleInviteMember(account: Account, req: VercelRequest, res: Ver
   }
 
   const body = readJsonBody(req);
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  // Checkout stores the original casing. Lowercasing can link a different account.
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
   const role = (typeof body.role === 'string' ? body.role : 'member') as TeamRole;
 
   if (!email || !email.includes('@')) {
