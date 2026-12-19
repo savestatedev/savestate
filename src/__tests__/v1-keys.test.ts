@@ -377,11 +377,12 @@ describe('production Stripe mode', () => {
 
   const proPrice = 'price_1SuN4PEJ7b5sfPTDks7Q6SHO';
   it.each([
-    [proPrice, 'pro'],
-    [teamPrice, 'team'],
-  ])('honors the original Payment Link purchase of %s when Team is past due', async (price, tier) => {
+    [proPrice, 'pro', teamPrice],
+    [teamPrice, 'team', teamPrice],
+    [teamPrice, 'team', proPrice],
+  ])('honors the Payment Link purchase of %s (%s) when %s is past due', async (price, tier, currentPrice) => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
-      status: 'past_due', items: { data: [{ price: { id: teamPrice } }] },
+      status: 'past_due', items: { data: [{ price: { id: currentPrice } }] },
     });
     stripeState.listLineItems.mockReturnValueOnce([{ price: { id: price } }]);
     await fulfillCheckoutSession({
