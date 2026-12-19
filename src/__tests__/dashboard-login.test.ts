@@ -42,6 +42,44 @@ function dashboard(mode: string, savedKey: string | null = null) {
   return { context, getElementById, storage, fetch };
 }
 
+it.each(['before', 'after'])('isolates a new Pro dashboard when previous snapshots arrive %s logout', async timing => {
+  const { context, getElementById, fetch } = dashboard('available');
+  Object.assign(context.document, {
+    createElement: () => ({ style: {}, setAttribute: vi.fn(), addEventListener: vi.fn() }),
+  });
+  getElementById('timeline-track').appendChild = vi.fn();
+  runInNewContext(script, context);
+  const submit = getElementById('login-form').addEventListener.mock.calls[0][1];
+  let finishList!: () => void;
+  const oldList = new Promise<Response>(resolve => {
+    finishList = () => resolve(Response.json({ items: [
+      { key: 'previous.saf.enc', size: 42, lastModified: '2026-12-18T00:00:00Z' },
+    ] }));
+  });
+  fetch.mockResolvedValueOnce(Response.json({ tier: 'pro', storage: { used: 42, limit: 100 } }))
+    .mockImplementationOnce(async () => oldList);
+  getElementById('api-key').value = 'ss_live_old';
+  await submit({ preventDefault() {} });
+  if (timing === 'before') {
+    finishList();
+    await new Promise(resolve => setImmediate(resolve));
+    expect(getElementById('snapshots-body').innerHTML).toContain('previous.saf.enc');
+  }
+
+  runInNewContext('logout()', context);
+  getElementById('api-key').value = 'ss_live_new';
+  await submit({ preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+  if (timing === 'after') {
+    finishList();
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  expect(getElementById('stat-snapshots').textContent).toBe(0);
+  expect(getElementById('timeline-card').style.display).toBe('none');
+  expect(getElementById('snapshots-body').innerHTML).toBe('');
+  expect(getElementById('snapshots-empty').style.display).toBe('block');
+});
+
 it.each(['rejected', 'accepted'])('keeps the paid login when the saved key is %s late', async result => {
   const { context, getElementById, storage, fetch } = dashboard('available', 'ss_live_old');
   let finishSaved!: () => void;
