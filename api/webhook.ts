@@ -155,6 +155,10 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   if ((!customer || !subscription) && session.mode !== 'subscription') return;
   if (!customer || !subscription || !email) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
+    // A partial event can also omit the link needed to price the original purchase.
+    if (!session.payment_link && current.payment_link) {
+      session = { ...session, payment_link: current.payment_link };
+    }
     customer ??= current.customer;
     subscription ??= current.subscription;
     email ||= current.customer_details?.email || current.customer_email;
