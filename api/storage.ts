@@ -149,12 +149,20 @@ async function handleUpload(
   req: VercelRequest,
   res: VercelResponse,
 ) {
-  // Read the body
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+  // A parsed octet-stream can leave the request stream exhausted.
+  let body: Buffer;
+  if (Buffer.isBuffer(req.body)) {
+    body = req.body;
+  } else {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) {
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    }
+    body = Buffer.concat(chunks);
   }
-  const body = Buffer.concat(chunks);
+  if (body.length === 0) {
+    return res.status(400).json({ error: 'Snapshot upload is empty' });
+  }
 
   const fullKey = `accounts/${account.id}/${objectKey}`;
 
