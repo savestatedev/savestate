@@ -264,12 +264,18 @@ async function resolvePaidTier(
   if (session.payment_link && tier === 'team' &&
       (subscription.status === 'past_due' || subscription.status === 'unpaid')) {
     let purchasedPro = false;
+    let missingPrice = false;
     for await (const item of getStripe().checkout.sessions.listLineItems(session.id)) {
-      const purchased = item.price && PRICE_TO_TIER[item.price.id];
+      if (!item.price?.id) {
+        missingPrice = true;
+        continue;
+      }
+      const purchased = PRICE_TO_TIER[item.price.id];
       if (purchased === 'team') return 'team';
       if (purchased === 'pro') purchasedPro = true;
     }
-    if (purchasedPro) return 'pro';
+    // A missing price could be Team. Finalizing Pro would block a corrected retry.
+    if (purchasedPro && !missingPrice) return 'pro';
     throw new Error('Missing SaveState price on paid Payment Link');
   }
 
