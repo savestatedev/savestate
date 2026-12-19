@@ -10,13 +10,17 @@ import webhook from '../../api/webhook.js';
 const db = new DatabaseSync(':memory:');
 const constructEvent = vi.fn();
 const retrieve = vi.fn();
+const listLineItems = vi.fn();
 vi.mock('../../api/lib/stripe-client.js', () => ({
-  getStripe: () => ({ webhooks: { constructEvent }, subscriptions: { retrieve } }),
+  getStripe: () => ({ webhooks: { constructEvent }, subscriptions: { retrieve }, checkout: { sessions: { listLineItems } } }),
 }));
 vi.mock('@neondatabase/serverless', () => ({
   neon: () => async (parts: TemplateStringsArray, ...values: string[]) => {
     // Run the actual account mutations locally, skipping Postgres schema setup.
     const sql = parts.join('?');
+    if (sql.includes('SELECT * FROM key_claims WHERE id')) {
+      return values[0] === '11111111-1111-4111-8111-111111111111' ? [{ stripe_session_id: 'original' }] : [];
+    }
     if (/^\s*UPDATE accounts/i.test(sql)) {
       db.prepare(sql.replace('NOW()', 'CURRENT_TIMESTAMP')).run(...values);
     }
@@ -32,6 +36,7 @@ db.exec(`CREATE TABLE accounts (stripe_customer_id, stripe_subscription_id,
 beforeEach(() => {
   vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'configured-for-mock');
   retrieve.mockReset();
+  listLineItems.mockReset();
   vi.stubEnv('DATABASE_URL', 'local');
   db.exec(`DELETE FROM accounts;
     INSERT INTO accounts VALUES ('cus', 'current', 'active', 'team', 100, NULL, 'ss_live_fixture', 0)`);
@@ -312,4 +317,25 @@ it('restores Team at login when a delayed inline price update lacks plan metadat
   expect(await login()).toMatchObject({
     status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
   });
+});
+
+it.each([
+  ['price_inline', 'pro', 10 * 1024 ** 3],
+  ['price_replacement', 'free', 0],
+] as const)('checks the original price at login after a paid invoice with an additional item and %s', async (priceId, tier, limit) => {
+  listLineItems.mockReturnValueOnce([{ price: { id: 'price_inline' } }]);
+  db.exec("UPDATE accounts SET stripe_status = 'unpaid', tier = 'free', storage_limit_bytes = 0");
+  retrieve.mockResolvedValueOnce({
+    customer: 'cus', id: 'current', status: 'active',
+    metadata: { source: 'agent_v1_keys', product: 'pro', claim_id: '11111111-1111-4111-8111-111111111111' },
+    items: { data: [
+      { price: { id: 'price_extra' } },
+      { price: { id: priceId } },
+    ] },
+  });
+  await deliver('invoice.paid', { customer: 'cus', subscription: 'current' });
+  expect(await login()).toMatchObject({
+    status: tier === 'pro' ? 'active' : 'unpaid', tier, storage: { limit },
+  });
+  expect(listLineItems).toHaveBeenCalledWith('original');
 });
