@@ -268,6 +268,8 @@ describe('createProCheckoutSession', () => {
   });
 });
 
+const teamPrice = 'price_1SuN4PEJ7b5sfPTDmE9uHVM6';
+
 describe('production Stripe mode', () => {
   it.each(['STRIPE_WEBHOOK_SECRET', 'SMTP_PASSWORD'])('prevents payment without %s in production', async (setting) => {
     vi.stubEnv('VERCEL_ENV', 'production');
@@ -374,7 +376,6 @@ describe('production Stripe mode', () => {
   });
 
   const proPrice = 'price_1SuN4PEJ7b5sfPTDks7Q6SHO';
-  const teamPrice = 'price_1SuN4PEJ7b5sfPTDmE9uHVM6';
   it.each([
     [proPrice, 'pro'],
     [teamPrice, 'team'],
@@ -1105,11 +1106,14 @@ describe('fulfillCheckoutSession', () => {
 
 
   it.each([
-    ['lookup fails', 'Stripe unavailable'],
-    ['price is missing', 'Checkout subscription is missing its price'],
-  ])('leaves Team checkout retryable when Stripe subscription %s', async (scenario, message) => {
+    ['lookup fails', 'Stripe unavailable', null],
+    ['price is missing', 'Checkout subscription is missing its price', null],
+    ['price is missing after agent upgrade', 'Checkout subscription is missing its price',
+      { source: 'agent_v1_keys', product: 'pro' }],
+  ] as const)('leaves Team checkout retryable when Stripe subscription %s', async (scenario, message, metadata) => {
     const session = {
       id: 'checkout_team',
+      metadata,
       customer: 'customer_team',
       subscription: 'subscription_team',
       customer_details: { email: 'buyer@example.com' },
@@ -1117,10 +1121,10 @@ describe('fulfillCheckoutSession', () => {
     if (scenario === 'lookup fails') {
       stripeState.retrieveSubscription.mockRejectedValueOnce(new Error(message));
     } else {
-      stripeState.retrieveSubscription.mockResolvedValueOnce({ items: { data: [] } });
+      stripeState.retrieveSubscription.mockResolvedValueOnce({ status: 'active', items: { data: [] } });
     }
     stripeState.retrieveSubscription.mockResolvedValueOnce({
-      items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+      status: 'active', items: { data: [{ price: { id: teamPrice } }] },
     });
     vi.mocked(sendEmail).mockClear();
 
