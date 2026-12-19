@@ -425,7 +425,7 @@ footer a { color: var(--text-muted); }
 
     <div class="cta-box">
       <h3>Pro is live. $9/month.</h3>
-      <p>Scheduled snapshots. Cloud storage you can search. The next Codex session starts with your archive — not a blank thread.</p>
+      <p>Keep a second copy of your encrypted snapshots in 10 GB of cloud storage.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="codex-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="codex-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
@@ -448,17 +448,17 @@ footer a { color: var(--text-muted); }
     <p class="note">Passphrases stay in the local process. Setup detail lives in the <a href="/docs/mcp.html#codex">MCP guide</a>.</p>
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
+    <h2>Do you need Pro for Codex?</h2>
+    <p>If you only want to search local snapshots from Codex, start with the free CLI and the MCP setup below. Connecting MCP alone won’t save your Codex conversations.</p>
+    <p>If your laptop holds the only copy of your snapshots, losing it means losing those archives. Pro includes 10 GB of cloud storage for $9/month. Use the <a href="/pricing#capacity">storage calculator</a> to compare plans using your archive size and the number of copies you want to keep.</p>
+
+    <h2>Put your first snapshot in cloud storage</h2>
+    <p>For example, if you use Codex alongside Claude Code, you can back up a Claude Code snapshot. Run these commands in the same project folder.</p>
+    <ul class="snap-list">
+      <li><strong>Before checkout</strong> Install the CLI with <code>npm install -g @savestate/cli</code>. Run <code>savestate init</code> once for a new project, then <code>savestate snapshot --adapter claude-code</code>. Check that the snapshot succeeds locally.</li>
+      <li><strong>After checkout</strong> Run <code>savestate login</code> and enter the emailed API key at the terminal prompt. Keep the key out of your Codex chat.</li>
+      <li><strong>Upload and verify</strong> Run <code>savestate cloud push</code> to upload the newest encrypted snapshot. Open the <a href="/dashboard">dashboard</a> and check for the new archive.</li>
     </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
 
     <h2>Wire SaveState as Codex MCP</h2>
     <p>One command. Full setup lives in the <a href="/docs/mcp.html#codex">MCP guide</a>.</p>
@@ -479,7 +479,7 @@ footer a { color: var(--text-muted); }
 
     <div class="cta-box">
       <h3>Keep the memory. Lose the chat.</h3>
-      <p>Subscribe to Pro. The Codex that knew you this morning still knows you after the session dies.</p>
+      <p>Keep your passphrase somewhere you can reach if you lose this machine. You’ll need it to decrypt your archives.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="codex-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="codex-footer-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
