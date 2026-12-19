@@ -231,7 +231,7 @@ main {
   margin-bottom: 8px;
 }
 
-input[type="text"], input[type="password"] {
+input[type="text"], input[type="password"], input[type="email"] {
   width: 100%;
   padding: 14px 16px;
   background: var(--bg);
@@ -803,6 +803,16 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
         <div class="section-header">
           <h2 style="font-size: 16px;">Members</h2>
         </div>
+        <form id="invite-form" hidden style="margin-bottom: 20px;">
+          <div style="display: flex; gap: 12px; align-items: end; flex-wrap: wrap;">
+            <div class="input-group" style="margin: 0; flex: 1; min-width: 180px;">
+              <label for="invite-email">Teammate’s SaveState account email</label>
+              <input type="email" id="invite-email" required>
+            </div>
+            <button type="submit" class="btn" id="invite-submit">Invite as member</button>
+          </div>
+          <p id="invite-result" style="margin-top: 8px; font-size: 13px;"></p>
+        </form>
         <div class="table-card" style="margin-bottom: 28px;">
           <div id="team-members-loading" class="loading">
             <div class="spinner"></div>
@@ -1024,7 +1034,39 @@ function showDashboard() {
   }
 }
 
+const inviteForm = document.getElementById('invite-form');
+const inviteEmail = document.getElementById('invite-email');
+const inviteResult = document.getElementById('invite-result');
+const inviteButton = document.getElementById('invite-submit');
+
+inviteForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (inviteForm.hidden || inviteButton.disabled) return;
+  const revision = authRevision;
+  const email = inviteEmail.value.trim();
+  inviteButton.disabled = true;
+  inviteResult.textContent = '';
+  try {
+    const response = await fetch(`${API_BASE}/team/members`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role: 'member' }),
+    });
+    if (revision !== authRevision) return;
+    if (!response.ok) throw new Error();
+    inviteEmail.value = '';
+    inviteResult.textContent = `Invitation recorded for ${email}.`;
+    await loadTeam();
+  } catch {
+    if (revision === authRevision) inviteResult.textContent = 'Could not confirm the invitation. Refresh the member list before retrying.';
+  } finally {
+    if (revision === authRevision) inviteButton.disabled = false;
+  }
+});
+
 async function loadTeam() {
+  const revision = authRevision;
+  inviteForm.hidden = true;
   const membersLoading = document.getElementById('team-members-loading');
   const membersTable = document.getElementById('team-members-table');
   const membersBody = document.getElementById('team-members-body');
@@ -1035,7 +1077,8 @@ async function loadTeam() {
     const teamRes = await fetch(`${API_BASE}/team`, {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     });
-    if (!teamRes.ok) {
+    if (revision !== authRevision) return;
+    if (teamRes.status === 404) {
       // Account is on Team tier but hasn't created a team yet.
       membersLoading.innerHTML = `
         <div style="text-align:center;">
@@ -1044,14 +1087,19 @@ async function loadTeam() {
         </div>`;
       return;
     }
+    if (!teamRes.ok) throw new Error();
     const teamData = await teamRes.json();
+    if (revision !== authRevision) return;
+    inviteForm.hidden = !['owner', 'admin'].includes(teamData.role);
     document.getElementById('team-name').textContent = teamData.team.name;
     document.getElementById('team-role').textContent = teamData.role;
 
     const membersRes = await fetch(`${API_BASE}/team/members`, {
       headers: { 'Authorization': `Bearer ${apiKey}` }
     });
+    if (!membersRes.ok) throw new Error();
     const membersData = await membersRes.json();
+    if (revision !== authRevision) return;
     const members = membersData.members || [];
 
     // Find owner email for header
@@ -1070,6 +1118,7 @@ async function loadTeam() {
     membersLoading.style.display = 'none';
     membersTable.style.display = 'table';
   } catch (err) {
+    if (revision !== authRevision) return;
     membersLoading.innerHTML = `<span style="color: var(--error)">Failed to load team</span>`;
   }
 }
@@ -1348,6 +1397,10 @@ async function deleteSnapshot(key) {
 }
 
 function logout() {
+  inviteForm.hidden = true;
+  inviteButton.disabled = false;
+  inviteEmail.value = '';
+  inviteResult.textContent = '';
   authRevision++;
   apiKey = null;
   account = null;
