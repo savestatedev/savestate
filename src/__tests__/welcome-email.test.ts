@@ -194,3 +194,30 @@ it('keeps Unicode mailbox delivery retryable if SMTPUTF8 is unavailable', async 
   await expect(delivery).rejects.toThrow('SMTPUTF8');
   expect(socket.write).toHaveBeenCalledTimes(1);
 });
+
+it('delivers the paid key when the TLS relay offers only AUTH PLAIN', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  socket.emit('data', Buffer.from('220 Ready\r\n250-relay\r\n250-AUTH PLAIN\r\n250 SIZE 500000\r\n'));
+
+  const response = Buffer.from('\0noreply@savestate.dev\0fixture').toString('base64');
+  const authenticated = socket.write.mock.calls.at(-1)?.[0] === `AUTH PLAIN ${response}\r\n`;
+  for (const code of authenticated ? [235, 250, 250, 354, 250] : [504]) {
+    socket.emit('data', Buffer.from(`${code} reply\r\n`));
+  }
+  await expect(delivery).resolves.toBeUndefined();
+  expect(socket.write).toHaveBeenCalledWith('RCPT TO:<buyer@example.com>\r\n');
+  expect(socket.write).toHaveBeenCalledWith(expect.stringContaining('Subject: Welcome'));
+});
+
+it('keeps LOGIN when both methods are offered and waits for authentication before sending', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  socket.emit('data', Buffer.from('220 Ready\r\n250-relay\r\n250 AUTH PLAIN LOGIN\r\n'));
+  expect(socket.write).toHaveBeenLastCalledWith('AUTH LOGIN\r\n');
+  socket.emit('data', Buffer.from('334 Username\r\n334 Password\r\n334 More\r\n'));
+  await expect(delivery).rejects.toThrow('did not confirm authentication');
+  expect(socket.write).not.toHaveBeenCalledWith(expect.stringContaining('MAIL FROM:'));
+});
