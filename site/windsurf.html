@@ -447,22 +447,23 @@ footer a { color: var(--text-muted); }
     <p class="note">Workspace SQLite under Windsurf workspaceStorage is parsed into the archive today. Restore does not write Cascade threads back into the live IDE database yet — restart Windsurf after restore so MCP servers reload. Adapter detail lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
-
-    <h2>Capture Windsurf into the archive</h2>
-    <p>One command. Full adapter setup lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
+    <h2>Try a local Windsurf backup for free</h2>
+    <p>Before you switch laptops, open a terminal in the project that contains your Windsurf rules. Install the CLI if needed and run <code>savestate init</code> only if this project is new to SaveState.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init</code></pre>
+    <p>Create an encrypted snapshot. Keep the passphrase somewhere you can reach from the new laptop and copy the snapshot ID printed on success.</p>
     <pre><code>savestate snapshot --adapter windsurf</code></pre>
-    <p>Also search the same archive from any MCP client:</p>
+
+    <h2>Keep a copy off this laptop</h2>
+    <p>A local snapshot stays on your laptop until you copy it elsewhere. <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">SaveState Pro ($9/month)</a> includes 10 GB of cloud storage. You can also use an existing Pro or Team account.</p>
+    <p>In the same project, run <code>savestate login</code> and paste the API key from your checkout email at the prompt. Your key connects the account. Keep your archive passphrase separate.</p>
+    <p>Replace <code>SNAPSHOT_ID</code> with the full ID you copied so you upload exactly that Windsurf archive.</p>
+    <pre><code>savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Look for the same full ID under <code>snapshots</code> in the cloud list. If it’s missing, keep the local archive and check the upload result before retiring the laptop.</p>
+
+    <h2>Search your archive from Windsurf</h2>
+    <p>Add SaveState to your MCP server configuration:</p>
     <pre><code>{
   "mcpServers": {
     "savestate": {
