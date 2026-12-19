@@ -125,3 +125,37 @@ it.each(['\u200b', '\u00ad', ' ', '\u00a0'])('signs in with a paid key copied ac
   expect(getElementById('dashboard').classList.add).toHaveBeenCalledWith('active');
   expect(storage.setItem).toHaveBeenCalledWith('savestate_api_key', key);
 });
+
+it.each(['owner', 'admin', 'member', 'viewer'])('handles Team dashboard invitations as %s', async role => {
+  const { context, getElementById, fetch } = dashboard('available', 'ss_live_fixture');
+  const request = vi.fn(async (url: string, options: RequestInit) => {
+    if (url === '/api/account') return { ok: true, json: async () => ({ tier: 'team', storage: { used: 0, limit: 100 } }) };
+    if (url === '/api/team') return { ok: true, json: async () => ({ team: { name: 'Studio' }, role }) };
+    if (options.method === 'POST') return { ok: true, status: 201 };
+    return fetch(url);
+  });
+  runInNewContext(script, { ...context, fetch: request });
+  await new Promise(resolve => setImmediate(resolve));
+  const form = getElementById('invite-form');
+  const allowed = ['owner', 'admin'].includes(role);
+  expect(form.hidden).toBe(!allowed);
+  if (!allowed) return;
+
+  const email = getElementById('invite-email');
+  email.value = 'buyer@example.com';
+  await form.addEventListener.mock.calls[0][1]({ preventDefault() {} });
+  expect(request).toHaveBeenCalledWith('/api/team/members', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ss_live_fixture', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'buyer@example.com', role: 'member' }),
+  });
+  expect(email.value).toBe('');
+  expect(request.mock.calls.filter(([url]) => url === '/api/team/members')).toHaveLength(3);
+
+  request.mockRejectedValueOnce(new Error('Offline'));
+  email.value = 'second@example.com';
+  await form.addEventListener.mock.calls[0][1]({ preventDefault() {} });
+  expect(email.value).toBe('second@example.com');
+  expect(getElementById('invite-submit').disabled).toBe(false);
+  expect(getElementById('invite-result').textContent).toContain('Could not confirm');
+});
