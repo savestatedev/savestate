@@ -380,6 +380,7 @@ describe('production Stripe mode', () => {
     [proPrice, 'pro', teamPrice],
     [teamPrice, 'team', teamPrice],
     [teamPrice, 'team', proPrice],
+    [teamPrice, 'team', 'price_other_product'],
   ])('honors the Payment Link purchase of %s (%s) when %s is past due', async (price, tier, currentPrice) => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       status: 'past_due', items: { data: [{ price: { id: currentPrice } }] },
@@ -393,6 +394,21 @@ describe('production Stripe mode', () => {
     expect(db.store.accounts).toBe(1);
     expect(vi.mocked(createAccount).mock.lastCall?.[0].tier).toBe(tier);
     expect(stripeState.listLineItems).toHaveBeenCalledWith('link_checkout');
+  });
+
+  it('ignores an unrelated past-due Payment Link on the shared Stripe account', async () => {
+    const other = { price: { id: 'price_other_product' } };
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'past_due', items: { data: [other] },
+    });
+    stripeState.listLineItems.mockReturnValueOnce([other]);
+    await fulfillCheckoutSession({
+      id: 'other_checkout', payment_link: 'link', payment_status: 'paid',
+      customer: 'customer', subscription: 'subscription', customer_email: 'buyer@example.com',
+    } as Stripe.Checkout.Session);
+
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has('other_checkout')).toBe(false);
   });
 
   it('retries a paid Payment Link when a missing line price could hide Team', async () => {
