@@ -890,6 +890,9 @@ describe('GET /v1/keys/claims/:id', () => {
     { 'sec-purpose': 'prefetch' },
     { 'sec-purpose': 'prefetch;prerender' },
     { purpose: 'prefetch' },
+    { 'x-moz': 'prefetch' },
+    { 'x-purpose': 'preview' },
+    { purpose: 'preview' },
   ])('preserves the paid key for the agent after browser prefetch %j', async headers => {
     db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
     const query = { id: claimId };

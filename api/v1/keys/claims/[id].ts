@@ -40,8 +40,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   // A speculative GET must leave the one-time key for the agent.
-  const purposes = [req.headers['sec-purpose'], req.headers.purpose];
-  if (purposes.some(value => /\bprefetch\b/i.test(String(value)))) {
+  const purposes = [
+    req.headers['sec-purpose'], req.headers.purpose,
+    req.headers['x-purpose'], req.headers['x-moz'],
+  ];
+  if (purposes.some(value => /\b(?:prefetch|preview)\b/i.test(String(value)))) {
     return res.status(204).end();
   }
 
