@@ -763,7 +763,10 @@ describe('production Stripe mode', () => {
     expect(stripeState.retrieveCustomer).not.toHaveBeenCalled();
   });
 
-  it('retains signed Team checkout references when payment confirmation omits them', async () => {
+  it.each([
+    ['omits them', {}],
+    ['returns null IDs', { customer: null, subscription: null }],
+  ] as const)('retains signed Team checkout references when payment confirmation %s', async (_, references) => {
     const id = 'partial_confirmation';
     stripeState.constructEvent.mockReturnValueOnce({
       type: 'checkout.session.async_payment_succeeded', livemode: true,
@@ -772,7 +775,7 @@ describe('production Stripe mode', () => {
         customer_email: 'buyer@example.com', payment_link: 'link', payment_status: 'unpaid',
       } },
     });
-    stripeState.retrieveSession.mockResolvedValueOnce({ id, payment_status: 'paid' });
+    stripeState.retrieveSession.mockResolvedValue({ id, payment_status: 'paid', ...references });
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       status: 'active', items: { data: [{ price: { id: teamPrice } }] },
     });
@@ -783,7 +786,7 @@ describe('production Stripe mode', () => {
     expect(res.statusCode).toBe(200);
     expect(db.store.accounts).toBe(1);
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
-      email: 'buyer@example.com', tier: 'team', stripeSubscriptionId: 'subscription',
+      email: 'buyer@example.com', tier: 'team', stripeCustomerId: 'customer', stripeSubscriptionId: 'subscription',
     }));
   });
 
