@@ -197,3 +197,35 @@ it.each(['owner', 'admin', 'member', 'viewer'])('handles Team dashboard invitati
   expect(getElementById('invite-submit').disabled).toBe(false);
   expect(getElementById('invite-result').textContent).toContain('Could not confirm');
 });
+
+it('starts new Team setup without the previous buyer’s roster or owner', async () => {
+  const { context, getElementById, fetch } = dashboard('available');
+  const account = () => Response.json({ tier: 'team', storage: { used: 0, limit: 100 } });
+  fetch.mockResolvedValueOnce(account())
+    .mockResolvedValueOnce(Response.json({ items: [] }))
+    .mockResolvedValueOnce(Response.json({ team: { name: 'Studio' }, role: 'owner' }))
+    .mockResolvedValueOnce(Response.json({ members: [
+      { role: 'owner', email: 'owner@example.com', invitedAt: '2026-12-01' },
+    ] }))
+    .mockResolvedValueOnce(account())
+    .mockResolvedValueOnce(Response.json({ items: [] }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  runInNewContext(script, context);
+  const submit = getElementById('login-form').addEventListener.mock.calls[0][1];
+  async function login(key: string) {
+    getElementById('api-key').value = key;
+    await submit({ preventDefault() {} });
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  await login('ss_live_old');
+  expect(getElementById('team-owner').textContent).toBe('owner@example.com');
+  expect(getElementById('team-members-body').innerHTML).toContain('owner@example.com');
+  runInNewContext('logout()', context);
+  await login('ss_live_new');
+  expect(getElementById('team-members-loading').innerHTML).toContain('Create your team');
+  for (const id of ['team-name', 'team-owner', 'team-role']) {
+    expect(getElementById(id).textContent).toBe('—');
+  }
+  expect(getElementById('team-members-body').innerHTML).toBe('');
+  expect(getElementById('invite-form').hidden).toBe(true);
+});
