@@ -229,3 +229,37 @@ it('starts new Team setup without the previous buyer’s roster or owner', async
   expect(getElementById('team-members-body').innerHTML).toBe('');
   expect(getElementById('invite-form').hidden).toBe(true);
 });
+
+it.each(['lost response', 'existing membership', 'audit failure', 'unsaved team'])('checks membership before opening invitations after Team creation with %s', async outcome => {
+  const { context, fetch, getElementById } = dashboard('available');
+  Object.assign(context, { prompt: () => 'Studio', alert: vi.fn() });
+  runInNewContext(script, context);
+  fetch.mockResolvedValueOnce(Response.json({ tier: 'team', email: 'owner@example.com', storage: { used: 0, limit: 100 } }))
+    .mockResolvedValueOnce(Response.json({ items: [] }))
+    .mockResolvedValueOnce(Response.json({}, { status: 404 }));
+  getElementById('api-key').value = 'ss_live_fixture';
+  await getElementById('login-form').addEventListener.mock.calls[0][1]({ preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+  expect(getElementById('invite-form').hidden).toBe(true);
+
+  if (outcome === 'unsaved team') {
+    fetch.mockRejectedValueOnce(new Error('Offline'))
+      .mockResolvedValueOnce(Response.json({}, { status: 404 }));
+    await runInNewContext('createTeam()', context);
+    expect(getElementById('invite-form').hidden).toBe(true);
+    expect(getElementById('team-members-loading').innerHTML).toContain('Could not confirm team creation');
+    expect(getElementById('team-members-loading').innerHTML).toContain('Create your team');
+    return;
+  }
+
+  if (outcome === 'lost response') fetch.mockRejectedValueOnce(new Error('Disconnected'));
+  else fetch.mockResolvedValueOnce(Response.json({}, { status: outcome === 'audit failure' ? 500 : 409 }));
+  fetch.mockResolvedValueOnce(Response.json({ team: { name: 'Studio' }, role: 'owner' }))
+    .mockResolvedValueOnce(Response.json({ members: [] }));
+  await runInNewContext('createTeam()', context);
+
+  expect(getElementById('team-name').textContent).toBe('Studio');
+  expect(getElementById('invite-form').hidden).toBe(false);
+  const requests = fetch.mock.calls as [string, RequestInit?][];
+  expect(requests.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
+});
