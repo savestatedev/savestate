@@ -142,6 +142,11 @@ function smtpSend(opts: {
       rejectUnauthorized: true,
     }, () => {
       let buffer = '';
+      const authenticatePlain = (): void => {
+        const response = Buffer.from(`\0${opts.user}\0${opts.pass}`).toString('base64');
+        socket.write(`AUTH PLAIN ${response}\r\n`);
+        step = 4;
+      };
 
       socket.on('data', (chunk) => {
         if (timedOut) return;
@@ -153,6 +158,12 @@ function smtpSend(opts: {
 
         for (const line of lines) {
           const code = parseInt(line.slice(0, 3));
+          // Some relays advertise LOGIN but reject the mechanism before
+          // prompting. Never retry credentials after a failed login.
+          if (step === 2 && code === 504 && authMethods.has('PLAIN')) {
+            if (line[3] !== '-') authenticatePlain();
+            continue;
+          }
           if (code >= 400) {
             socket.end();
             return reject(new Error(`SMTP error: ${line}`));
@@ -182,9 +193,7 @@ function smtpSend(opts: {
               }
               // PLAIN sends both fields in one response over the verified TLS connection.
               if (authMethods.has('PLAIN') && !authMethods.has('LOGIN')) {
-                const response = Buffer.from(`\0${opts.user}\0${opts.pass}`).toString('base64');
-                socket.write(`AUTH PLAIN ${response}\r\n`);
-                step = 4;
+                authenticatePlain();
                 break;
               }
               socket.write(`AUTH LOGIN\r\n`);
