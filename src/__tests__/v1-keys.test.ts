@@ -1054,6 +1054,7 @@ describe('GET /v1/keys/claims/:id', () => {
     { 'user-agent': 'Slackbot-LinkExpanding 1.0' },
     { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' },
     { 'user-agent': 'TelegramBot (like TwitterBot)' },
+    { 'user-agent': 'WhatsApp/2.24.1 A' },
   ])('preserves the paid key for the agent after link preview %j', async headers => {
     db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
     const query = { id: claimId };
