@@ -1407,6 +1407,13 @@ async function deleteSnapshot(key) {
 }
 
 function logout() {
+  // A new Team buyer gets a 404 until setup, so no roster replaces the old one.
+  for (const id of ['team-name', 'team-owner', 'team-role']) {
+    document.getElementById(id).textContent = '—';
+  }
+  document.getElementById('team-members-body').innerHTML = '';
+  document.getElementById('team-members-loading').textContent = 'Loading members...';
+  document.getElementById('tier-badge').classList.remove('team');
   inviteForm.hidden = true;
   inviteButton.disabled = false;
   inviteEmail.value = '';
