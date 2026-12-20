@@ -420,6 +420,31 @@ describe('production Stripe mode', () => {
     expect(db.store.processed.has('refreshed_link')).toBe(true);
   });
 
+  it.each(['checkout.session.completed', 'checkout.session.async_payment_succeeded'])(
+    'keeps the signed Team Payment Link when %s refresh returns null',
+    async (type) => {
+      const id = 'paid_team_link';
+      stripeState.constructEvent.mockReturnValueOnce({
+        type, livemode: true, data: { object: {
+          id, payment_link: 'link', customer: 'customer', subscription: 'subscription',
+          customer_email: 'buyer@example.com',
+        } },
+      });
+      stripeState.retrieveSession.mockResolvedValueOnce({ id, payment_status: 'paid', payment_link: null });
+      stripeState.retrieveSubscription.mockResolvedValueOnce({
+        status: 'past_due', items: { data: [{ price: { id: proPrice } }] },
+      });
+      stripeState.listLineItems.mockReturnValueOnce([{ price: { id: teamPrice } }]);
+
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+      expect(res.statusCode).toBe(200);
+      expect(vi.mocked(createAccount).mock.lastCall?.[0].tier).toBe('team');
+      expect(stripeState.listLineItems).toHaveBeenCalledWith(id);
+    },
+  );
+
   it('ignores an unrelated past-due Payment Link on the shared Stripe account', async () => {
     const other = { price: { id: 'price_other_product' } };
     stripeState.retrieveSubscription.mockResolvedValueOnce({

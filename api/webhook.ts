@@ -82,19 +82,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded': {
         let session = event.data.object as Stripe.Checkout.Session;
-        // An incomplete completion event may be the only notice of an immediate payment.
-        if (event.type === 'checkout.session.completed' && !session.payment_status) {
+        const delayed = event.type === 'checkout.session.async_payment_succeeded';
+        if (!session.payment_status || (delayed && session.payment_status !== 'paid')) {
           const current = await getStripe().checkout.sessions.retrieve(session.id);
+          if (delayed && current.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
           if (!current.payment_status) throw new Error('Missing Checkout payment status');
+          // A null link on refresh must not erase proof of the original purchase.
+          const signedLink = session.payment_link;
           session = { ...session, ...current };
-        }
-        // Retries replay the same snapshot. Confirm a conflicting success
-        // against Checkout before acknowledging it or issuing a key.
-        if (event.type === 'checkout.session.async_payment_succeeded' && session.payment_status !== 'paid') {
-          const current = await getStripe().checkout.sessions.retrieve(session.id);
-          if (current.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
-          // Keep signed purchase references omitted from a partial Stripe response.
-          session = { ...session, ...current };
+          if (signedLink && !session.payment_link) session.payment_link = signedLink;
         }
         // Delayed payment methods can complete Checkout before funds clear.
         if (session.payment_status === 'paid') await fulfillCheckoutSession(session);
