@@ -89,7 +89,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!current.payment_status) throw new Error('Missing Checkout payment status');
           // A null link on refresh must not erase proof of the original purchase.
           const signedLink = session.payment_link;
+          const signedEmail = session.customer_details?.email || session.customer_email;
           session = { ...session, ...current };
+          // Keep the checkout inbox ahead of the customer's mutable profile email.
+          if (signedEmail && !session.customer_details?.email && !session.customer_email) {
+            session.customer_email = signedEmail;
+          }
           if (signedLink && !session.payment_link) session.payment_link = signedLink;
         }
         // Delayed payment methods can complete Checkout before funds clear.
