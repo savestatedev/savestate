@@ -415,9 +415,20 @@ footer a:hover { color: var(--blue); }
     </section>
 
     <section class="section">
-      <h2>What changes when you upgrade?</h2>
-      <p>Suppose you keep monthly snapshots on your laptop. If you lose the laptop, you also lose every copy stored only there. Pro includes 10 GB of cloud storage for $9/month. <a style="color: var(--blue)" href="/pricing#cli-setup">Connect your project</a> with the key sent after checkout.</p>
-      <p>On every plan, a scheduled snapshot reads the files you supply. To include chats from this month, request a fresh export and replace last month’s files before the next snapshot.</p>
+      <h2>Do you need a cloud copy?</h2>
+      <p>If you already keep a second copy on a separate drive, you can keep using the free CLI. If your laptop holds the only copy, losing it would also cost you your archive.</p>
+      <p>To budget for a year of monthly exports, multiply the size of your encrypted snapshot by 12. For example, twelve 2 MiB snapshots use 24 MiB, well within Pro’s 10 GB ($9/month). Team includes 50 GB total ($29/month). <a style="color: var(--blue)" href="/pricing#capacity">Estimate storage for your own snapshots</a> and leave room for longer conversations.</p>
+    </section>
+
+    <section class="section">
+      <h2>Upload your first ChatGPT snapshot after checkout</h2>
+      <p>In the same project folder, run <code>savestate login</code> and paste the API key from your checkout email at the prompt. Signing in leaves your snapshot on your laptop. Run these commands to upload the latest ChatGPT snapshot and check your cloud inventory.</p>
+      <div class="command-block">
+        <code>savestate cloud push --adapter chatgpt</code><br>
+        <code>savestate cloud list --json</code>
+      </div>
+      <p>Find the full snapshot ID from <code>savestate list</code> in the <code>snapshots</code> array. Keep your passphrase safe. You’ll need it to decrypt the archive.</p>
+      <p>For next month’s chats, request a fresh export, replace the files in <code>chatgpt-export</code>, then repeat the snapshot and upload steps.</p>
     </section>
 
     <!-- CTA -->
