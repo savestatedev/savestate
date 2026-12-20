@@ -166,9 +166,11 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   // buyer's email even when both subscription references were already present.
   let { customer, subscription } = session;
   let email = session.customer_details?.email || session.customer_email;
-  if ((!customer || !subscription) && session.mode !== 'subscription') return;
+  // A missing mode on a partial event does not rule out a paid subscription.
+  if (session.mode === 'payment' || session.mode === 'setup') return;
   if (!customer || !subscription || !email) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
+    if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
     // A partial event can also omit the link needed to price the original purchase.
     if (!session.payment_link) {
       session = { ...session, payment_link: current.payment_link ?? null };
