@@ -184,7 +184,7 @@ async function handleInviteMember(account: Account, req: VercelRequest, res: Ver
     await sendEmail({
       to: email,
       subject: `You've been invited to join ${team.name} on SaveState`,
-      html: inviteEmailHtml({ teamName: team.name, inviterEmail: account.email, role }),
+      html: inviteEmailHtml({ teamName: team.name, inviterEmail: account.email, role, linked: !!member.account_id }),
     });
   } catch (err) {
     console.error(`Failed to send invite email to ${email}:`, err);
@@ -280,7 +280,7 @@ function readJsonBody(req: VercelRequest): Record<string, unknown> {
   return {};
 }
 
-function inviteEmailHtml(params: { teamName: string; inviterEmail: string; role: TeamRole }): string {
+function inviteEmailHtml(params: { teamName: string; inviterEmail: string; role: TeamRole; linked: boolean }): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -302,8 +302,9 @@ function inviteEmailHtml(params: { teamName: string; inviterEmail: string; role:
     <div class="card">
       <h1>You've been invited to join ${escapeHtml(params.teamName)}</h1>
       <p>${escapeHtml(params.inviterEmail)} invited you to join their SaveState team as <strong>${escapeHtml(params.role)}</strong>.</p>
-      <p>To accept, sign up at <a href="https://savestate.dev/#pricing">savestate.dev</a> with this email address. Once you have an API key, run:</p>
-      <p><code>savestate team status</code></p>
+      ${params.linked
+        ? '<p>Your SaveState account is linked. Run <code>savestate login</code> with your existing API key, then <code>savestate team status</code> to check your membership.</p>'
+        : '<p>If you need a SaveState account, <a href="https://savestate.dev/pricing">choose a plan</a> using this exact email address. Once you receive your API key, ask the inviter to resend the invitation to link your account. Keep your key private.</p>'}
       <p style="color: #999; font-size: 13px;">Note: snapshots remain encrypted with each user's own passphrase. Role-scoped decryption is coming in a future release.</p>
     </div>
   </div>

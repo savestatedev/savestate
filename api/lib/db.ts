@@ -445,6 +445,19 @@ export async function addTeamMember(params: {
   const sql = getDb();
   const account = await getAccountByEmail(params.email);
 
+  // An owner can resend after checkout. Keep the original invitation and
+  // its audit history, without changing any already-linked member's role.
+  if (account) {
+    const linked = await sql`
+      UPDATE team_members
+      SET account_id = ${account.id}::uuid, role = ${params.role}
+      WHERE team_id = ${params.teamId}::uuid AND email = ${params.email}
+        AND account_id IS NULL
+      RETURNING *
+    `;
+    if (linked.length) return linked[0] as unknown as TeamMember;
+  }
+
   const inserted = account
     ? await sql`
         INSERT INTO team_members (team_id, account_id, email, role)
