@@ -301,6 +301,22 @@ ul.benefits li::before {
   margin-bottom: 24px;
 }
 
+.plan-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+  margin: 24px 0;
+}
+
+.plan-options > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.plan-options .btn { margin-top: auto; }
+.cta-section p a { color: var(--blue); }
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -427,11 +443,20 @@ footer a:hover { color: var(--blue); }
     </section>
 
     <section class="cta-section">
-      <h2>When the chat dies, your agent still knows.</h2>
-      <p>Pro is $9/month. Encrypted portable memory.</p>
-      <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="compare-supermemory-pro-checkout">
-        Subscribe to Pro →
-      </a>
+      <h2>Which SaveState plan fits your archives?</h2>
+      <div class="plan-options">
+        <div>
+          <h3>Pro · $9/month</h3>
+          <p>Keep up to 10 GB of your own encrypted snapshots in cloud storage.</p>
+          <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="compare-supermemory-pro-checkout">Subscribe to Pro →</a>
+        </div>
+        <div>
+          <h3>Team · $29/month</h3>
+          <p>Choose Team to invite members or keep more than 10 GB. The plan includes 50 GB total across the team.</p>
+          <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="btn" data-cta="compare-supermemory-team-checkout">Subscribe to Team →</a>
+        </div>
+      </div>
+      <p><a href="/pricing#capacity">Estimate storage</a> using your average snapshot size and the number of copies you want to keep.</p>
       <p style="margin-top: 16px; font-size: 14px;"><a href="https://www.npmjs.com/package/@savestate/cli" target="_blank" rel="noopener" data-cta="compare-supermemory-npm-secondary">Prefer the CLI first? npm install -g @savestate/cli</a></p>
     </section>
 
