@@ -556,14 +556,23 @@ describe('production Stripe mode', () => {
     expect(db.store.processed.has('checkout_partial')).toBe(false);
   });
 
-  it('recovers a paid subscription checkout missing its subscription ID before acknowledging delivery', async () => {
+  it('ignores a partial paid event when Checkout confirms a one-time payment', async () => {
+    stripeState.retrieveSession.mockResolvedValueOnce({ mode: 'payment', subscription: null });
+    await fulfillCheckoutSession({
+      id: 'one_time', payment_status: 'paid', customer: 'customer',
+    } as Stripe.Checkout.Session);
+    expect(stripeState.retrieveSession).toHaveBeenCalledWith('one_time');
+    expect(db.store.accounts).toBe(0);
+  });
+
+  it.each(['subscription', undefined])('recovers a paid checkout missing its subscription ID with mode %s', async (mode) => {
     vi.mocked(sendEmail).mockClear();
     const deliver = async () => {
       stripeState.constructEvent.mockReturnValueOnce({
         type: 'checkout.session.completed',
         livemode: true,
         data: { object: {
-          id: 'checkout_incomplete', mode: 'subscription', payment_status: 'paid',
+          id: 'checkout_incomplete', mode, payment_status: 'paid',
           customer: 'customer', customer_email: 'buyer@example.com', subscription: null,
         } },
       });
