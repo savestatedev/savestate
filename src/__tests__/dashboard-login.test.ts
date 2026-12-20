@@ -263,3 +263,27 @@ it.each(['lost response', 'existing membership', 'audit failure', 'unsaved team'
   const requests = fetch.mock.calls as [string, RequestInit?][];
   expect(requests.filter(([, options]) => options?.method === 'POST')).toHaveLength(1);
 });
+
+it('guides a paid buyer through the first cloud push and shows the upload on refresh', async () => {
+  const { context, getElementById, fetch } = dashboard('available');
+  Object.assign(context.document, {
+    createElement: () => ({ style: {}, setAttribute: vi.fn(), addEventListener: vi.fn() }),
+  });
+  getElementById('timeline-track').appendChild = vi.fn();
+  runInNewContext(script, context);
+  getElementById('api-key').value = 'ss_live_fixture';
+  await getElementById('login-form').addEventListener.mock.calls[0][1]({ preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+
+  expect(getElementById('snapshots-empty').style.display).toBe('block');
+  const guide = html.split('id="snapshots-empty"')[1].split('<table')[0];
+  expect(guide).toMatch(/savestate login[\s\S]*savestate snapshot[\s\S]*savestate cloud push/);
+
+  fetch.mockResolvedValueOnce(Response.json({ items: [
+    { key: 'first.saf.enc', size: 42, lastModified: '2026-12-20T00:00:00Z' },
+  ] }));
+  await runInNewContext('refreshSnapshots()', context);
+  expect(getElementById('snapshots-empty').style.display).toBe('none');
+  expect(getElementById('snapshots-table').style.display).toBe('table');
+  expect(getElementById('snapshots-body').innerHTML).toContain('first.saf.enc');
+});
