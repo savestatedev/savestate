@@ -944,7 +944,10 @@ describe('GET /v1/keys/claims/:id', () => {
     { 'x-moz': 'prefetch' },
     { 'x-purpose': 'preview' },
     { purpose: 'preview' },
-  ])('preserves the paid key for the agent after browser prefetch %j', async headers => {
+    { 'user-agent': 'Slackbot-LinkExpanding 1.0' },
+    { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' },
+    { 'user-agent': 'TelegramBot (like TwitterBot)' },
+  ])('preserves the paid key for the agent after link preview %j', async headers => {
     db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
     const query = { id: claimId };
     const preview = mockRes();
