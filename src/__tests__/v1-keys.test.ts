@@ -738,6 +738,31 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
+  it('keeps the checkout inbox when payment refresh clears customer details', async () => {
+    const id = 'delayed_inbox';
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.async_payment_succeeded', livemode: true,
+      data: { object: {
+        id, mode: 'subscription', customer: 'customer', subscription: 'subscription',
+        customer_details: { email: 'buyer@example.com' }, payment_status: 'unpaid',
+      } },
+    });
+    stripeState.retrieveSession.mockResolvedValue({
+      id, payment_status: 'paid', customer_details: null, customer_email: null,
+    });
+    stripeState.retrieveCustomer.mockResolvedValueOnce({ email: 'profile@example.com' });
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: proPrice } }] },
+    });
+
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(vi.mocked(createAccount).mock.lastCall?.[0].email).toBe('buyer@example.com');
+    expect(stripeState.retrieveCustomer).not.toHaveBeenCalled();
+  });
+
   it('retains signed Team checkout references when payment confirmation omits them', async () => {
     const id = 'partial_confirmation';
     stripeState.constructEvent.mockReturnValueOnce({
