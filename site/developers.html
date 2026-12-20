@@ -151,10 +151,19 @@
     <h2 id="off-machine">Keep a copy off your development machine</h2>
     <p>The restore above uses a snapshot on the same disk as your project. If that disk fails, you could lose both copies. For a one-time move, <a href="/blog/how-to-move-savestate-memory-between-two-machines">copy the encrypted archive to a second machine</a>. For SaveState cloud storage, choose a monthly plan.</p>
     <ul>
-      <li><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro · $9/month</a> for your own development backups.</li>
-      <li><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team · $29/month</a> for shared project backups.</li>
+      <li><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro · $9/month</a> for 10 GB of personal cloud storage.</li>
+      <li><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team · $29/month</a> for 50 GB total when you need more space or want to invite teammates.</li>
     </ul>
-    <p>Use an email address you can access at checkout. Enter the API key from your welcome email in the <a href="/dashboard">dashboard</a> to check your plan. Keep your archive passphrase separately. You still need it to restore your files.</p>
+    <p>For multiple projects, <a href="/pricing#capacity">estimate your storage needs</a> before checkout. Use an inbox you can access for the welcome email.</p>
+
+    <h3>Upload the snapshot you just restored</h3>
+    <p>Signing in to the <a href="/dashboard">dashboard</a> lets you check your plan. Your snapshot stays local until you upload it. In the same project folder, run <code>npx @savestate/cli login</code> and enter the API key from your welcome email at the prompt. Keep <code>.savestate/config.json</code> out of version control because it stores your key.</p>
+    <p>Replace <code>SNAPSHOT_ID</code> with the full ID printed when you created the snapshot labeled <code>first</code>.</p>
+    <div class="terminal-block">
+      <pre><code>npx @savestate/cli cloud push --id SNAPSHOT_ID
+npx @savestate/cli cloud list --json</code></pre>
+    </div>
+    <p>Look for the same full ID in the <code>snapshots</code> array. If it’s missing, keep your local archive and check the upload result and your account in the dashboard. Save the archive passphrase separately so you can restore on another machine.</p>
 
     <h2 id="next">Next</h2>
     <ul>
