@@ -590,6 +590,22 @@ describe('production Stripe mode', () => {
     expect(db.store.accounts).toBe(0);
   });
 
+  it('uses the collected inbox when recovering a paid Team subscription ID', async () => {
+    stripeState.retrieve = {
+      status: 'complete', payment_status: 'paid', subscription: 'sub_recovered',
+      customer_details: { email: 'buyer@example.com' },
+    };
+    await fulfillCheckoutSession({
+      id: 'recovered_inbox', mode: 'subscription', payment_status: 'paid',
+      customer: 'customer', customer_email: 'prefill@example.com', subscription: null,
+    } as Stripe.Checkout.Session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      stripeSubscriptionId: 'sub_recovered', tier: 'team', email: 'buyer@example.com',
+    }));
+    expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
   it.each(['subscription', undefined])('recovers a paid checkout missing its subscription ID with mode %s', async (mode) => {
     vi.mocked(sendEmail).mockClear();
     const deliver = async () => {

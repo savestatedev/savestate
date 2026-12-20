@@ -181,7 +181,8 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
     }
     customer ??= current.customer;
     subscription ??= current.subscription;
-    email ||= current.customer_details?.email || current.customer_email;
+    email = session.customer_details?.email || current.customer_details?.email
+      || session.customer_email || current.customer_email;
     if (!customer || !subscription) throw new Error('Missing checkout customer or subscription');
   }
 
