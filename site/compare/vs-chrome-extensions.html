@@ -441,11 +441,17 @@ footer a:hover { color: var(--blue); }
       </div>
       
       <p><strong>SaveState CLI runs entirely on your machine.</strong> It doesn't run in your browser, doesn't have access to your browsing activity, and only touches the data you explicitly tell it to backup.</p>
-      
+    </section>
+
+    <section class="section">
+      <h2>Try a ChatGPT backup before you switch</h2>
+      <p>Keep your extension installed while you try the free CLI. In ChatGPT, go to Settings → Data Controls → Export Data. Unzip the download into a new folder and open a terminal where you see <code>conversations.json</code>.</p>
       <div class="command-block">
-        <code><span class="prompt"># SaveState runs locally — no browser extension needed</span></code><br>
+        <code><span class="prompt">$ </span>npm install -g @savestate/cli</code><br>
+        <code><span class="prompt">$ </span>savestate init</code><br>
         <code><span class="prompt">$ </span>savestate snapshot --adapter chatgpt</code>
       </div>
+      <p>The snapshot covers the export you downloaded. To include later chats, request a fresh export and repeat the snapshot step. Scheduling the command alone will keep reading the same files.</p>
     </section>
 
     <!-- AI Coding Agents -->
@@ -503,16 +509,13 @@ footer a:hover { color: var(--blue); }
       <p>But if you're a developer working with multiple AI tools, need automation, or care about security — <strong>SaveState CLI is the better choice.</strong></p>
     </section>
 
-    <!-- Benefits Summary -->
     <section class="section">
-      <h2>Why Developers Choose SaveState CLI</h2>
+      <h2>What would it cost to keep a cloud copy?</h2>
+      <p>Local snapshots are free. For cloud storage, check the size of the encrypted <code>.saf.enc</code> file. For example, keeping 12 monthly snapshots at 500 MiB each takes 6,000 MiB and fits in Pro. Keeping 24 takes 12,000 MiB and would require Team at that size.</p>
+      <p><a href="/pricing#capacity" style="color: var(--blue)">Calculate storage for your snapshots</a> using the number of copies you want to keep. Leave room for your chat history to grow.</p>
       <ul class="benefits">
-        <li><strong>Better security:</strong> Runs locally, not in browser sandbox</li>
-        <li><strong>More platforms:</strong> Works with AI coding agents and desktop apps</li>
-        <li><strong>Automation:</strong> Scriptable, cron-friendly, CI/CD ready</li>
-        <li><strong>Migration:</strong> Move between AI platforms freely</li>
-        <li><strong>Open source:</strong> Audit the code yourself</li>
-        <li><strong>Developer-first:</strong> Built by developers, for developers</li>
+        <li><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" style="color: var(--blue)">Pro · $9/month</a> for up to 10 GB of cloud storage.</li>
+        <li><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" style="color: var(--blue)">Team · $29/month</a> for up to 50 GB total or to invite teammates.</li>
       </ul>
     </section>
 
