@@ -81,7 +81,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded': {
-        const session = event.data.object as Stripe.Checkout.Session;
+        let session = event.data.object as Stripe.Checkout.Session;
+        // Retries replay the same snapshot. Confirm a conflicting success
+        // against Checkout before acknowledging it or issuing a key.
+        if (event.type === 'checkout.session.async_payment_succeeded' && session.payment_status !== 'paid') {
+          session = await getStripe().checkout.sessions.retrieve(session.id);
+          if (session.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
+        }
         // Delayed payment methods can complete Checkout before funds clear.
         if (session.payment_status === 'paid') await fulfillCheckoutSession(session);
         break;
