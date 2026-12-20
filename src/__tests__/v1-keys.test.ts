@@ -677,6 +677,30 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
+  it('retains signed Team checkout references when payment confirmation omits them', async () => {
+    const id = 'partial_confirmation';
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.async_payment_succeeded', livemode: true,
+      data: { object: {
+        id, mode: 'subscription', customer: 'customer', subscription: 'subscription',
+        customer_email: 'buyer@example.com', payment_link: 'link', payment_status: 'unpaid',
+      } },
+    });
+    stripeState.retrieveSession.mockResolvedValueOnce({ id, payment_status: 'paid' });
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: teamPrice } }] },
+    });
+
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(db.store.accounts).toBe(1);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      email: 'buyer@example.com', tier: 'team', stripeSubscriptionId: 'subscription',
+    }));
+  });
+
   it('waits for delayed payment and fulfills the checkout once', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.mocked(sendEmail).mockClear();

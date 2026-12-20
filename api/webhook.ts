@@ -85,8 +85,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // Retries replay the same snapshot. Confirm a conflicting success
         // against Checkout before acknowledging it or issuing a key.
         if (event.type === 'checkout.session.async_payment_succeeded' && session.payment_status !== 'paid') {
-          session = await getStripe().checkout.sessions.retrieve(session.id);
-          if (session.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
+          const current = await getStripe().checkout.sessions.retrieve(session.id);
+          if (current.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
+          // Keep signed purchase references omitted from a partial Stripe response.
+          session = { ...session, ...current };
         }
         // Delayed payment methods can complete Checkout before funds clear.
         if (session.payment_status === 'paid') await fulfillCheckoutSession(session);
