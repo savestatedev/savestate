@@ -398,7 +398,10 @@ describe('production Stripe mode', () => {
     expect(stripeState.listLineItems).toHaveBeenCalledWith('link_checkout');
   });
 
-  it('honors paid Team when a session refresh reveals the Payment Link', async () => {
+  it.each([
+    ['missing references', {}],
+    ['complete buyer details', { customer: 'customer', subscription: 'subscription' }],
+  ] as const)('recovers the omitted Team Payment Link with %s', async (_, references) => {
     stripeState.retrieveSession.mockResolvedValueOnce({
       customer: 'customer', subscription: 'subscription', payment_link: 'link',
     });
@@ -408,7 +411,7 @@ describe('production Stripe mode', () => {
     stripeState.listLineItems.mockReturnValueOnce([{ price: { id: teamPrice } }]);
 
     await fulfillCheckoutSession({
-      id: 'refreshed_link', mode: 'subscription', payment_status: 'paid',
+      ...references, id: 'refreshed_link', mode: 'subscription', payment_status: 'paid',
       customer_email: 'buyer@example.com',
     } as Stripe.Checkout.Session);
 

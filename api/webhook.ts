@@ -162,8 +162,8 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   if (!customer || !subscription || !email) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     // A partial event can also omit the link needed to price the original purchase.
-    if (!session.payment_link && current.payment_link) {
-      session = { ...session, payment_link: current.payment_link };
+    if (!session.payment_link) {
+      session = { ...session, payment_link: current.payment_link ?? null };
     }
     customer ??= current.customer;
     subscription ??= current.subscription;
@@ -264,8 +264,14 @@ async function resolvePaidTier(
   // Pro checkout processed would prevent a retry from applying that upgrade.
   if (agentCheckout && subscription.status !== 'active') return 'pro';
   const incompletePricing = missingSubscriptionPrice(subscription);
-  const usePurchase = !agentCheckout && session.payment_link &&
-    (subscription.status === 'past_due' || subscription.status === 'unpaid');
+  const overdue = subscription.status === 'past_due' || subscription.status === 'unpaid';
+  // A partial event can include all buyer details but omit the Payment Link.
+  // An explicit null already rules out a link and needs no extra Stripe call.
+  let paymentLink = session.payment_link;
+  if (overdue && paymentLink === undefined) {
+    paymentLink = (await getStripe().checkout.sessions.retrieve(session.id)).payment_link;
+  }
+  const usePurchase = overdue && paymentLink;
   if (!usePurchase && incompletePricing) {
     throw new Error('Checkout subscription is missing its price');
   }
