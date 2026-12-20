@@ -1064,7 +1064,7 @@ inviteForm.addEventListener('submit', async event => {
   }
 });
 
-async function loadTeam() {
+async function loadTeam(confirmCreation = false) {
   const revision = authRevision;
   inviteForm.hidden = true;
   const membersLoading = document.getElementById('team-members-loading');
@@ -1082,7 +1082,7 @@ async function loadTeam() {
       // Account is on Team tier but hasn't created a team yet.
       membersLoading.innerHTML = `
         <div style="text-align:center;">
-          <p style="margin-bottom: 16px;">No team yet.</p>
+          <p style="margin-bottom: 16px;">${confirmCreation ? 'Could not confirm team creation. No team found for this account.' : 'No team yet.'}</p>
           <button class="btn sm" onclick="createTeam()">Create your team</button>
         </div>`;
       return;
@@ -1126,6 +1126,11 @@ async function loadTeam() {
 async function createTeam() {
   const name = prompt('Team name:', `${account.email}'s Team`);
   if (!name) return;
+  const revision = authRevision;
+  const loading = document.getElementById('team-members-loading');
+  loading.textContent = 'Creating team…';
+  // The server may have saved the team before the response was lost or
+  // the audit log failed. Read membership before offering another POST.
   const res = await fetch(`${API_BASE}/team`, {
     method: 'POST',
     headers: {
@@ -1133,13 +1138,15 @@ async function createTeam() {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ name }),
-  });
-  if (res.ok) {
-    loadTeam();
-  } else {
-    const data = await res.json().catch(() => ({}));
-    alert(data.error || 'Failed to create team');
+  }).catch(() => null);
+  if (revision !== authRevision) return;
+  if (!res || res.ok || res.status === 409 || res.status >= 500) {
+    return loadTeam(true);
   }
+  const data = await res.json().catch(() => ({}));
+  if (revision !== authRevision) return;
+  alert(data.error || 'Failed to create team');
+  return loadTeam();
 }
 
 async function refreshTeam() {
