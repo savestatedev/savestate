@@ -82,6 +82,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded': {
         let session = event.data.object as Stripe.Checkout.Session;
+        // An incomplete completion event may be the only notice of an immediate payment.
+        if (event.type === 'checkout.session.completed' && !session.payment_status) {
+          const current = await getStripe().checkout.sessions.retrieve(session.id);
+          if (!current.payment_status) throw new Error('Missing Checkout payment status');
+          session = { ...session, ...current };
+        }
         // Retries replay the same snapshot. Confirm a conflicting success
         // against Checkout before acknowledging it or issuing a key.
         if (event.type === 'checkout.session.async_payment_succeeded' && session.payment_status !== 'paid') {
