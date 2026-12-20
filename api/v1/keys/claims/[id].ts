@@ -53,14 +53,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(404).json({ error: 'claim_not_found' });
   }
 
-  try {
-    await initDb();
-  } catch (err) {
-    console.error('GET /v1/keys/claims initDb failed:', err instanceof Error ? err.message : err);
-    return res.status(503).json({ error: 'Claim store unavailable' });
+  const base = publicBaseUrl(req);
+  function storeUnavailable() {
+    res.setHeader('Retry-After', '5');
+    return res.status(503).json({
+      error: 'claim_store_unavailable',
+      claim_url: claimUrl(base, claimId),
+    });
   }
 
-  const claim = await getKeyClaim(claimId);
+  let claim;
+  try {
+    await initDb();
+    claim = await getKeyClaim(claimId);
+  } catch {
+    return storeUnavailable();
+  }
+
   if (!claim) {
     return res.status(404).json({ error: 'claim_not_found' });
   }
@@ -70,7 +79,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: 'Live checkout unavailable' });
   }
 
-  const base = publicBaseUrl(req);
   const self = claimUrl(base, claim.id);
   const expired = new Date(claim.expires_at).getTime() < Date.now();
 
@@ -109,7 +117,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(303).end();
     }
 
-    const apiKey = await consumeKeyClaim(claim.id);
+    let apiKey;
+    try {
+      apiKey = await consumeKeyClaim(claim.id);
+    } catch {
+      // The write may have committed. Recheck the same claim on the next poll.
+      return storeUnavailable();
+    }
     if (!apiKey) {
       return res.status(409).json({ error: 'already_claimed' });
     }

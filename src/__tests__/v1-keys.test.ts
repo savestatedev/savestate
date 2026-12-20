@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type Stripe from 'stripe';
-import type { KeyClaim } from '../../api/lib/db.js';
+import { initDb, getKeyClaim, consumeKeyClaim, type KeyClaim } from '../../api/lib/db.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -824,6 +824,28 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(body.pay_url).toBe(sessionUrl);
     expect(body.human_pay_url).toBe(sessionUrl);
     expect(body.claim_url).toBe(`https://savestate.dev/v1/keys/claims/${claimId}`);
+  });
+
+  it.each([
+    ['initialization', initDb],
+    ['lookup', getKeyClaim],
+    ['pickup', consumeKeyClaim],
+  ] as const)('retries the paid claim after a store failure during %s', async (_, operation) => {
+    db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
+    vi.mocked(operation).mockRejectedValueOnce(new Error('store offline'));
+    const req = mockReq({ method: 'GET', query: { id: claimId } });
+    const res = mockRes();
+    await claimHandler(req, res);
+    expect(res).toMatchObject({
+      statusCode: 503,
+      headers: { 'Retry-After': '5', 'Cache-Control': 'no-store' },
+      body: { error: 'claim_store_unavailable', claim_url: `https://savestate.dev/v1/keys/claims/${claimId}` },
+    });
+    expect(res.body).not.toHaveProperty('pay_url');
+
+    const retry = mockRes();
+    await claimHandler(req, retry);
+    expect(retry.body).toEqual({ api_key: 'fixture', claimed: true });
   });
 
   it('retries the same claim without requesting payment when Stripe status is unavailable', async () => {
