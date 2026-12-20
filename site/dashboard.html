@@ -476,7 +476,7 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
 /* Empty State */
 .empty-state {
   text-align: center;
-  padding: 64px 24px;
+  padding: 32px 24px;
   color: var(--text-muted);
 }
 
@@ -487,7 +487,19 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
   margin-bottom: 8px;
 }
 
+.empty-state ol {
+  max-width: 560px;
+  margin: 16px auto;
+  padding-left: 20px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.empty-state li + li { margin-top: 8px; }
+
 .empty-state code {
+  overflow-wrap: anywhere;
   background: var(--bg);
   padding: 4px 8px;
   border-radius: 4px;
@@ -869,7 +881,13 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
         </div>
         <div id="snapshots-empty" class="empty-state" style="display: none;">
           <h3>No cloud snapshots yet</h3>
-          <p>Run <code>savestate snapshot</code> with cloud storage enabled to back up your AI state.</p>
+          <p>Upload your first encrypted snapshot from your project folder.</p>
+          <ol>
+            <li>If you’re new to the CLI, install it with <code>npm install -g @savestate/cli</code>. Run <code>savestate init</code> only in a new SaveState project.</li>
+            <li>Run <code>savestate login</code> and paste your emailed API key at the prompt. Keep the <code>.savestate</code> directory out of version control.</li>
+            <li>Run <code>savestate snapshot</code> to create a local archive, or skip this step if your latest local snapshot is the one you want.</li>
+            <li>Run <code>savestate cloud push</code> to upload the latest local snapshot. Select <strong>Refresh</strong> above to check its name and size.</li>
+          </ol>
         </div>
         <table id="snapshots-table" style="display: none;">
           <thead>
