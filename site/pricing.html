@@ -30,7 +30,8 @@
   #capacity { padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
   #capacity h2 { margin-top: 0; }
   #capacity .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
-  #capacity input { display: block; width: 100%; margin-top: .4rem; padding: .65rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--text-dim); border-radius: var(--radius-sm); }
+  #capacity .inputs input { display: block; width: 100%; margin-top: .4rem; padding: .65rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--text-dim); border-radius: var(--radius-sm); }
+  #capacity .team-option { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; }
   #capacity output { display: block; margin-top: 1rem; }
 </style>
 </head>
@@ -148,7 +149,11 @@
           <input id="count" type="number" min="1" step="1" value="365">
         </label>
       </div>
-      <output for="size count"></output>
+      <label class="team-option">
+        <input id="create-team" type="checkbox">
+        I need to create a team and invite members
+      </label>
+      <output for="size count create-team"></output>
     </section>
 
     <h2 id="claim">Get the API key</h2>
@@ -185,6 +190,7 @@
 const capacity = document.getElementById('capacity');
 const size = capacity.querySelector('#size');
 const count = capacity.querySelector('#count');
+const createTeam = capacity.querySelector('#create-team');
 const result = capacity.querySelector('output');
 
 function estimateStorage() {
@@ -200,14 +206,16 @@ function estimateStorage() {
     return;
   }
 
-  const pro = total <= 10 * 1024;
+  const pro = !createTeam.checked && total <= 10 * 1024;
   const plan = pro ? 'pro' : 'team';
   const checkout = document.querySelector(`[data-cta="pricing-${plan}-checkout"]`);
   const link = document.createElement('a');
   link.href = checkout.href;
   link.textContent = pro ? 'Pro ($9/month)' : 'Team ($29/month)';
   const limit = pro ? '10,240' : '51,200';
-  result.replaceChildren(`Estimated storage of ${total.toLocaleString('en-US')} MiB fits within the ${limit} MiB limit on `, link, '.');
+  const usage = `${total.toLocaleString('en-US')} MiB of ${limit} MiB`;
+  const reason = createTeam.checked ? 'To create a team and invite members, choose ' : 'Your snapshots fit on ';
+  result.replaceChildren(reason, link, `. Estimated storage usage is ${usage}.`);
 }
 
 capacity.addEventListener('input', estimateStorage);
