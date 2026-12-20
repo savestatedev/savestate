@@ -738,7 +738,7 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
-  it('keeps the checkout inbox when payment refresh clears customer details', async () => {
+  it.each([null, 'prefill@example.com'])('keeps the checkout inbox when refresh leaves only prefill %s', async (prefill) => {
     const id = 'delayed_inbox';
     stripeState.constructEvent.mockReturnValueOnce({
       type: 'checkout.session.async_payment_succeeded', livemode: true,
@@ -748,7 +748,7 @@ describe('production Stripe mode', () => {
       } },
     });
     stripeState.retrieveSession.mockResolvedValue({
-      id, payment_status: 'paid', customer_details: null, customer_email: null,
+      id, payment_status: 'paid', customer_details: null, customer_email: prefill,
     });
     stripeState.retrieveCustomer.mockResolvedValueOnce({ email: 'profile@example.com' });
     stripeState.retrieveSubscription.mockResolvedValueOnce({
