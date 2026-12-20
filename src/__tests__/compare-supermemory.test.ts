@@ -20,6 +20,17 @@ describe('compare/vs-supermemory', () => {
     expect(page).toContain('Pro $9 per month, Team $29 per month');
   });
 
+  it('routes each plan to its own pricing page checkout destination', () => {
+    const pricing = read('pricing.html');
+    for (const plan of ['pro', 'team']) {
+      const destination = (html: string, source: string) =>
+        html.match(new RegExp(`<a href="([^"]+)"[^>]*data-cta="${source}-${plan}-checkout"`))?.[1];
+      const expected = destination(pricing, 'pricing');
+      expect(expected).toMatch(/^https:\/\/buy\.stripe\.com\//);
+      expect(destination(page, 'compare-supermemory')).toBe(expected);
+    }
+  });
+
   it('is in the sitemap and llms.txt', () => {
     expect(read('sitemap.xml')).toContain('https://savestate.dev/compare/vs-supermemory');
     expect(read('llms.txt')).toContain('https://savestate.dev/compare/vs-supermemory');
