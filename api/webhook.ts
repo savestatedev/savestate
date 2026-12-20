@@ -87,6 +87,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const current = await getStripe().checkout.sessions.retrieve(session.id);
           if (delayed && current.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
           if (!current.payment_status) throw new Error('Missing Checkout payment status');
+          // A payment refresh can return null for IDs already on the signed event.
+          current.customer ??= session.customer;
+          current.subscription ??= session.subscription;
+
           // A null link on refresh must not erase proof of the original purchase.
           const signedLink = session.payment_link;
           const signedEmail = session.customer_details?.email || session.customer_email;
