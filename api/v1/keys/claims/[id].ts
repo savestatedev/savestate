@@ -44,7 +44,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     req.headers['sec-purpose'], req.headers.purpose,
     req.headers['x-purpose'], req.headers['x-moz'],
   ];
-  if (purposes.some(value => /\b(?:prefetch|preview)\b/i.test(String(value)))) {
+  // Chat link previews can omit Purpose and send the same Accept header as an agent.
+  const chatPreview = /\b(?:Slackbot-LinkExpanding|Discordbot|TelegramBot)\b/i.test(
+    req.headers['user-agent'] ?? '',
+  );
+  if (chatPreview || purposes.some(value => /\b(?:prefetch|preview)\b/i.test(String(value)))) {
     return res.status(204).end();
   }
 
