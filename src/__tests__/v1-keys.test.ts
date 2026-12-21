@@ -227,6 +227,7 @@ beforeEach(() => {
   db.pending.clear();
   db.newAccount = true;
   db.store.accounts = 0;
+  stripeState.listItems.mockReset();
   stripeState.retrieveCustomer.mockReset();
   stripeState.retrieveSession.mockReset().mockImplementation(async () => stripeState.retrieve);
   stripeState.liveSession = false;
@@ -599,6 +600,27 @@ describe('production Stripe mode', () => {
 
     expect(db.store.accounts).toBe(0);
     expect(db.store.processed.has('checkout_pro')).toBe(false);
+  });
+
+  it.each(['embedded', 'later'])('delivers confirmed Team access before a subsequent Stripe outage (%s item)', async page => {
+    const team = { id: 'si_team', price: { id: teamPrice } };
+    const first = page === 'embedded' ? team : { id: 'si_pro', price: { id: proPrice } };
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      id: 'sub_team', status: 'active', items: { has_more: true, data: [first] },
+    });
+    stripeState.listItems.mockImplementationOnce(async function* () {
+      if (page === 'later') yield team;
+      throw new Error('Next Stripe page unavailable');
+    });
+
+    await fulfillCheckoutSession({
+      id: 'checkout_team', customer: 'customer', subscription: 'sub_team',
+      customer_details: { email: 'buyer@example.com' }, payment_status: 'paid',
+    } as Stripe.Checkout.Session);
+
+    expect(stripeState.listItems).toHaveBeenCalledTimes(page === 'embedded' ? 0 : 1);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
   });
 
   it('activates Team when Stripe returns the Team price after the embedded Pro item', async () => {

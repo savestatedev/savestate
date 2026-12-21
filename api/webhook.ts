@@ -265,11 +265,19 @@ async function retrieveSubscriptionWithItems(id: string): Promise<Stripe.Subscri
   const { items } = subscription;
   if (!items?.has_more || subscription.status === 'canceled') return subscription;
 
+  // Team is the highest tier. Once confirmed, later page failures must
+  // not delay active buyers' keys or storage recovery.
+  const active = subscription.status === 'active';
+  if (active && subscriptionTier(subscription) === 'team') return subscription;
+
   const data = [...items.data];
   const cursor = data[data.length - 1]?.id;
   if (!cursor) throw new Error('Missing Stripe subscription item cursor');
   for await (const item of stripe.subscriptionItems.list({ subscription: id, starting_after: cursor })) {
     data.push(item);
+    if (active && PRICE_TO_TIER[item.price?.id] === 'team') {
+      return { ...subscription, items: { ...items, data } };
+    }
   }
   return { ...subscription, items: { ...items, data, has_more: false } };
 }
