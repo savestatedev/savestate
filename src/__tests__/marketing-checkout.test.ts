@@ -56,6 +56,7 @@ describe('public marketing checkout CTAs', () => {
   const claudeCode = loadHtml('site/claude-code.html');
   const clawdbot = loadHtml('site/clawdbot.html');
   const compareChrome = loadHtml('site/compare/vs-chrome-extensions.html');
+  const compareSupermemory = loadHtml('site/compare/vs-supermemory.html');
   const compareExport = loadHtml('site/compare/vs-manual-export.html');
   const docsPricing = loadHtml('site/docs/pricing.html');
   const meet = loadHtml('site/meet/index.html');
@@ -299,6 +300,8 @@ describe('public marketing checkout CTAs', () => {
   });
 
   it('points compare page CTAs at the live Payment Links', () => {
+    expect(hrefForCta(compareSupermemory, 'compare-supermemory-pro-checkout')).toBe(stripe.products.pro.payment_link);
+    expect(hrefForCta(compareSupermemory, 'compare-supermemory-team-checkout')).toBe(stripe.products.team.payment_link);
     expect(hrefForCta(compareChrome, 'compare-chrome-nav-pro-checkout')).toBe(stripe.products.pro.payment_link);
     expect(hrefForCta(compareChrome, 'compare-chrome-pro-checkout')).toBe(stripe.products.pro.payment_link);
     expect(hrefForCta(compareChrome, 'compare-chrome-team-checkout')).toBe(stripe.products.team.payment_link);
