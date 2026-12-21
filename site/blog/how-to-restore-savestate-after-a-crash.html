@@ -561,13 +561,23 @@ drwxr-xr-x 4 ubuntu ubuntu 4096 Oct 22 21:24 ..
 -rw-r--r-- 1 ubuntu ubuntu   45 Oct 22 21:24 settings.json</code></pre>
       <p>The overwritten <code>CLAUDE.md</code> was saved as <code>CLAUDE.md.bak</code>. The deleted <code>.claude/settings.json</code> was written back, and there was no <code>settings.json.bak</code>.</p>
 
+      <h2>What if the drive fails too?</h2>
+      <p>This restore worked because the encrypted snapshot survived on the same drive. If that drive fails, you need a copy you made elsewhere before the crash. You can copy the archive to another drive yourself or use the 10 GB of cloud storage included with Pro.</p>
+
       <div class="cta-box">
         <h3>Pro is $9/mo.</h3>
-        <p>This restore used one local encrypted snapshot. Pro is $9/mo. Card today. No waitlist.</p>
         <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="crash-restore-pro-checkout">Subscribe to Pro, $9/mo</a>
-        <p class="cta-fulfillment">After you pay, claim the API key yourself. Then <code>savestate login</code>.</p>
         <a href="https://www.npmjs.com/package/@savestate/cli" class="cta-secondary" target="_blank" rel="noopener" data-cta="crash-restore-npm-secondary">Prefer the CLI first? Install from npm</a>
       </div>
+
+      <h2>Check your cloud copy before a crash</h2>
+      <p>After payment, look for the SaveState API key in the inbox you used at checkout. Run these commands in the project folder and paste the key at the login prompt.</p>
+      <pre><code>npx -y @savestate/cli login
+npx -y @savestate/cli list</code></pre>
+      <p>Find the snapshot labeled <code>before-crash</code>. Replace <code>SNAPSHOT_ID</code> below with its full ID from your own list.</p>
+      <pre><code>npx -y @savestate/cli cloud push --id SNAPSHOT_ID
+npx -y @savestate/cli cloud list --json</code></pre>
+      <p>Look for that same ID under <code>snapshots</code>. If it’s missing, keep the local archive and check the upload result. Save your archive passphrase somewhere you can reach even if the laptop fails. The API key alone cannot decrypt the archive.</p>
 
       <hr>
 
