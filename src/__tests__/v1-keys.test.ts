@@ -716,19 +716,23 @@ describe('production Stripe mode', () => {
     stripeState.retrieveSubscription.mockResolvedValue({
       status, items: { data: [{ price: { id: price } }] },
     });
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      customer_details: { email: 'buyer@example.com' },
+    });
     stripeState.constructEvent.mockReturnValueOnce({
       type: 'checkout.session.completed',
       livemode: true,
       data: { object: {
         id: claim.stripe_session_id, customer: 'customer', subscription: 'subscription',
-        customer_email: 'buyer@example.com', metadata: {}, payment_status: 'paid',
+        payment_link: null, customer_email: 'prefill@example.com', metadata: {}, payment_status: 'paid',
       } },
     });
     const webhook = mockRes();
     await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), webhook);
     expect(webhook.statusCode).toBe(200);
     expect(claim.status).toBe('issued');
-    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier }));
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier, email: 'buyer@example.com' }));
+    expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
     for (const expectedStatus of [200, 409]) {
       const res = mockRes();
       await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
