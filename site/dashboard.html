@@ -982,6 +982,14 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
   }
 });
 
+// A saved account can fail validation while the buyer is entering a new key.
+function clearSavedAccess() {
+  authRevision++;
+  apiKey = null;
+  account = null;
+  rememberKey(null);
+}
+
 async function checkAuth() {
   const revision = authRevision;
   try {
@@ -991,7 +999,7 @@ async function checkAuth() {
 
     if (revision !== authRevision) return;
     if (res.status === 401 || res.status === 403) {
-      logout();
+      clearSavedAccess();
       return;
     }
     if (!res.ok) throw new Error('Account unavailable');
@@ -1002,7 +1010,7 @@ async function checkAuth() {
     account = savedAccount;
 
     if (account.tier === 'free') {
-      logout();
+      clearSavedAccess();
       return;
     }
 
@@ -1443,10 +1451,7 @@ function logout() {
   inviteButton.disabled = false;
   inviteEmail.value = '';
   inviteResult.textContent = '';
-  authRevision++;
-  apiKey = null;
-  account = null;
-  rememberKey(null);
+  clearSavedAccess();
   document.getElementById('login-screen').classList.remove('hidden');
   document.getElementById('dashboard').classList.remove('active');
   document.getElementById('nav-logged-out').style.display = 'flex';

@@ -141,6 +141,24 @@ it.each(['offline', '503'])('restores paid access on reload after a failed accou
   expect(reload.getElementById('dashboard').classList.add).toHaveBeenCalledWith('active');
 });
 
+it.each([401, 403, 200])('keeps a newly pasted paid key when saved access fails before submit (%i)', async status => {
+  const { context, getElementById, storage, fetch } = dashboard('available', 'ss_live_old');
+  fetch.mockResolvedValueOnce(Response.json({ tier: 'free' }, { status }));
+  runInNewContext(script, context);
+  const input = getElementById('api-key');
+  input.value = 'ss_live_new';
+  await new Promise(resolve => setImmediate(resolve));
+
+  expect(storage.removeItem).toHaveBeenCalledWith('savestate_api_key');
+  expect(input.value).toBe('ss_live_new');
+  const submit = getElementById('login-form').addEventListener.mock.calls[0][1];
+  await submit({ preventDefault() {} });
+  expect(storage.setItem).toHaveBeenCalledWith('savestate_api_key', 'ss_live_new');
+  expect(getElementById('dashboard').classList.add).toHaveBeenCalledWith('active');
+  runInNewContext('logout()', context);
+  expect(input.value).toBe('');
+});
+
 it('clears a saved key rejected by the account API', async () => {
   const { context, storage, fetch } = dashboard('available', 'ss_live_fixture');
   fetch.mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ items: [] }) });
