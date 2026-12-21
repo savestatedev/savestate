@@ -173,10 +173,9 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
   let email = session.customer_details?.email || session.customer_email;
   // A missing mode on a partial event does not rule out a paid subscription.
   if (session.mode === 'payment' || session.mode === 'setup') return;
-  // Both agent sessions and Payment Links can prefill an address the buyer changes.
-  // Only an explicit null rules out a Payment Link on a partial event.
-  const canPrefill = session.payment_link !== null || session.metadata?.source === 'agent_v1_keys';
-  const missingCheckoutEmail = !refreshed && canPrefill && !session.customer_details?.email;
+  // A direct agent checkout can lose its source metadata and still carry
+  // an outdated prefill. Prefer the inbox collected by Stripe on every plan.
+  const missingCheckoutEmail = !refreshed && !session.customer_details?.email;
   if (!customer || !subscription || !email || missingCheckoutEmail) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
