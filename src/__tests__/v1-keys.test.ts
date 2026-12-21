@@ -871,6 +871,33 @@ describe('production Stripe mode', () => {
     }));
   });
 
+  it('delivers delayed Team access from the customer email without a second session lookup', async () => {
+    const session = {
+      id: 'delayed_profile', mode: 'subscription', customer: 'customer',
+      subscription: 'subscription', payment_link: 'link', payment_status: 'unpaid',
+    };
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.async_payment_succeeded', livemode: true, data: { object: session },
+    });
+    stripeState.retrieveSession
+      .mockResolvedValueOnce({ ...session, payment_status: 'paid', customer_details: null, customer_email: null })
+      .mockRejectedValueOnce(new Error('Duplicate Checkout request rate limited'));
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: teamPrice } }] },
+    });
+    stripeState.retrieveCustomer.mockResolvedValueOnce({ email: 'buyer@example.com' });
+
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(stripeState.retrieveSession).toHaveBeenCalledTimes(1);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      email: 'buyer@example.com', tier: 'team',
+    }));
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
   it('waits for delayed payment and fulfills the checkout once', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     vi.mocked(sendEmail).mockClear();

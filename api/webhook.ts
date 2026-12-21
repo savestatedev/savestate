@@ -177,7 +177,8 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
   // Only an explicit null rules out a Payment Link on a partial event.
   const canPrefill = session.payment_link !== null || session.metadata?.source === 'agent_v1_keys';
   const missingCheckoutEmail = !refreshed && canPrefill && !session.customer_details?.email;
-  if (!customer || !subscription || !email || missingCheckoutEmail) {
+  // After payment confirmation, a blank inbox falls through to the customer profile.
+  if (!customer || !subscription || (!refreshed && !email) || missingCheckoutEmail) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
     // A partial event can also omit the link needed to price the original purchase.
