@@ -398,7 +398,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   if (status === 'active') {
     const current = await retrieveSubscriptionWithItems(subscription.id);
     if (current.status !== 'active') return;
-    if (missingSubscriptionPrice(current)) throw new Error('Active subscription is missing its price');
+    if (subscriptionTier(current) !== 'team' && missingSubscriptionPrice(current)) throw new Error('Active subscription is missing its price');
     tier = await paidPlan(current);
   }
 
