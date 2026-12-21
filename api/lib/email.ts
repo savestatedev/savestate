@@ -160,7 +160,7 @@ function smtpSend(opts: {
           const code = parseInt(line.slice(0, 3));
           // Some relays advertise LOGIN but reject the mechanism before
           // prompting. Never retry credentials after a failed login.
-          if (step === 2 && code === 504 && authMethods.has('PLAIN')) {
+          if (step === 2 && (code === 502 || code === 504) && authMethods.has('PLAIN')) {
             if (line[3] !== '-') authenticatePlain();
             continue;
           }
