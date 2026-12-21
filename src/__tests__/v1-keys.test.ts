@@ -1237,6 +1237,8 @@ describe('GET /v1/keys/claims/:id', () => {
     { 'x-purpose': 'preview' },
     { purpose: 'preview' },
     { 'user-agent': 'Slackbot-LinkExpanding 1.0' },
+    { 'user-agent': 'Mozilla/5.0 (compatible; SkypeUriPreview/0.5)' },
+    { 'user-agent': 'Twitterbot/1.0' },
     { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0)' },
     { 'user-agent': 'TelegramBot (like TwitterBot)' },
     { 'user-agent': 'WhatsApp/2.24.1 A' },
