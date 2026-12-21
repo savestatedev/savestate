@@ -519,6 +519,17 @@ footer a:hover { color: var(--blue); }
       </ul>
     </section>
 
+    <section class="section">
+      <h2>Check your cloud copy before removing the extension</h2>
+      <p>Pick a conversation you usually find through the extension. Open <code>conversations.json</code> locally and search for a distinctive phrase from that chat. If it’s missing, keep the extension and check which ChatGPT account you exported before paying for storage.</p>
+      <p>After Pro or Team checkout, return to the folder where you ran <code>savestate init</code>. Run <code>savestate login</code> and paste the API key from your checkout email at the prompt. Replace <code>SNAPSHOT_ID</code> below with the full ID printed when you backed up the export.</p>
+      <div class="command-block">
+        <code><span class="prompt">$ </span>savestate cloud push --id SNAPSHOT_ID</code><br>
+        <code><span class="prompt">$ </span>savestate cloud list --json</code>
+      </div>
+      <p>Look for the same ID under <code>snapshots</code>. A match confirms the upload. Keep your archive passphrase for recovery and save any extension-only notes separately.</p>
+    </section>
+
     <!-- CTA -->
     <section class="cta-section">
       <h2>When the chat dies, your agent still knows.</h2>
