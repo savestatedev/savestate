@@ -461,6 +461,14 @@ savestate init</code></pre>
 savestate cloud list --json</code></pre>
     <p>Find the matching ID under <code>snapshots</code> in the cloud list. If it’s missing, keep your local copy and check the upload result before wiping the old laptop.</p>
 
+    <h2>Check the backup on your new laptop</h2>
+    <p>Keep the old laptop until you can open the archive on the new one. Install the CLI there, open the matching project and run <code>savestate init</code> if the project has no SaveState configuration yet.</p>
+    <p>For a Pro or Team backup, sign in with the same API key. Replace <code>SNAPSHOT_ID</code> in both commands with the full ID from the old laptop.</p>
+    <pre><code>savestate login
+savestate cloud pull --id SNAPSHOT_ID
+savestate restore SNAPSHOT_ID --to cursor --dry-run</code></pre>
+    <p>Use the original archive passphrase when prompted. The preview leaves your Cursor settings and project rules untouched. If the download or decryption fails, keep the original archive and check the snapshot ID and passphrase before you retry.</p>
+
     <h2>Wire SaveState as Cursor MCP</h2>
     <p>Below the fold, one file: <code>~/.cursor/mcp.json</code> or project <code>.cursor/mcp.json</code>. Full setup lives in the <a href="/docs/mcp.html">MCP guide</a>.</p>
     <pre><code>{
