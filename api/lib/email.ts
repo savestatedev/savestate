@@ -135,7 +135,7 @@ function smtpSend(opts: {
     let supportsUtf8 = false;
     const authMethods = new Set<string>();
     let step = 0;
-    let timedOut = false;
+    let stopped = false;
     // tls.connect needs an explicit SNI name so a shared relay can select its certificate.
     const socket = tlsConnect(opts.port, opts.host, {
       servername: opts.host,
@@ -149,7 +149,7 @@ function smtpSend(opts: {
       };
 
       socket.on('data', (chunk) => {
-        if (timedOut) return;
+        if (stopped) return;
         buffer += chunk.toString();
         if (!buffer.includes('\r\n')) return;
 
@@ -224,6 +224,12 @@ function smtpSend(opts: {
               step = 7;
               break;
             case 7: // DATA ready
+              // Only 354 switches the relay from commands to message content.
+              if (code !== 354) {
+                stopped = true;
+                socket.end();
+                return reject(new Error('SMTP relay did not request message data'));
+              }
               socket.write(opts.data + '\r\n.\r\n');
               step = 8;
               break;
@@ -247,7 +253,7 @@ function smtpSend(opts: {
 
     // Stop pending writes and ignore late replies once the webhook can retry.
     const timeout = setTimeout(() => {
-      timedOut = true;
+      stopped = true;
       socket.destroy();
       reject(new Error('SMTP timeout'));
     }, 15000);

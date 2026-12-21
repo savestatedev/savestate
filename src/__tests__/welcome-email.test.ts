@@ -257,3 +257,16 @@ it.each([
   const retried = socket.write.mock.calls.some(([command]) => command.startsWith('AUTH PLAIN '));
   expect(retried).toBe(false);
 });
+
+it('keeps paid key delivery retryable when DATA never receives a 354 invitation', async () => {
+  const socket = mockRelay();
+  const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
+  socket.emit('secureConnect');
+  for (const code of [220, 250, 334, 334, 235, 250, 250]) {
+    socket.emit('data', Buffer.from(`${code} OK\r\n`));
+  }
+  // A duplicate acknowledgement must not authorize sending the key or count as delivery.
+  socket.emit('data', Buffer.from('250 OK\r\n250 OK\r\n'));
+  await expect(delivery).rejects.toThrow('SMTP relay did not request message data');
+  expect(socket.write).toHaveBeenLastCalledWith('DATA\r\n');
+});
