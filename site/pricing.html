@@ -167,6 +167,13 @@
       <li>Open your project folder in a terminal. For a new SaveState project, run <code>savestate init</code>. Skip this step if you already use SaveState in this folder.</li>
       <li>Run <code>savestate login</code> in the same folder and paste the emailed key at the prompt.</li>
     </ol>
+    <h3 id="first-upload">Verify your first cloud backup</h3>
+    <p>Signing in connects your account. Your existing snapshots stay local until you upload them. For a first backup, start with a full snapshot so you can recover it without earlier snapshots.</p>
+    <ol>
+      <li>Run <code>savestate snapshot --full</code> in the project folder, or use <code>savestate list</code> to find the ID of a snapshot you already know is full. Keep your passphrase somewhere you can reach if you lose this computer.</li>
+      <li>Copy the full snapshot ID and replace <code>SNAPSHOT_ID</code> in <code>savestate cloud push --id SNAPSHOT_ID</code>.</li>
+      <li>Run <code>savestate cloud list --json</code> and find that ID in the <code>snapshots</code> array. If it’s missing, keep the local copy and check the upload output for errors.</li>
+    </ol>
     <h3>Agent checkout</h3>
     <p>Agents can also start checkout via the keys API:</p>
     <ol>
