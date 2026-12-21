@@ -173,9 +173,10 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
   let email = session.customer_details?.email || session.customer_email;
   // A missing mode on a partial event does not rule out a paid subscription.
   if (session.mode === 'payment' || session.mode === 'setup') return;
-  // A Payment Link prefill can differ from the inbox entered by the buyer.
-  const missingLinkEmail = !refreshed && session.payment_link && !session.customer_details?.email;
-  if (!customer || !subscription || !email || missingLinkEmail) {
+  // Both agent sessions and Payment Links can prefill an address the buyer changes.
+  const canPrefill = session.payment_link || session.metadata?.source === 'agent_v1_keys';
+  const missingCheckoutEmail = !refreshed && canPrefill && !session.customer_details?.email;
+  if (!customer || !subscription || !email || missingCheckoutEmail) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
     // A partial event can also omit the link needed to price the original purchase.

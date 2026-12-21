@@ -590,6 +590,25 @@ describe('production Stripe mode', () => {
     expect(db.store.accounts).toBe(0);
   });
 
+  it('delivers agent Pro access to the collected inbox when the event only has a prefill', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: 'price_inline' } }] },
+    });
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      customer_details: { email: 'buyer@example.com' },
+    });
+    await fulfillCheckoutSession({
+      id: 'agent_inbox', mode: 'subscription', payment_status: 'paid', payment_link: null,
+      metadata: { source: 'agent_v1_keys' },
+      customer: 'customer', subscription: 'subscription', customer_email: 'prefill@example.com',
+    } as Stripe.Checkout.Session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      tier: 'pro', email: 'buyer@example.com',
+    }));
+    expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
   it('delivers paid Team access to the collected Payment Link inbox with both IDs present', async () => {
     stripeState.retrieveSession.mockResolvedValueOnce({
       customer_details: { email: 'buyer@example.com' },
