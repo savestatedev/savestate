@@ -83,7 +83,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       case 'checkout.session.async_payment_succeeded': {
         let session = event.data.object as Stripe.Checkout.Session;
         const delayed = event.type === 'checkout.session.async_payment_succeeded';
-        if (!session.payment_status || (delayed && session.payment_status !== 'paid')) {
+        const needsRefresh = !session.payment_status || (delayed && session.payment_status !== 'paid');
+        if (needsRefresh) {
           const current = await getStripe().checkout.sessions.retrieve(session.id);
           if (delayed && current.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
           if (!current.payment_status) throw new Error('Missing Checkout payment status');
@@ -101,7 +102,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (signedLink && !session.payment_link) session.payment_link = signedLink;
         }
         // Delayed payment methods can complete Checkout before funds clear.
-        if (session.payment_status === 'paid') await fulfillCheckoutSession(session);
+        if (session.payment_status === 'paid') await fulfillCheckoutSession(session, needsRefresh);
         break;
       }
 
@@ -161,7 +162,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
  * Mint a Pro/Team secret after a signed payment confirmation.
  * Idempotent on session.id. Never creates a Free-tier cloud key.
  */
-export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): Promise<void> {
+export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, refreshed = false): Promise<void> {
   if (await isCheckoutSessionProcessed(session.id)) {
     return deliverWelcomeEmail(session.id);
   }
@@ -172,7 +173,9 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session): 
   let email = session.customer_details?.email || session.customer_email;
   // A missing mode on a partial event does not rule out a paid subscription.
   if (session.mode === 'payment' || session.mode === 'setup') return;
-  if (!customer || !subscription || !email) {
+  // A Payment Link prefill can differ from the inbox entered by the buyer.
+  const missingLinkEmail = !refreshed && session.payment_link && !session.customer_details?.email;
+  if (!customer || !subscription || !email || missingLinkEmail) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
     // A partial event can also omit the link needed to price the original purchase.
