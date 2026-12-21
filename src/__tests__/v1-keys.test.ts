@@ -788,6 +788,8 @@ describe('production Stripe mode', () => {
 
   it.each([
     ['active', 'price_inline', 'pro'],
+    ['past_due', undefined, 'pro'],
+    ['unpaid', undefined, 'pro'],
     ['past_due', 'price_1SuN4PEJ7b5sfPTDmE9uHVM6', 'pro'],
     ['active', 'price_1SuN4PEJ7b5sfPTDmE9uHVM6', 'team'],
   ])('delivers %s %s as %s when Checkout source metadata is missing', async (status, price, tier) => {

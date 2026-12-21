@@ -295,6 +295,10 @@ async function resolvePaidTier(
   // Pro checkout processed would prevent a retry from applying that upgrade.
   if (agentCheckout && subscription.status !== 'active') return 'pro';
   const overdue = subscription.status === 'past_due' || subscription.status === 'unpaid';
+  // A stored agent claim identifies the paid Pro checkout even if Stripe
+  // omits its metadata. A later overdue plan may have incomplete pricing.
+  if (overdue && !session.payment_link && await getKeyClaimBySessionId(session.id)) return 'pro';
+
   // A partial event can include all buyer details but omit the Payment Link.
   // An explicit null already rules out a link and needs no extra Stripe call.
   let paymentLink = session.payment_link;
@@ -342,10 +346,8 @@ async function resolvePaidTier(
     throw new Error('Missing SaveState price on paid Payment Link');
   }
 
-  if (tier === 'pro') return tier;
+  if (overdue || tier === 'pro') return tier;
 
-  // A stored agent claim proves the original purchase was Pro even if
-  // Checkout lost its metadata and a later Team upgrade is still unpaid.
   const claim = await getKeyClaimBySessionId(session.id);
   return claim ? 'pro' : tier;
 }
