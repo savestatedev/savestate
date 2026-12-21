@@ -176,7 +176,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
   // A direct agent checkout can lose its source metadata and still carry
   // an outdated prefill. Prefer the inbox collected by Stripe on every plan.
   const missingCheckoutEmail = !refreshed && !session.customer_details?.email;
-  if (!customer || !subscription || !email || missingCheckoutEmail) {
+  if (!customer || !subscription || missingCheckoutEmail) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
     // A partial event can also omit the link needed to price the original purchase.
