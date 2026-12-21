@@ -547,6 +547,37 @@ describe('production Stripe mode', () => {
     expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_recovered', 'active', 'team');
   });
 
+  it('delivers paid Team checkout when a second item lacks pricing', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      id: 'sub_team', status: 'active',
+      items: { data: [{ price: { id: teamPrice } }, {}] },
+    });
+    await fulfillCheckoutSession({
+      id: 'checkout_team', customer: 'customer', subscription: 'sub_team',
+      payment_link: 'plink_team', payment_status: 'paid',
+      customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
+    expect(db.store.processed.has('checkout_team')).toBe(true);
+    expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
+  it('keeps Pro checkout retryable when an unpriced item could be Team', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      id: 'sub_pro', status: 'active',
+      items: { data: [{ price: { id: proPrice } }, {}] },
+    });
+    await expect(fulfillCheckoutSession({
+      id: 'checkout_pro', customer: 'customer', subscription: 'sub_pro',
+      payment_link: 'plink_pro', payment_status: 'paid',
+      customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session)).rejects.toThrow('Checkout subscription is missing its price');
+
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has('checkout_pro')).toBe(false);
+  });
+
   it('activates Team when Stripe returns the Team price after the embedded Pro item', async () => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       id: 'sub_multi', status: 'active',

@@ -290,11 +290,13 @@ async function resolvePaidTier(
     paymentLink = (await getStripe().checkout.sessions.retrieve(session.id)).payment_link;
   }
   const usePurchase = overdue && paymentLink;
+  const tier = subscriptionTier(subscription);
+  // Team is the highest plan. An unpriced sibling cannot change that entitlement.
+  if (subscription.status === 'active' && tier === 'team') return tier;
   if (!usePurchase && incompletePricing) {
     throw new Error('Checkout subscription is missing its price');
   }
 
-  const tier = subscriptionTier(subscription);
   if (agentCheckout) return tier ?? 'pro';
 
   // Payment Links have no agent claim. A delayed webhook can see a later
@@ -321,7 +323,7 @@ async function resolvePaidTier(
     throw new Error('Missing SaveState price on paid Payment Link');
   }
 
-  if (tier === 'pro' || (tier === 'team' && subscription.status === 'active')) return tier;
+  if (tier === 'pro') return tier;
 
   // A stored agent claim proves the original purchase was Pro even if
   // Checkout lost its metadata and a later Team upgrade is still unpaid.
