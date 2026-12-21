@@ -451,8 +451,8 @@ footer a { color: var(--text-muted); }
     <p>Before you switch laptops, open a terminal in the project that contains your Windsurf rules. Install the CLI if needed and run <code>savestate init</code> only if this project is new to SaveState.</p>
     <pre><code>npm install -g @savestate/cli
 savestate init</code></pre>
-    <p>Create an encrypted snapshot. Keep the passphrase somewhere you can reach from the new laptop and copy the snapshot ID printed on success.</p>
-    <pre><code>savestate snapshot --adapter windsurf</code></pre>
+    <p>Use <code>--full</code> so the new laptop can open this snapshot without downloading earlier backups. Keep the passphrase somewhere you can reach from the new laptop and copy the snapshot ID printed on success.</p>
+    <pre><code>savestate snapshot --adapter windsurf --full</code></pre>
 
     <h2>Keep a copy off this laptop</h2>
     <p>A local snapshot stays on your laptop until you copy it elsewhere. <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">SaveState Pro ($9/month)</a> includes 10 GB of cloud storage. You can also use an existing Pro or Team account.</p>
@@ -461,6 +461,15 @@ savestate init</code></pre>
     <pre><code>savestate cloud push --id SNAPSHOT_ID
 savestate cloud list --json</code></pre>
     <p>Look for the same full ID under <code>snapshots</code> in the cloud list. If it’s missing, keep the local archive and check the upload result before retiring the laptop.</p>
+
+    <h2>Check the backup on your new laptop</h2>
+    <p>Keep the old laptop until you’ve opened the archive on the new one. Install the CLI as above, then run these commands in an empty folder. Use the same account key and replace <code>SNAPSHOT_ID</code> with the full ID from the cloud list.</p>
+    <pre><code>savestate init
+savestate login
+savestate cloud pull --id SNAPSHOT_ID --json</code></pre>
+    <p>Once you see <code>"downloaded": true</code> for that ID, preview the restore with your original archive passphrase.</p>
+    <pre><code>savestate restore SNAPSHOT_ID --to windsurf --dry-run</code></pre>
+    <p>Check the snapshot ID and timestamp in the preview. The dry run decrypts the archive and leaves your Windsurf settings untouched. If it fails, keep the original and check the ID and passphrase before you try again.</p>
 
     <h2>Search your archive from Windsurf</h2>
     <p>Add SaveState to your MCP server configuration:</p>
