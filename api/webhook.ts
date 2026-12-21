@@ -195,7 +195,7 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
 
   // A delayed checkout for a canceled plan can overwrite the buyer's replacement
   // subscription because createAccount upgrades the existing row by email.
-  const current = await retrieveSubscriptionWithItems(subscriptionId);
+  const current = await getStripe().subscriptions.retrieve(subscriptionId);
   if (current.status === 'canceled') {
     await expirePendingKeyClaim(session.id, 'canceled');
     return;
@@ -260,8 +260,12 @@ async function deliverWelcomeEmail(sessionId: string): Promise<void> {
 // Stripe embeds only the first page. Checkout and later renewals must agree
 // on the highest paid tier even when its price appears after that page.
 async function retrieveSubscriptionWithItems(id: string): Promise<Stripe.Subscription> {
+  return completeSubscriptionItems(await getStripe().subscriptions.retrieve(id));
+}
+
+async function completeSubscriptionItems(subscription: Stripe.Subscription): Promise<Stripe.Subscription> {
   const stripe = getStripe();
-  const subscription = await stripe.subscriptions.retrieve(id);
+  const id = subscription.id;
   const { items } = subscription;
   if (!items?.has_more || subscription.status === 'canceled') return subscription;
 
@@ -290,7 +294,6 @@ async function resolvePaidTier(
   // An active Team upgrade can precede fulfillment. Marking the original
   // Pro checkout processed would prevent a retry from applying that upgrade.
   if (agentCheckout && subscription.status !== 'active') return 'pro';
-  const incompletePricing = missingSubscriptionPrice(subscription);
   const overdue = subscription.status === 'past_due' || subscription.status === 'unpaid';
   // A partial event can include all buyer details but omit the Payment Link.
   // An explicit null already rules out a link and needs no extra Stripe call.
@@ -299,6 +302,10 @@ async function resolvePaidTier(
     paymentLink = (await getStripe().checkout.sessions.retrieve(session.id)).payment_link;
   }
   const usePurchase = overdue && paymentLink;
+  // A later unpaid plan change cannot change the price paid at Checkout.
+  // Only read its remaining items if the purchase itself is unrecognized.
+  if (!usePurchase) subscription = await completeSubscriptionItems(subscription);
+  const incompletePricing = missingSubscriptionPrice(subscription);
   const tier = subscriptionTier(subscription);
   // Team is the highest plan. An unpriced sibling cannot change that entitlement.
   if (subscription.status === 'active' && tier === 'team') return tier;
@@ -328,7 +335,10 @@ async function resolvePaidTier(
     if (purchasedPro && !missingPrice) return 'pro';
     // Other products share this account. Ignore a fully identified purchase
     // when neither Checkout nor the subscription contains a SaveState plan.
-    if (!tier && hasItems && !missingPrice && !incompletePricing) return undefined;
+    if (!tier && hasItems && !missingPrice && !incompletePricing) {
+      const complete = await completeSubscriptionItems(subscription);
+      if (!subscriptionTier(complete) && !missingSubscriptionPrice(complete)) return undefined;
+    }
     throw new Error('Missing SaveState price on paid Payment Link');
   }
 

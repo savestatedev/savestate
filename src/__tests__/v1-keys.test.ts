@@ -446,6 +446,45 @@ describe('production Stripe mode', () => {
     },
   );
 
+  it('delivers paid Team access when later overdue subscription pages are unavailable', async () => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'past_due',
+      items: { has_more: true, data: [{ id: 'si_pro', price: { id: proPrice } }] },
+    });
+    stripeState.listItems.mockImplementationOnce(async function* () {
+      throw new Error('Subscription page unavailable');
+    });
+    stripeState.listLineItems.mockReturnValueOnce([{ price: { id: teamPrice } }]);
+
+    await fulfillCheckoutSession({
+      id: 'paid_link', payment_link: 'link', payment_status: 'paid',
+      customer: 'customer', subscription: 'subscription',
+      customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session);
+
+    expect(stripeState.listItems).not.toHaveBeenCalled();
+    expect(createAccount).toHaveBeenCalledWith(expect.objectContaining({ tier: 'team' }));
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
+  it('retries an unrecognized purchase when a later overdue item identifies SaveState', async () => {
+    const other = { id: 'si_other', price: { id: 'price_other_product' } };
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      id: 'sub_multi', status: 'unpaid', items: { has_more: true, data: [other] },
+    });
+    stripeState.listLineItems.mockReturnValueOnce([other]);
+    stripeState.listItems.mockReturnValueOnce([{ price: { id: teamPrice } }]);
+
+    await expect(fulfillCheckoutSession({
+      id: 'unknown_link', payment_link: 'link', payment_status: 'paid',
+      customer: 'customer', subscription: 'sub_multi',
+      customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session)).rejects.toThrow('Missing SaveState price');
+
+    expect(db.store.accounts).toBe(0);
+    expect(db.store.processed.has('unknown_link')).toBe(false);
+  });
+
   it('ignores an unrelated past-due Payment Link on the shared Stripe account', async () => {
     const other = { price: { id: 'price_other_product' } };
     stripeState.retrieveSubscription.mockResolvedValueOnce({
