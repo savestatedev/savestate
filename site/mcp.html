@@ -451,6 +451,16 @@ footer a { color: var(--text-muted); }
       <li><strong>Also</strong> <a href="/openapi.json"><code>/openapi.json</code></a> · leftover card <a href="/.well-known/mcp.json"><code>/.well-known/mcp.json</code></a></li>
     </ul>
 
+    <h2>Make your first cloud backup from a local MCP project</h2>
+    <p>If you use the local MCP server, you can keep your archives on this machine for free. To keep a separate copy in SaveState Cloud, choose <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro ($9/month)</a> or <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team ($29/month)</a>. Existing subscribers can use their current key.</p>
+    <p>Open a terminal in the project where the local server created the snapshot. Enter the API key from your checkout email at the login prompt. Keep it out of your chat and MCP configuration.</p>
+    <pre><code>npx -y @savestate/cli login
+npx -y @savestate/cli snapshot --full</code></pre>
+    <p>The second command uses your configured or detected adapter. Check the adapter name in the result before uploading. The <code>--full</code> option creates a standalone archive. Replace <code>SNAPSHOT_ID</code> below with the complete ID from that result.</p>
+    <pre><code>npx -y @savestate/cli cloud push --id SNAPSHOT_ID
+npx -y @savestate/cli cloud list --json</code></pre>
+    <p>Check for that ID under <code>snapshots</code> in the cloud result. If it’s missing, keep the local archive and check the upload result. Save your archive passphrase separately. The account key alone cannot decrypt the backup.</p>
+
     <h2>For agents — pay and claim (not email)</h2>
     <p>The welcome email is extra. Agents cannot read that inbox. Create a Checkout session, pay, then claim the key once.</p>
     <pre><code>POST https://savestate.dev/v1/keys
