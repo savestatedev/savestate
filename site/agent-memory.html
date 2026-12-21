@@ -251,6 +251,22 @@ nav .container {
   color: var(--blue);
 }
 
+.page pre {
+  padding: 14px;
+  background: var(--bg-code);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin: 12px 0;
+}
+
+.page pre code { padding: 0; }
+.page details {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+}
+.page summary { cursor: pointer; font-weight: 600; }
+.page details p { margin: 12px 0 0; }
+
 .page a { color: var(--blue); text-decoration: none; }
 .page a:hover { text-decoration: underline; }
 
@@ -414,17 +430,6 @@ footer a { color: var(--text-muted); }
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today. No waitlist.</p>
     </div>
 
-    <h2>Listing</h2>
-    <ul class="snap-list">
-      <li><strong>Product</strong> SaveState — agent memory that survives the chat</li>
-      <li><strong>Website</strong> https://savestate.dev</li>
-      <li><strong>Agents</strong> Cursor · Claude Code · Clawdbot</li>
-      <li><strong>What you keep</strong> Identity, rules, skills, memories, conversations the adapter can extract</li>
-      <li><strong>What you do not keep in-vendor</strong> A dead thread. The archive is the restore path</li>
-      <li><strong>Encryption</strong> AES-256-GCM before it leaves the machine. You hold the keys</li>
-      <li><strong>Price</strong> Pro $9/mo · Team $29/mo</li>
-    </ul>
-
     <h2>What survives, per agent</h2>
     <ul class="snap-list">
       <li><strong>Claude Code — first-class</strong> Extract and restore <code>CLAUDE.md</code>, project <code>.claude/</code>, and <code>~/.claude/</code>. We put the files back. We do not invent conversation replay Claude Code does not store as files.</li>
@@ -433,17 +438,40 @@ footer a { color: var(--text-muted); }
     </ul>
     <p class="note">Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>. Dedicated pages: <a href="/cursor">Cursor</a>, <a href="/claude-code">Claude Code</a>, <a href="/clawdbot">Clawdbot</a>. We do not pretend a transcript is a restore.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
+    <h2>Try a local backup for free</h2>
+    <p>Choose the agent you use. Open a terminal in the folder shown below. Install the CLI once and skip <code>savestate init</code> if you’ve already initialized that folder.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init</code></pre>
+    <p>Keep your passphrase somewhere you can reach if you lose this computer. Run the snapshot command first, then replace <code>SNAPSHOT_ID</code> with the ID it prints.</p>
+    <details>
+      <summary>Claude Code · project root</summary>
+      <p>Start in the directory containing <code>CLAUDE.md</code>.</p>
+      <pre><code>savestate snapshot --adapter claude-code --full
+savestate restore SNAPSHOT_ID --to claude-code --dry-run</code></pre>
+    </details>
+    <details>
+      <summary>Cursor · project root</summary>
+      <p>Start in the project containing <code>.cursor/rules/</code>.</p>
+      <pre><code>savestate snapshot --adapter cursor --full
+savestate inspect SNAPSHOT_ID
+savestate restore SNAPSHOT_ID --to cursor --dry-run</code></pre>
+      <p>Compare the <code>Skills</code> count from <code>inspect</code> with the number of <code>.mdc</code> rule files you expected. The <code>Identity</code> field can be absent even when the archive contains project rules.</p>
+    </details>
+    <details>
+      <summary>Clawdbot · agent workspace</summary>
+      <p>Start in the workspace containing <code>SOUL.md</code> or <code>MEMORY.md</code>.</p>
+      <pre><code>savestate snapshot --adapter clawdbot --full
+savestate restore SNAPSHOT_ID --to clawdbot --dry-run</code></pre>
+    </details>
+    <p class="note">The dry run opens the archive and summarizes its contents without writing files back. Confirm that the adapter and ID match your snapshot. This preview does not test a full restore.</p>
+
+    <h2>Keep a copy off this computer</h2>
+    <p>If you manage your own backups, you can keep using the local CLI for free. For hosted storage, <strong>Pro includes 10 GB for $9/month</strong>. Team includes 50 GB for $29/month.</p>
+    <p>After checkout, run these commands in the same folder. Enter the API key from your email at the login prompt and use the snapshot ID you just checked.</p>
+    <pre><code>savestate login
+savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Look for the same ID in the cloud list. Keep your passphrase even after the upload. The API key gives you account access and the passphrase unlocks the archive.</p>
 
     <p class="tool-row">
       Also: <a href="/mcp">SaveState MCP</a> · <a href="/when-the-thread-dies">When the thread dies</a> · <a href="/blog/when-the-chat-dies">When the chat dies</a>
