@@ -361,7 +361,8 @@ async function confirmPaymentStatus(
     // A retried failure notification can be the first lookup after recovery.
     // Restore only recognized plans on the subscription linked at checkout.
     const tier = await paidPlan(current);
-    if (missingSubscriptionPrice(current)) {
+    // An unpriced item cannot raise the entitlement above a confirmed Team plan.
+    if (tier !== 'team' && missingSubscriptionPrice(current)) {
       // A delayed failure may be the first evidence of recovery. Retry if
       // missing prices could hide Team or leave a linked buyer on Free.
       if (status === 'active' || tier === 'pro' ||

@@ -275,6 +275,21 @@ it('retries a paid invoice when incomplete pricing would leave Team storage disa
   });
 });
 
+it.each(['invoice.paid', 'invoice.payment_succeeded'])(
+  'restores Team storage on %s despite an unpriced secondary item',
+  async type => {
+    db.exec("UPDATE accounts SET stripe_status = 'unpaid', tier = 'free', storage_limit_bytes = 0");
+    retrieve.mockResolvedValueOnce({
+      status: 'active',
+      items: { data: [{ price: null }, { price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+    });
+    await deliver(type, { customer: 'cus', subscription: 'current' });
+    expect(await login()).toMatchObject({
+      status: 'active', tier: 'team', storage: { limit: 50 * 1024 ** 3 },
+    });
+  },
+);
+
 it.each(['invoice.paid', 'invoice.payment_succeeded'])('restores Team at login when %s arrives before the active update', async type => {
   const subscription = {
     customer: 'cus', id: 'current',
