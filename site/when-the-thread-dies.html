@@ -406,9 +406,13 @@ footer a { color: var(--text-muted); }
     <h1>What you lose when the thread dies</h1>
     <p class="lede">Claude Code closed. Composer crashed. The gateway restarted. The next thread starts blank — unless the memory is yours.</p>
 
+    <h2>Can you recover a thread that’s already gone?</h2>
+    <p>Start on the original machine. Check the app’s history, your project files and any earlier backups. If the only copy was in a closed session and the app kept no record, a new subscription can’t bring it back.</p>
+    <p>If you still have the project, <a href="#recovery-check">try a local recovery first</a>. You can do that for free. Choose cloud storage if you want a copy outside this machine.</p>
+
     <div class="cta-box">
-      <h3>Pro is live. $9/month.</h3>
-      <p>Encrypted archive. Search last Tuesday. Restore on the next box. Card today. No waitlist.</p>
+      <h3>How much space do you need?</h3>
+      <p>Pro includes 10 GB for $9/month. Team includes 50 GB total for $29/month. <a href="/pricing#capacity">Estimate storage for your snapshots</a>.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="thread-dies-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="thread-dies-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
@@ -437,12 +441,19 @@ footer a { color: var(--text-muted); }
     </ul>
     <p class="note">Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase. We never see the keys.</p>
 
-    <h2>Can I recover a thread I already lost?</h2>
-    <p>A subscription can’t recreate a conversation that disappeared before you saved it. Start with the copy you still have.</p>
+    <h2>Which copy do you still have?</h2>
     <ul class="snap-list">
       <li><strong>You already uploaded a snapshot.</strong> On the replacement machine, install the CLI with <code>npm install -g @savestate/cli</code> and run <code>savestate init</code> in a new directory. Run <code>savestate login</code> with your existing API key, then <code>savestate cloud list --json</code>. Pick the last snapshot before the crash and replace <code>SNAPSHOT_ID</code> in <code>savestate cloud pull --id SNAPSHOT_ID</code> with its full ID. This downloads the encrypted archive. Keep the original passphrase handy for <a href="/blog/how-to-restore-savestate-after-a-crash">the restore step</a>.</li>
       <li><strong>Your archive is still on the old laptop.</strong> You can copy it yourself. If you want a cloud copy before you wipe the laptop, choose a plan below and upload from the original project directory.</li>
       <li><strong>You have no snapshot.</strong> Check the original project for surviving rules and instructions. Follow the guide for your tool below to capture what remains before switching machines.</li>
+    </ul>
+
+    <h2 id="recovery-check">Try a recovery before switching laptops</h2>
+    <p>For a Claude Code project, pick one instruction in <code>CLAUDE.md</code> that you’ll need on the new machine. With the <a href="/developers">CLI installed</a>, open the project folder and run <code>savestate init</code> if you haven’t initialized it yet.</p>
+    <ul>
+      <li>Run <code>savestate snapshot --adapter claude-code --full</code> to save the current files. Keep the passphrase separately and copy the snapshot ID.</li>
+      <li>Run <code>savestate restore SNAPSHOT_ID --dry-run</code> with that ID to preview the restore without changing your files.</li>
+      <li>For a one-time move, <a href="/blog/how-to-move-savestate-memory-between-two-machines">transfer the archive yourself</a>. On the new machine, use a separate user profile for the test because a restore can also change user settings. Run <code>savestate restore SNAPSHOT_ID</code> in the copied project and check for the instruction before retiring the old laptop.</li>
     </ul>
 
     <h2>How much space will your snapshots need?</h2>
@@ -451,15 +462,16 @@ footer a { color: var(--text-muted); }
       <li><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro · $9/month</a> includes 10 GB for the smaller collection.</li>
       <li><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team · $29/month</a> includes 50 GB total. Count everyone’s archives against that limit.</li>
     </ul>
-    <p>After checkout, run <code>savestate login</code> and paste the API key from your email at the prompt. Run <code>savestate cloud push</code> to upload the newest local snapshot. Before erasing the old machine, check that its full ID appears in <code>savestate cloud list --json</code> and keep the archive passphrase somewhere you can access on the new machine.</p>
+    <h2>Keep a copy in SaveState Cloud</h2>
+    <p>After checkout, <a href="/pricing#cli-setup">connect the project with your emailed API key</a>. Signing in leaves the archive on your laptop. Run <code>savestate cloud push --id SNAPSHOT_ID</code> with the same ID, then <code>savestate cloud list --json</code>. Check that the ID appears under <code>snapshots</code> before relying on the cloud copy.</p>
 
     <p class="tool-row">
       For one tool: <a href="/claude-code">Claude Code</a> · <a href="/cursor">Cursor</a> · <a href="/clawdbot">Clawdbot</a> · <a href="/blog/when-the-chat-dies">When the chat dies</a>
     </p>
 
     <div class="cta-box">
-      <h3>Keep the memory. Lose the thread.</h3>
-      <p>Subscribe to Pro. The agent that knew you this morning still knows you after the chat dies.</p>
+      <h3>Choose storage for your next move</h3>
+      <p>Choose Pro for a personal archive up to 10 GB or Team for up to 50 GB total.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="thread-dies-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="thread-dies-footer-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
