@@ -590,12 +590,12 @@ describe('production Stripe mode', () => {
     expect(db.store.accounts).toBe(0);
   });
 
-  it('delivers paid Team access to the collected Payment Link inbox with both IDs present', async () => {
+  it.each(['link', undefined])('delivers paid Team access to the collected inbox with payment_link %s', async (link) => {
     stripeState.retrieveSession.mockResolvedValueOnce({
-      customer_details: { email: 'buyer@example.com' },
+      payment_link: 'link', customer_details: { email: 'buyer@example.com' },
     });
     await fulfillCheckoutSession({
-      id: 'link_inbox', mode: 'subscription', payment_status: 'paid', payment_link: 'link',
+      id: 'link_inbox', mode: 'subscription', payment_status: 'paid', payment_link: link,
       customer: 'customer', subscription: 'subscription', customer_email: 'prefill@example.com',
     } as Stripe.Checkout.Session);
 
