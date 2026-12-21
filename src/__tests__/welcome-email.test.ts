@@ -222,12 +222,15 @@ it('keeps LOGIN when both methods are offered and waits for authentication befor
   expect(socket.write).not.toHaveBeenCalledWith(expect.stringContaining('MAIL FROM:'));
 });
 
-it('delivers the paid key when the relay advertises LOGIN but rejects that mechanism', async () => {
+it.each([
+  '502 5.5.1 Command not implemented',
+  '504 5.5.4 Unsupported authentication mechanism',
+])('delivers the paid key when advertised LOGIN returns %s', async (reply) => {
   const socket = mockRelay();
   const delivery = sendEmail({ to: 'buyer@example.com', subject: 'Welcome', html: 'fixture-key' });
   socket.emit('secureConnect');
   socket.emit('data', Buffer.from('220 Ready\r\n250-relay\r\n250 AUTH LOGIN PLAIN\r\n'));
-  socket.emit('data', Buffer.from('504 5.5.4 Unsupported authentication mechanism\r\n'));
+  socket.emit('data', Buffer.from(`${reply}\r\n`));
 
   const response = Buffer.from('\0noreply@savestate.dev\0fixture').toString('base64');
   const usedPlain = socket.write.mock.calls.at(-1)?.[0] === `AUTH PLAIN ${response}\r\n`;
@@ -239,6 +242,8 @@ it('delivers the paid key when the relay advertises LOGIN but rejects that mecha
 });
 
 it.each([
+  ['LOGIN', '502 Command not implemented'],
+  ['LOGIN PLAIN', '334 Username\r\n502 Rejected'],
   ['LOGIN', '504 Unsupported mechanism'],
   ['LOGIN PLAIN', '535 Invalid credentials'],
   ['LOGIN PLAIN', '334 Username\r\n334 Password\r\n504 Rejected'],
