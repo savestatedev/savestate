@@ -398,7 +398,6 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
   if (status === 'active') {
     const current = await retrieveSubscriptionWithItems(subscription.id);
     if (current.status !== 'active') return;
-    if (missingSubscriptionPrice(current)) throw new Error('Active subscription is missing its price');
     tier = await paidPlan(current);
   }
 
@@ -407,6 +406,9 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
 
 async function paidPlan(subscription: Stripe.Subscription): Promise<'pro' | 'team' | undefined> {
   const tier = subscriptionTier(subscription);
+  // As at checkout, only Team is conclusive when another item lacks pricing.
+  if (tier === 'team') return tier;
+  if (missingSubscriptionPrice(subscription)) throw new Error('Active subscription is missing its price');
   if (tier) return tier;
 
   // Agent checkout uses inline prices, so recovery after an unpaid downgrade

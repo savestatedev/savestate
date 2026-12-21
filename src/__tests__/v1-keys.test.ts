@@ -547,6 +547,29 @@ describe('production Stripe mode', () => {
     expect(updateSubscriptionStatus).toHaveBeenLastCalledWith('customer', 'sub_recovered', 'active', 'team');
   });
 
+  it.each([
+    [teamPrice, 200],
+    [proPrice, 500],
+  ] as const)('handles active recovery with an unpriced item alongside %s', async (id, expected) => {
+    const subscription = { id: 'sub_recovery', customer: 'customer', status: 'active' };
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'customer.subscription.updated', livemode: true, data: { object: subscription },
+    });
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      ...subscription, items: { data: [{}, { price: { id } }] },
+    });
+    vi.mocked(updateSubscriptionStatus).mockClear();
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+    expect(res.statusCode).toBe(expected);
+    if (id === teamPrice) {
+      expect(updateSubscriptionStatus).toHaveBeenCalledWith('customer', 'sub_recovery', 'active', 'team');
+    } else {
+      expect(updateSubscriptionStatus).not.toHaveBeenCalled();
+    }
+  });
+
   it('delivers paid Team checkout when a second item lacks pricing', async () => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       id: 'sub_team', status: 'active',
