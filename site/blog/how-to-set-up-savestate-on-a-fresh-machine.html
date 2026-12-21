@@ -580,9 +580,23 @@ $ npx @savestate/cli init
         <h3>Pro is $9/mo.</h3>
         <p>This pass stored one encrypted snapshot on local disk, at <code>~/.savestate/&lt;id&gt;.saf.enc</code>. Pro is $9/mo. Card today. No waitlist.</p>
         <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="setup-pro-checkout">Subscribe to Pro, $9/mo</a>
-        <p class="cta-fulfillment">After you pay, claim the API key yourself. Then <code>savestate login</code>.</p>
         <a href="https://www.npmjs.com/package/@savestate/cli" class="cta-secondary" target="_blank" rel="noopener" data-cta="setup-npm-secondary">Prefer the CLI first? Install from npm</a>
       </div>
+
+      <h2>Move your first snapshot to another computer with Pro</h2>
+      <p>The restore above used a file on the original computer. To try the same archive on a second machine, upload it while you still have the original. Keep the archive passphrase handy. The account key lets you download the file, but you need the original passphrase to open it.</p>
+      <h3>On the computer that created the snapshot</h3>
+      <p>Check the inbox you used at checkout for your SaveState API key. Paste it at the login prompt. Find the full ID labeled <code>first</code> in your own list and use it in place of <code>SNAPSHOT_ID</code> below.</p>
+      <pre><code>npx @savestate/cli login
+npx @savestate/cli list</code></pre>
+      <pre><code>npx @savestate/cli cloud push --id SNAPSHOT_ID
+npx @savestate/cli cloud list --json</code></pre>
+      <p>Check that the same ID appears under <code>snapshots</code>. If it’s missing, keep your local copy and check the upload result before switching machines.</p>
+      <h3>On the second computer</h3>
+      <p>Follow the install and init steps above in an empty project folder. Log in with the same account key and pull the exact ID you checked on the first computer.</p>
+      <pre><code>npx @savestate/cli login
+npx @savestate/cli cloud pull --id SNAPSHOT_ID --json</code></pre>
+      <p>Look for <code>"downloaded": true</code> beside your ID. A download alone doesn’t verify the passphrase. Keep the original until you’ve run <code>npx @savestate/cli restore SNAPSHOT_ID</code> in the empty folder with the full ID and checked the recovered files.</p>
 
       <hr>
 
