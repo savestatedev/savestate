@@ -437,17 +437,21 @@ footer a { color: var(--text-muted); }
     </ul>
     <p class="note">Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase. We never see the keys.</p>
 
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
+    <h2>Can I recover a thread I already lost?</h2>
+    <p>A subscription can’t recreate a conversation that disappeared before you saved it. Start with the copy you still have.</p>
+    <ul class="snap-list">
+      <li><strong>You already uploaded a snapshot.</strong> On the replacement machine, install the CLI with <code>npm install -g @savestate/cli</code> and run <code>savestate init</code> in a new directory. Run <code>savestate login</code> with your existing API key, then <code>savestate cloud list --json</code>. Pick the last snapshot before the crash and replace <code>SNAPSHOT_ID</code> in <code>savestate cloud pull --id SNAPSHOT_ID</code> with its full ID. This downloads the encrypted archive. Keep the original passphrase handy for <a href="/blog/how-to-restore-savestate-after-a-crash">the restore step</a>.</li>
+      <li><strong>Your archive is still on the old laptop.</strong> You can copy it yourself. If you want a cloud copy before you wipe the laptop, choose a plan below and upload from the original project directory.</li>
+      <li><strong>You have no snapshot.</strong> Check the original project for surviving rules and instructions. Follow the guide for your tool below to capture what remains before switching machines.</li>
     </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
+
+    <h2>How much space will your snapshots need?</h2>
+    <p>Multiply the size of one encrypted archive by the number you want to keep. At 250 MB each, 30 snapshots take about 7.5 GB and 90 take about 22.5 GB. Leave room for the project to grow.</p>
+    <ul>
+      <li><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro · $9/month</a> includes 10 GB for the smaller collection.</li>
+      <li><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team · $29/month</a> includes 50 GB total. Count everyone’s archives against that limit.</li>
+    </ul>
+    <p>After checkout, run <code>savestate login</code> and paste the API key from your email at the prompt. Run <code>savestate cloud push</code> to upload the newest local snapshot. Before erasing the old machine, check that its full ID appears in <code>savestate cloud list --json</code> and keep the archive passphrase somewhere you can access on the new machine.</p>
 
     <p class="tool-row">
       For one tool: <a href="/claude-code">Claude Code</a> · <a href="/cursor">Cursor</a> · <a href="/clawdbot">Clawdbot</a> · <a href="/blog/when-the-chat-dies">When the chat dies</a>
