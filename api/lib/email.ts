@@ -319,8 +319,8 @@ export function welcomeEmailHtml(params: {
       <div class="step"><strong>1.</strong> Install the CLI with <code>npm install -g @savestate/cli</code>.</div>
       <div class="step"><strong>2.</strong> Run <code>savestate init</code> if this project is new to SaveState.</div>
       <div class="step"><strong>3.</strong> Run <code>savestate login</code> and paste your API key at the prompt.</div>
-      <div class="step"><strong>4.</strong> Run <code>savestate snapshot</code> to create a local encrypted archive.</div>
-      <div class="step"><strong>5.</strong> After the snapshot succeeds, run <code>savestate cloud push</code> to upload the newest encrypted snapshot to your ${tierName} storage. Refresh the <a href="https://savestate.dev/dashboard">dashboard</a> to check that it appears.</div>
+      <div class="step"><strong>4.</strong> Run <code>savestate snapshot --full</code> so your first cloud backup can be restored without earlier snapshots. Copy the ID shown when it finishes.</div>
+      <div class="step"><strong>5.</strong> Replace <code>SNAPSHOT_ID</code> with that ID in <code>savestate cloud push --id SNAPSHOT_ID</code>. Run the command, then refresh the <a href="https://savestate.dev/dashboard">dashboard</a> and look for that ID.</div>
     </div>
 
     <div class="card">
