@@ -315,11 +315,14 @@ it('guides a paid buyer through the first cloud push and shows the upload on ref
   const guide = html.split('id="snapshots-empty"')[1].split('<table')[0];
   expect(guide).toMatch(/savestate login[\s\S]*savestate snapshot[\s\S]*savestate cloud push/);
 
-  fetch.mockResolvedValueOnce(Response.json({ items: [
+  expect(getElementById('stat-storage').textContent).toBe('0 B');
+  fetch.mockResolvedValueOnce(Response.json({ storage: { used: 42, limit: 100 }, items: [
     { key: 'first.saf.enc', size: 42, lastModified: '2026-12-20T00:00:00Z' },
   ] }));
   await runInNewContext('refreshSnapshots()', context);
   expect(getElementById('snapshots-empty').style.display).toBe('none');
   expect(getElementById('snapshots-table').style.display).toBe('table');
   expect(getElementById('snapshots-body').innerHTML).toContain('first.saf.enc');
+  expect(getElementById('stat-storage').textContent).toBe('42 B');
+  expect(getElementById('storage-fill').style.width).toBe('42%');
 });

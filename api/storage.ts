@@ -67,7 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     switch (req.method) {
       case 'GET': {
         if (isList) {
-          return await handleList(account.id, res);
+          return await handleList(account, res);
         }
         if (!objectKey) {
           return res.status(400).json({ error: 'Missing ?key= parameter' });
@@ -100,8 +100,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
 // ─── Handlers ────────────────────────────────────────────────
 
-async function handleList(accountId: string, res: VercelResponse) {
-  const prefix = `accounts/${accountId}/`;
+async function handleList(
+  account: { id: string; storage_used_bytes: number; storage_limit_bytes: number },
+  res: VercelResponse,
+) {
+  const prefix = `accounts/${account.id}/`;
   const r2Res = await r2Request('GET', '', {
     queryParams: { 'list-type': '2', prefix, 'max-keys': '1000' },
   });
@@ -123,7 +126,12 @@ async function handleList(accountId: string, res: VercelResponse) {
     });
   }
 
-  return res.status(200).json({ items, count: items.length });
+  // The R2 listing is capped, so use the same account totals as /api/account.
+  return res.status(200).json({
+    items,
+    count: items.length,
+    storage: { used: account.storage_used_bytes, limit: account.storage_limit_bytes },
+  });
 }
 
 async function handleDownload(accountId: string, objectKey: string, res: VercelResponse) {
