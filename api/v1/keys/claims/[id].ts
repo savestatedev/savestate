@@ -172,9 +172,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: 'Checkout is not configured', claim_url: self });
   }
 
+  // Resume only the hosted checkout Stripe currently offers for this claim.
+  if (process.env.VERCEL_ENV === 'production' && (!session.livemode || !session.url)) {
+    res.setHeader('Retry-After', '5');
+    return res.status(503).json({ error: 'Live checkout unavailable', claim_url: self });
+  }
+
   return res.status(402).json(
     paymentRequiredBody({
-      pay_url: claim.stripe_session_url,
+      pay_url: session.url || claim.stripe_session_url,
       claim_url: self,
     }),
   );

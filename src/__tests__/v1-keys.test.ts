@@ -367,6 +367,39 @@ describe('production Stripe mode', () => {
     expect(db.store.claim).toBeNull();
   });
 
+  it('resumes the live Stripe session instead of returning a stale stored test URL', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    await keysHandler(mockReq({}), mockRes());
+    const claim = db.store.claim!;
+    const url = claim.stripe_session_url;
+    claim.stripe_session_url = sessionUrl;
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      status: 'open', payment_status: 'unpaid', livemode: true, url,
+    });
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
+    expect(res.statusCode).toBe(402);
+    expect(res.body).toMatchObject({ pay_url: url, human_pay_url: url });
+  });
+
+  it.each([
+    { livemode: false, url: sessionUrl },
+    { livemode: true, url: null },
+  ])('withholds an unconfirmed live payment link on resume (%j)', async session => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    await keysHandler(mockReq({}), mockRes());
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      status: 'open', payment_status: 'unpaid', ...session,
+    });
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: db.store.claim!.id } }), res);
+    expect(res.statusCode).toBe(503);
+    expect(res.body).not.toHaveProperty('pay_url');
+    expect(res.body).not.toHaveProperty('human_pay_url');
+  });
+
   it('does not resend a stored test checkout in production', async () => {
     vi.stubEnv('VERCEL_ENV', 'preview');
     await keysHandler(mockReq({}), mockRes());
