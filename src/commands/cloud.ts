@@ -1160,7 +1160,8 @@ export async function cloudPullCommand(options: CloudOptions): Promise<void> {
 
     try {
       const data = await downloadFromCloud(snap.id);
-      if (!data) {
+      // Check the cloud inventory before a forced pull replaces a local archive.
+      if (!data || data.length === 0 || data.length !== snap.size) {
         dlSpinner?.fail(`  ${snap.id.slice(0, 8)} — download failed`);
         snapshots.push({ id: snap.id, downloaded: false, skipped: false });
         failed++;
