@@ -882,10 +882,10 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
-  it('delivers Team on a stale unpaid completion after Stripe confirms settlement', async () => {
+  it.each(['subscription', undefined])('delivers Team on a stale unpaid completion after Stripe confirms settlement (mode=%s)', async mode => {
     vi.mocked(sendEmail).mockClear();
     const session = {
-      id: 'settled_team', mode: 'subscription', payment_link: 'link',
+      id: 'settled_team', mode, payment_link: 'link',
       customer: 'customer', subscription: 'subscription', payment_status: 'unpaid',
       customer_details: { email: 'buyer@example.com' },
     };
