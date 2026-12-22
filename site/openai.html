@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SaveState for OpenAI Assistants: When the Thread Dies, the Memory Is Yours</title>
-<meta name="description" content="Encrypted portable memory for OpenAI Assistants. Snapshot assistants, files, vector stores, and threads. Search the archive. Restore via API. Pro $9/mo at savestate.dev.">
+<meta name="description" content="Check an existing OpenAI Assistants snapshot locally, then store an encrypted copy with SaveState Pro for $9/month.">
 <meta name="keywords" content="OpenAI Assistants memory, OpenAI backup, Assistants API snapshot, encrypted AI memory, SaveState Pro">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://savestate.dev/openai">
 <meta property="og:title" content="SaveState for OpenAI Assistants: When the Thread Dies, the Memory Is Yours">
-<meta property="og:description" content="Encrypted portable memory for OpenAI Assistants. When the thread dies, the next session still knows: if the memory is yours.">
+<meta property="og:description" content="Check an existing OpenAI Assistants snapshot locally, then store an encrypted copy with SaveState Pro for $9/month.">
 <meta property="og:image" content="https://savestate.dev/og-image.png">
 <meta property="og:site_name" content="SaveState">
 
@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://savestate.dev/openai">
 <meta name="twitter:title" content="SaveState for OpenAI Assistants: When the Thread Dies, the Memory Is Yours">
-<meta name="twitter:description" content="Encrypted portable memory for OpenAI Assistants. When the thread dies, the next session still knows: if the memory is yours.">
+<meta name="twitter:description" content="Check an existing OpenAI Assistants snapshot locally, then store an encrypted copy with SaveState Pro for $9/month.">
 <meta name="twitter:image" content="https://savestate.dev/og-image.png">
 
 <!-- Canonical -->
@@ -31,7 +31,7 @@
   "@type": "WebPage",
   "name": "SaveState for OpenAI Assistants",
   "url": "https://savestate.dev/openai",
-  "description": "Encrypted portable memory for OpenAI Assistants. When the thread dies, the next session still knows — if the memory is yours.",
+  "description": "Check an existing OpenAI Assistants snapshot locally, then store an encrypted copy with SaveState Pro for $9/month.",
   "isPartOf": {
     "@type": "WebSite",
     "name": "SaveState",
@@ -421,65 +421,42 @@ footer a { color: var(--text-muted); }
   <div class="container">
     <p class="eyebrow">For OpenAI Assistants</p>
     <h1>When the OpenAI thread dies, the memory is yours</h1>
-    <p class="lede">The runtime can die. The archive does not. Encrypted portable memory for OpenAI Assistants — instructions, tools, files, vector stores, and the threads you actually run.</p>
+    <p class="lede">Already have an OpenAI Assistants snapshot on your laptop? Check what it contains for free before you pay to keep a second copy in the cloud.</p>
 
     <div class="cta-box">
       <h3>Pro is live. $9/month.</h3>
-      <p>Scheduled snapshots. Cloud storage you can search. The next OpenAI assistant starts with your archive — not a blank thread.</p>
+      <p>Pro includes 10 GB of storage. <a href="#check-archive">Check your archive first</a> to see which assistant settings it contains.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="openai-pro-checkout">Subscribe to Pro</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="openai-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
     </div>
 
-    <h2>The next OpenAI thread is blank</h2>
-    <p>The assistant was deleted. The key rotated. The thread is gone. The Assistants API still runs — it does not remember last Tuesday unless the memory lives outside the runtime.</p>
-    <p>A dashboard screenshot is not a restore. The runtime is not the memory.</p>
+    <h2 id="check-archive">Check what survived the last snapshot</h2>
+    <p>Open a terminal in the project where you made the backup. List your OpenAI Assistants snapshots and pick the date you need.</p>
+    <pre><code>savestate list --adapter openai-assistants</code></pre>
+    <p>Replace <code>SNAPSHOT_ID</code> below with the full ID from that list. Have your archive passphrase ready.</p>
+    <pre><code>savestate inspect SNAPSHOT_ID</code></pre>
+    <p>Check the capture date and look for <strong>Identity</strong>, <strong>Tools</strong> and <strong>Knowledge docs</strong>. If you expected three tools and see zero, inspect an earlier snapshot before you subscribe.</p>
+    <p class="note"><strong>Need a transcript?</strong> Keep your original message export. The OpenAI Assistants adapter records thread metadata but leaves out the message text. A positive <strong>Conversations</strong> count alone can’t tell you whether you can read those messages again. Buying storage won’t recover missing text.</p>
 
-    <h2>What we snapshot in OpenAI Assistants</h2>
-    <p>First-class adapter. Full extract and full restore via Assistants API v2. Set <code>OPENAI_API_KEY</code>. Optionally pin one assistant with <code>SAVESTATE_OPENAI_ASSISTANT_ID</code>.</p>
-    <ul class="snap-list">
-      <li><strong>Identity</strong> Assistant instructions, name, description, model, temperature, top_p, response_format.</li>
-      <li><strong>Tools</strong> Code interpreter, file search, custom functions with schemas.</li>
-      <li><strong>Files</strong> Binaries from code_interpreter and file_search tool_resources.</li>
-      <li><strong>Vector stores</strong> Store configs, file lists, metadata, expiration settings.</li>
-      <li><strong>Threads</strong> Messages from cached IDs in <code>.savestate/openai-threads.json</code>.</li>
-      <li><strong>Capture</strong> <code>savestate snapshot --adapter openai-assistants</code></li>
-    </ul>
-    <p class="note">Restore creates a new assistant via the API, uploads files, recreates vector stores, and optionally rebuilds threads. OpenAI has no list-all-threads endpoint — keep thread IDs in <code>.savestate/openai-threads.json</code>. Adapter detail lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
-
-    <h2>Pro is the path a stranger can take</h2>
-    <p>The CLI is open source. The product you can buy today is <strong>SaveState Pro</strong> — $9/month:</p>
-    <ul>
-      <li>Scheduled auto-backups</li>
-      <li>Cloud storage (10GB)</li>
-      <li>All platform adapters</li>
-      <li>Search across snapshots</li>
-      <li>Web dashboard</li>
-      <li>Email alerts on backup failures</li>
-    </ul>
-    <p>Need shared snapshots and an audit log? Team is $29/month.</p>
-
-    <h2>Capture OpenAI Assistants into the archive</h2>
-    <p>One command. Full adapter setup lives in the <a href="/docs/adapters.html">platform adapters</a> guide.</p>
-    <pre><code>savestate snapshot --adapter openai-assistants</code></pre>
-    <p>Also search the same archive from any MCP client:</p>
-    <pre><code>{
-  "mcpServers": {
-    "savestate": {
-      "command": "npx",
-      "args": ["-y", "@savestate/cli", "mcp"]
-    }
-  }
-}</code></pre>
+    <h2>Keep a second copy off your laptop</h2>
+    <p>Use a full snapshot for a standalone copy. If you made an incremental backup, keep its earlier archives together. Uploading one file won’t transfer the whole chain.</p>
+    <p>If your project still has Assistants API access and you need a new full snapshot, follow the <a href="/docs/adapters.html">adapter setup</a> and run this command. Check the new ID using the steps above.</p>
+    <pre><code>savestate snapshot --adapter openai-assistants --full</code></pre>
+    <p>Local inspection is free. For a cloud copy, choose <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro for $9/month</a> or use your existing Pro or Team account.</p>
+    <p>In the same folder, enter your emailed SaveState API key at the login prompt. Use the ID of the full snapshot you checked.</p>
+    <pre><code>savestate login
+savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Find that ID in the <code>snapshots</code> array before you retire the laptop. Keep your passphrase somewhere you can access from another device. You’ll need it to decrypt the copy.</p>
 
     <p class="tool-row">
       Also: <a href="/cursor">Cursor</a> · <a href="/claude-code">Claude Code</a> · <a href="/chatgpt">ChatGPT</a> · <a href="/mcp">MCP</a> · <a href="/blog/when-the-chat-dies">When the chat dies</a>
     </p>
 
     <div class="cta-box">
-      <h3>Keep the memory. Lose the chat.</h3>
-      <p>Subscribe to Pro. The OpenAI assistant that knew you this morning still knows you after the thread dies.</p>
+      <h3>Plan storage for your archives</h3>
+      <p>Use the <a href="/pricing#capacity">storage calculator</a> to see how many full backups fit in your plan.</p>
       <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00" class="btn" data-cta="openai-footer-pro-checkout">Subscribe to Pro — $9/mo</a>
       <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="cta-secondary" data-cta="openai-footer-team-checkout">Team is $29/month</a>
       <p class="cta-fulfillment">After you pay, your API key is emailed. Then <code>savestate login</code>. Card today — no waitlist.</p>
