@@ -435,12 +435,20 @@ footer a { color: var(--text-muted); }
     <p>Try the free CLI with a chat you’d hate to lose. In ChatGPT, request an export under Settings → Data Controls → Export Data. Unzip it and open a terminal in the folder containing <code>conversations.json</code>.</p>
     <pre><code>npm install -g @savestate/cli
 savestate init
-savestate snapshot --adapter chatgpt
+savestate snapshot --adapter chatgpt --full
 savestate search "Orchard" --type conversation</code></pre>
     <p>Replace <code>Orchard</code> with a distinctive word from a conversation title. Look for that title in the results and save the full ID from the snapshot command. If the title is missing, check that you used the right export before uploading anything.</p>
 
-    <h2>What can you recover?</h2>
-    <p>You can look up past conversations in your archive. If the export includes <code>memories.json</code> or <code>custom_instructions.json</code>, SaveState can also prepare those details for you to paste back into ChatGPT. Restoring a snapshot doesn’t recreate chats in your sidebar. See the <a href="/docs/adapters.html">adapter guide</a> for restore instructions.</p>
+    <h2>Check what you can recover for free</h2>
+    <p>Before paying for cloud storage, try restoring the snapshot you just searched. In the same folder, replace <code>SNAPSHOT_ID</code> with its full ID. Have your passphrase ready.</p>
+    <p>Restore writes readable Markdown files in this folder. Keep them private and move any earlier copies of the files below somewhere safe first.</p>
+    <pre><code>savestate restore SNAPSHOT_ID --to chatgpt</code></pre>
+    <ul>
+      <li>Open <code>chatgpt-restore-guide.md</code> and check <strong>Recent Conversations</strong> for a familiar title and message count. The guide lists up to 20 recent chats. Restoring won’t recreate chats in your ChatGPT sidebar.</li>
+      <li>For saved memories, look for a detail you recognize in <code>chatgpt-memories.md</code>.</li>
+      <li>For custom instructions, check <code>chatgpt-custom-instructions.md</code> for a response preference you can paste back into ChatGPT.</li>
+    </ul>
+    <p>The last two files depend on what SaveState found in <code>memories.json</code> and <code>custom_instructions.json</code>. If a detail you need is missing, check the original export before subscribing. Cloud storage keeps a copy of the same snapshot.</p>
     <p>Each snapshot covers the files you supplied. To include newer chats, download a fresh export and take another snapshot.</p>
 
     <h2>Keep a second copy with Pro</h2>
