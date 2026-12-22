@@ -448,11 +448,11 @@ footer a { color: var(--text-muted); }
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
     <h2>Check a Gem before you pay for storage</h2>
-    <p>Start with an extracted export that contains <code>Gemini Apps/gems.json</code>. In a new private folder, place the <code>Gemini Apps</code> folder and run these commands. Local backups are free.</p>
+    <p>Start with an extracted export that contains <code>Gemini Apps/gems.json</code>. In a new private folder, place the <code>Gemini Apps</code> folder and run these commands. Local backups are free. Use <code>--full</code> so you can recover this snapshot without downloading earlier versions.</p>
     <pre><code>npm install -g @savestate/cli
 savestate init
-savestate snapshot --adapter gemini
-savestate restore --adapter gemini</code></pre>
+savestate snapshot --adapter gemini --full
+savestate restore --adapter gemini --to gemini</code></pre>
     <p>Open <code>.savestate/restore/gemini/gems/</code> and compare the restored instructions with a Gem you know. These files are readable on disk. If the Gem is missing, check the original export before relying on the backup.</p>
 
     <h2>Keep the verified archive off this computer</h2>
@@ -461,7 +461,16 @@ savestate restore --adapter gemini</code></pre>
     <pre><code>savestate login
 savestate cloud push --id SNAPSHOT_ID
 savestate cloud list --json</code></pre>
-    <p>Confirm the same ID appears under <code>snapshots</code> before retiring the old computer.</p>
+    <p>Confirm the same ID appears under <code>snapshots</code>. Keep your original export until you’ve checked the downloaded copy.</p>
+
+    <h2>Recover a Gem on a new computer</h2>
+    <p>Install the CLI as above. Start in an empty private folder without your Takeout files so you can tell what came from the cloud. Sign in with the same account and substitute the full snapshot ID from the cloud list in both commands that use it.</p>
+    <pre><code>savestate init
+savestate login
+savestate cloud pull --id SNAPSHOT_ID --json</code></pre>
+    <p>Look for <code>"downloaded": true</code> beside your ID. Then run the restore with your original archive passphrase.</p>
+    <pre><code>savestate restore SNAPSHOT_ID --to gemini</code></pre>
+    <p>Open the Gem’s JSON file in <code>.savestate/restore/gemini/gems/</code>. Compare its instructions with the copy on your old computer. If they match, use those instructions to recreate the Gem manually in Gemini. If the file is missing or incomplete, keep the original and check which snapshot you uploaded.</p>
 
     <p>Also search the same archive from any MCP client:</p>
     <pre><code>{
