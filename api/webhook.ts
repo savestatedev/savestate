@@ -191,10 +191,9 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
     subscription ??= current.subscription;
     email = session.customer_details?.email || current.customer_details?.email
       || session.customer_email || current.customer_email;
-    if (!customer || !subscription) throw new Error('Missing checkout customer or subscription');
+    if (!subscription) throw new Error('Missing checkout subscription');
   }
 
-  const customerId = typeof customer === 'string' ? customer : customer.id;
   const subscriptionId = typeof subscription === 'string' ? subscription : subscription.id;
 
   // A delayed checkout for a canceled plan can overwrite the buyer's replacement
@@ -204,6 +203,11 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
     await expirePendingKeyClaim(session.id, 'canceled');
     return;
   }
+
+  // Checkout can omit the customer on both the event and its refresh.
+  customer ??= current.customer;
+  const customerId = typeof customer === 'string' ? customer : customer?.id;
+  if (!customerId) throw new Error('Missing checkout customer');
 
   const tier = await resolvePaidTier(session, current);
   if (!tier) return;
