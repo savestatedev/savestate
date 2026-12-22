@@ -943,6 +943,33 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
+  it('delivers settled Team access when only the Payment Link identifies a partial completion', async () => {
+    vi.mocked(sendEmail).mockClear();
+    const deliver = async (mode: 'payment' | 'subscription') => {
+      const session = {
+        id: `partial_link_${mode}`, payment_link: 'link', payment_status: 'unpaid',
+      };
+      stripeState.constructEvent.mockReturnValueOnce({
+        type: 'checkout.session.completed', livemode: true, data: { object: session },
+      });
+      stripeState.retrieveSession.mockResolvedValueOnce({
+        id: session.id, mode, payment_status: 'paid', customer: 'customer',
+        subscription: mode === 'subscription' ? 'subscription' : null,
+        customer_details: { email: 'buyer@example.com' },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      expect(res.statusCode).toBe(200);
+    };
+
+    await deliver('payment');
+    expect(db.store.accounts).toBe(0);
+    await deliver('subscription');
+    expect(db.store.accounts).toBe(1);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['subscription', undefined])('delivers Team on a settled replay with mode %s', async (mode) => {
     vi.mocked(sendEmail).mockClear();
     const session = {
