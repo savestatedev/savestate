@@ -882,6 +882,36 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
+  it('delivers Team on a stale unpaid completion after Stripe confirms settlement', async () => {
+    vi.mocked(sendEmail).mockClear();
+    const session = {
+      id: 'settled_team', mode: 'subscription', payment_link: 'link',
+      customer: 'customer', subscription: 'subscription', payment_status: 'unpaid',
+      customer_details: { email: 'buyer@example.com' },
+    };
+    const deliver = async (type: string, snapshot = session) => {
+      stripeState.constructEvent.mockReturnValueOnce({
+        type, livemode: true, data: { object: snapshot },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      expect(res.statusCode).toBe(200);
+    };
+
+    stripeState.retrieve = { status: 'complete', payment_status: 'unpaid' };
+    await deliver('checkout.session.completed');
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    stripeState.retrieve = { status: 'complete', payment_status: 'paid' };
+    await deliver('checkout.session.completed');
+    expect(db.store.accounts).toBe(1);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
+    await deliver('checkout.session.async_payment_succeeded', { ...session, payment_status: 'paid' });
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it('rechecks a stale async success before delivering paid Team access', async () => {
     const session = {
       id: 'delayed_team', customer: 'customer', subscription: 'subscription',
