@@ -755,6 +755,34 @@ describe('production Stripe mode', () => {
     expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
   });
 
+  it('delivers Team access when only the paid subscription identifies the customer', async () => {
+    const session = {
+      id: 'checkout_customer', mode: 'subscription', payment_status: 'paid',
+      subscription: 'sub_team', customer: null, customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session;
+    stripeState.retrieveSession.mockResolvedValue(session);
+    const subscription = {
+      id: 'sub_team', status: 'active', items: { data: [{ price: { id: teamPrice } }] },
+    };
+    vi.mocked(sendEmail).mockClear();
+    stripeState.retrieveSubscription.mockResolvedValueOnce(subscription);
+    await expect(fulfillCheckoutSession(session)).rejects.toThrow('Missing checkout customer');
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    stripeState.retrieveSubscription.mockResolvedValueOnce({ ...subscription, customer: { id: 'cus_team' } });
+
+    await fulfillCheckoutSession(session);
+    await fulfillCheckoutSession(session);
+
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      stripeCustomerId: 'cus_team', stripeSubscriptionId: 'sub_team', tier: 'team',
+      email: 'buyer@example.com',
+    }));
+    expect(db.store.accounts).toBe(1);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['subscription', undefined])('recovers a paid checkout missing its subscription ID with mode %s', async (mode) => {
     vi.mocked(sendEmail).mockClear();
     const deliver = async () => {
