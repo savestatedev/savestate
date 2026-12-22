@@ -910,7 +910,7 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
-  it.each(['subscription', undefined])('delivers Team on a stale unpaid completion after Stripe confirms settlement (mode %s)', async mode => {
+  it.each(['subscription', undefined])('delivers Team on a settled replay with mode %s', async (mode) => {
     vi.mocked(sendEmail).mockClear();
     const session = {
       id: 'settled_team', mode, payment_link: 'link',
