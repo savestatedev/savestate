@@ -411,7 +411,17 @@ footer a:hover { color: var(--blue); }
         <code>savestate snapshot --adapter chatgpt</code><br>
         <code>savestate list</code>
       </div>
-      <p>Look for the new snapshot in the list. The original ZIP and extracted files remain readable, so keep them somewhere private.</p>
+      <p>Save the full ID of the new snapshot. You’ll use it to check the cloud copy if you subscribe.</p>
+    </section>
+
+    <section class="section">
+      <h2>Check what you can recover for free</h2>
+      <p>In the same folder, decrypt the latest ChatGPT snapshot and generate a local recovery guide.</p>
+      <div class="command-block">
+        <code>savestate restore --adapter chatgpt</code>
+      </div>
+      <p>Open <code>chatgpt-restore-guide.md</code> in a text editor. Under <strong>Recent Conversations</strong>, look for a title you recognize from your last 20 updated chats. If the list is missing or unfamiliar, check the account and export date before paying for storage.</p>
+      <p>The guide lists titles and message counts. It won’t put chats back in your ChatGPT sidebar. Keep the guide, any other generated Markdown files and your original export private. They’re readable without the snapshot passphrase.</p>
     </section>
 
     <section class="section">
