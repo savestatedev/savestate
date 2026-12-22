@@ -367,6 +367,45 @@ describe('production Stripe mode', () => {
     expect(db.store.claim).toBeNull();
   });
 
+  it.each([
+    { 'sec-fetch-mode': 'navigate' },
+    { accept: 'text/html,application/xhtml+xml' },
+  ])('opens unpaid Pro checkout in a browser from the original claim %j', async headers => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    await keysHandler(mockReq({}), mockRes());
+    const claim = db.store.claim!;
+    const url = claim.stripe_session_url;
+    claim.stripe_session_url = sessionUrl;
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      status: 'open', payment_status: 'unpaid', livemode: true, url,
+    });
+    const res = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query: { id: claim.id }, headers }), res);
+    expect(res.statusCode).toBe(303);
+    expect(res).toMatchObject({ headers: {
+      Location: url,
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store',
+    } });
+    expect(claim.status).toBe('unpaid');
+  });
+
+  it('keeps a test session out of production browser redirects', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    await keysHandler(mockReq({}), mockRes());
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      status: 'open', payment_status: 'unpaid', livemode: false, url: sessionUrl,
+    });
+    const res = mockRes();
+    await claimHandler(mockReq({
+      method: 'GET', query: { id: db.store.claim!.id }, headers: { 'sec-fetch-mode': 'navigate' },
+    }), res);
+    expect(res.statusCode).toBe(503);
+    expect(res).not.toHaveProperty('headers.Location');
+  });
+
   it('resumes the live Stripe session instead of returning a stale stored test URL', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     stripeState.liveSession = true;

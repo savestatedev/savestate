@@ -106,16 +106,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
+  const mode = req.headers['sec-fetch-mode'];
+  // Some webviews omit Fetch Metadata. Keep JSON and wildcard polling intact.
+  const accept = req.headers.accept ?? '';
+  const [firstType, ...parameters] = accept.split(',', 1)[0].split(';');
+  const htmlRequest = !mode && firstType.trim().toLowerCase() === 'text/html'
+    && !parameters.some(value => /^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(value))
+    && !/\bapplication\/json\b/i.test(accept);
+  const browserVisit = navigation || htmlRequest;
+
   if (claim.status === 'issued') {
     // Opening the link in a tab must not spend the agent's one-time claim.
-    const mode = req.headers['sec-fetch-mode'];
-    // Some webviews omit Fetch Metadata. Keep JSON and wildcard polling intact.
-    const accept = req.headers.accept ?? '';
-    const [firstType, ...parameters] = accept.split(',', 1)[0].split(';');
-    const htmlRequest = !mode && firstType.trim().toLowerCase() === 'text/html'
-      && !parameters.some(value => /^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(value))
-      && !/\bapplication\/json\b/i.test(accept);
-    if (navigation || htmlRequest) {
+    if (browserVisit) {
       res.setHeader('Referrer-Policy', 'no-referrer');
       res.setHeader('Location', '/agent-checkout-return');
       return res.status(303).end();
@@ -176,6 +178,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (process.env.VERCEL_ENV === 'production' && (!session.livemode || !session.url)) {
     res.setHeader('Retry-After', '5');
     return res.status(503).json({ error: 'Live checkout unavailable', claim_url: self });
+  }
+
+  // A buyer may open the claim instead of the payment link. Keep the claim
+  // URL out of the Referer and leave JSON polling to the agent.
+  if (browserVisit && session.status === 'open' && session.url?.startsWith('https://checkout.stripe.com/')) {
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Location', session.url);
+    return res.status(303).end();
   }
 
   return res.status(402).json(
