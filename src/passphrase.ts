@@ -9,6 +9,7 @@
  */
 
 import { createInterface } from 'node:readline';
+import { Writable } from 'node:stream';
 
 const MIN_LENGTH = 8;
 
@@ -66,11 +67,8 @@ function validatePassphrase(passphrase: string): void {
  */
 function promptHidden(prompt: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    // Write prompt directly
-    process.stderr.write(prompt);
-
     // Create a writable that swallows everything (mute echo)
-    const muted = new (require('node:stream').Writable)({
+    const muted = new Writable({
       write(_chunk: Buffer, _encoding: string, callback: () => void) {
         callback();
       },
@@ -82,6 +80,8 @@ function promptHidden(prompt: string): Promise<string> {
       terminal: true,
     });
 
+    // Show the prompt only after readline has disabled terminal echo.
+    process.stderr.write(prompt);
     rl.question('', (answer) => {
       rl.close();
       process.stderr.write('\n');
