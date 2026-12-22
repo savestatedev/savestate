@@ -141,6 +141,24 @@ it.each(['offline', '503'])('restores paid access on reload after a failed accou
   expect(reload.getElementById('dashboard').classList.add).toHaveBeenCalledWith('active');
 });
 
+it('keeps sign-in open when a valid saved plan loads after a new key is pasted', async () => {
+  const { context, getElementById, storage, fetch } = dashboard('available', 'ss_live_old');
+  runInNewContext(script, context);
+  getElementById('api-key').value = 'ss_live_new';
+  await new Promise(resolve => setImmediate(resolve));
+
+  expect(getElementById('login-screen').classList.add).not.toHaveBeenCalledWith('hidden');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(storage.removeItem).not.toHaveBeenCalled();
+
+  const submit = getElementById('login-form').addEventListener.mock.calls[0][1];
+  await submit({ preventDefault() {} });
+  expect(storage.setItem).toHaveBeenCalledWith('savestate_api_key', 'ss_live_new');
+  expect(fetch).toHaveBeenCalledWith('/api/storage?list=true', {
+    headers: { Authorization: 'Bearer ss_live_new' },
+  });
+});
+
 it.each([401, 403, 200])('keeps a newly pasted paid key when saved access fails before submit (%i)', async status => {
   const { context, getElementById, storage, fetch } = dashboard('available', 'ss_live_old');
   fetch.mockResolvedValueOnce(Response.json({ tier: 'free' }, { status }));
