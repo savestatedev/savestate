@@ -451,8 +451,8 @@ footer a { color: var(--text-muted); }
     <p>Start with an extracted export that contains <code>Gemini Apps/gems.json</code>. In a new private folder, place the <code>Gemini Apps</code> folder and run these commands. Local backups are free.</p>
     <pre><code>npm install -g @savestate/cli
 savestate init
-savestate snapshot --adapter gemini
-savestate restore --adapter gemini</code></pre>
+savestate snapshot --adapter gemini --full
+savestate restore --adapter gemini --to gemini</code></pre>
     <p>Open <code>.savestate/restore/gemini/gems/</code> and compare the restored instructions with a Gem you know. These files are readable on disk. If the Gem is missing, check the original export before relying on the backup.</p>
 
     <h2>Keep the verified archive off this computer</h2>
@@ -461,7 +461,16 @@ savestate restore --adapter gemini</code></pre>
     <pre><code>savestate login
 savestate cloud push --id SNAPSHOT_ID
 savestate cloud list --json</code></pre>
-    <p>Confirm the same ID appears under <code>snapshots</code> before retiring the old computer.</p>
+    <p>Confirm the same ID appears under <code>snapshots</code>. The <code>--full</code> option above lets you recover this archive without downloading earlier snapshots.</p>
+
+    <h2>Recover a Gem on a replacement computer</h2>
+    <p>Before retiring the old computer, try this in a new private folder on the replacement. You can leave the Takeout export behind. Use the same Pro or Team account and replace both instances of <code>SNAPSHOT_ID</code> with the ID you verified.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init
+savestate login
+savestate cloud pull --id SNAPSHOT_ID
+savestate restore SNAPSHOT_ID --to gemini</code></pre>
+    <p>Use the emailed API key for login and the original archive passphrase for restore. Open <code>.savestate/restore/gemini/gemini-restore-guide.md</code> and compare the recovered instructions with the original. Once they match, copy them into a new Gem in Gemini.</p>
 
     <p>Also search the same archive from any MCP client:</p>
     <pre><code>{
