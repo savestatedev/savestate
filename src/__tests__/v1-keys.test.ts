@@ -446,11 +446,11 @@ describe('production Stripe mode', () => {
     },
   );
 
-  it('delivers paid Team access when later overdue subscription pages are unavailable', async () => {
-    stripeState.retrieveSubscription.mockResolvedValueOnce({
-      status: 'past_due',
-      items: { has_more: true, data: [{ id: 'si_pro', price: { id: proPrice } }] },
-    });
+  it.each([
+    ['later pages', { has_more: true, data: [{ id: 'si_pro', price: { id: proPrice } }] }],
+    ['the entire item list', undefined],
+  ] as const)('delivers paid Team access when the overdue subscription omits %s', async (_, items) => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({ status: 'past_due', items });
     stripeState.listItems.mockImplementationOnce(async function* () {
       throw new Error('Subscription page unavailable');
     });

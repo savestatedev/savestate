@@ -305,23 +305,10 @@ async function resolvePaidTier(
   if (overdue && paymentLink === undefined) {
     paymentLink = (await getStripe().checkout.sessions.retrieve(session.id)).payment_link;
   }
-  const usePurchase = overdue && paymentLink;
-  // A later unpaid plan change cannot change the price paid at Checkout.
-  // Only read its remaining items if the purchase itself is unrecognized.
-  if (!usePurchase) subscription = await completeSubscriptionItems(subscription);
-  const incompletePricing = missingSubscriptionPrice(subscription);
-  const tier = subscriptionTier(subscription);
-  // Team is the highest plan. An unpriced sibling cannot change that entitlement.
-  if (subscription.status === 'active' && tier === 'team') return tier;
-  if (!usePurchase && incompletePricing) {
-    throw new Error('Checkout subscription is missing its price');
-  }
-
-  if (agentCheckout) return tier ?? 'pro';
 
   // Payment Links have no agent claim. A delayed webhook can see a later
   // unpaid plan change in either direction, so use the completed purchase.
-  if (usePurchase) {
+  if (overdue && paymentLink) {
     let purchasedPro = false;
     let hasItems = false;
     let missingPrice = false;
@@ -339,12 +326,24 @@ async function resolvePaidTier(
     if (purchasedPro && !missingPrice) return 'pro';
     // Other products share this account. Ignore a fully identified purchase
     // when neither Checkout nor the subscription contains a SaveState plan.
-    if (!tier && hasItems && !missingPrice && !incompletePricing) {
+    if (hasItems && !missingPrice && subscription.items?.data
+        && !missingSubscriptionPrice(subscription) && !subscriptionTier(subscription)) {
       const complete = await completeSubscriptionItems(subscription);
       if (!subscriptionTier(complete) && !missingSubscriptionPrice(complete)) return undefined;
     }
     throw new Error('Missing SaveState price on paid Payment Link');
   }
+
+  subscription = await completeSubscriptionItems(subscription);
+  const incompletePricing = missingSubscriptionPrice(subscription);
+  const tier = subscriptionTier(subscription);
+  // Team is the highest plan. An unpriced sibling cannot change that entitlement.
+  if (subscription.status === 'active' && tier === 'team') return tier;
+  if (incompletePricing) {
+    throw new Error('Checkout subscription is missing its price');
+  }
+
+  if (agentCheckout) return tier ?? 'pro';
 
   if (overdue || tier === 'pro') return tier;
 
