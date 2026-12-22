@@ -55,11 +55,12 @@ it.each([
   vi.spyOn(console, 'log').mockImplementation(() => {});
   try {
     const archive = Buffer.from([0, 255, 128, 1]);
-    for (const [, command] of html.matchAll(/<code>savestate (init|login|snapshot|cloud push)<\/code>/g)) {
+    for (const [, command] of html.matchAll(/<code>savestate ([^<]+)<\/code>/g)) {
       if (command === 'init') await initializeProject();
       if (command === 'login') await loginCommand({ key: source === 'welcome email' ? undefined : apiKey, json: true });
       if (source !== 'welcome email') continue;
-      if (command === 'snapshot') {
+      if (command.startsWith('snapshot')) {
+        expect(command).toBe('snapshot --full');
         // Stand in for the buyer's private export with a local archive fixture.
         const config = await loadConfig();
         config.storage.options.path = join(project, 'archives');
@@ -70,8 +71,18 @@ it.each([
           id: 'first', filename, size: archive.length, timestamp: new Date().toISOString(),
           platform: 'test', adapter: 'test',
         });
+        // A scheduled snapshot can finish before the buyer runs the upload.
+        const newer = Buffer.from('later delta');
+        await resolveStorage(config).put('later.saf.enc', newer);
+        await addToIndex({
+          id: 'later', filename: 'later.saf.enc', size: newer.length,
+          timestamp: new Date(Date.now() + 1000).toISOString(), platform: 'test', adapter: 'test',
+        });
       }
-      if (command === 'cloud push') await cloudCommand('push', { json: true });
+      if (command.startsWith('cloud push')) {
+        const id = command.replace('SNAPSHOT_ID', 'first').split(' --id ')[1];
+        await cloudCommand('push', { id, json: true });
+      }
     }
     if (source === 'welcome email') {
       expect(request).toHaveBeenCalledWith(
