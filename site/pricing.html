@@ -29,6 +29,7 @@
 <style>
   #capacity { padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
   #capacity h2 { margin-top: 0; }
+  #capacity #samples { display: block; max-width: 100%; margin: .5rem 0 1rem; font: inherit; }
   #capacity .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
   #capacity .inputs input { display: block; width: 100%; margin-top: .4rem; padding: .65rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--text-dim); border-radius: var(--radius-sm); }
   #capacity .team-option { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; }
@@ -141,6 +142,8 @@
     <section id="capacity" hidden>
       <h2>How much cloud storage will I need?</h2>
       <p>Enter the average size of your encrypted .saf.enc files and the total number of snapshots you save each day across all projects. The estimate assumes empty storage and a steady file size.</p>
+      <label for="samples">Optional: select one or more .saf.enc snapshots to calculate the average. Files stay on this device. The estimate uses exact sizes even when the displayed average rounds up or down.</label>
+      <input id="samples" type="file" accept=".saf.enc" multiple>
       <div class="inputs">
         <label>Average snapshot size (MiB)
           <input id="size" type="number" min="0.01" step="0.01" value="2">
@@ -156,7 +159,7 @@
         <input id="create-team" type="checkbox">
         I need to create a team and invite members
       </label>
-      <output for="size daily count create-team"></output>
+      <output for="samples size daily count create-team"></output>
     </section>
 
     <h2 id="claim">Get the API key</h2>
@@ -203,15 +206,31 @@ const days = capacity.querySelector('#count');
 const daily = capacity.querySelector('#daily');
 const createTeam = capacity.querySelector('#create-team');
 const result = capacity.querySelector('output');
+const samples = capacity.querySelector('#samples');
+
+size.addEventListener('input', () => { samples.value = ''; });
 
 function estimateStorage() {
+  const files = Array.from(samples.files);
+  if (files.some(file => !file.size || !file.name.toLowerCase().endsWith('.saf.enc'))) {
+    result.textContent = 'Choose nonempty .saf.enc files or enter an average size manually.';
+    return;
+  }
+  // Keep the unrounded average for plan selection near a quota boundary.
+  const averageMiB = files.length
+    ? files.reduce((sum, file) => sum + file.size, 0) / files.length / (1024 ** 2)
+    : null;
+  if (averageMiB !== null) size.value = Math.max(0.01, averageMiB).toFixed(2);
   if ([size, daily, days].some(input => !input.value || !input.validity.valid)) {
     result.textContent = 'Enter a size of at least 0.01 MiB in hundredths and positive whole numbers for snapshots per day and days of history.';
     return;
   }
 
   // Match the binary quotas in api/lib/db.ts. Compare before rounding for display.
-  const dailyHundredths = Math.round(size.valueAsNumber * 100) * daily.valueAsNumber;
+  const sizeHundredths = averageMiB === null
+    ? Math.round(size.valueAsNumber * 100)
+    : averageMiB * 100;
+  const dailyHundredths = sizeHundredths * daily.valueAsNumber;
   const total = dailyHundredths * days.valueAsNumber / 100;
   const coverage = gib => {
     const fullDays = Math.floor(gib * 1024 * 100 / dailyHundredths);
