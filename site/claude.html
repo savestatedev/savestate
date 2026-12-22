@@ -243,6 +243,7 @@ nav .container {
 .page li { margin-bottom: 8px; }
 
 .page code {
+  overflow-wrap: anywhere;
   background: var(--bg-code);
   padding: 2px 6px;
   border-radius: 4px;
@@ -433,14 +434,21 @@ footer a { color: var(--text-muted); }
 
     <h2 id="try-export">Find a message before you subscribe</h2>
     <p>Unzip your Claude.ai export. In a new folder, place the extracted files inside <code>claude-export</code> so the path is <code>claude-export/conversations.json</code>. Open a terminal in the parent folder.</p>
+    <p>If you rely on Claude Projects, check the export for your instructions first. For example, save a copy of the instructions for a project called Atlas in <code>claude-export/projects/Atlas/instructions.md</code> if they’re missing. Use a separate folder for each project.</p>
     <pre><code>npm install -g @savestate/cli
 savestate init
-savestate snapshot --adapter claude-web</code></pre>
+savestate snapshot --adapter claude-web --full</code></pre>
     <p>Save your passphrase and copy the snapshot ID. Check the conversation count and any warnings. SaveState skips individual files over 5 MiB. If it skips your chat file or finds zero conversations, keep the original export and resolve that before buying storage.</p>
     <p>Replace <code>SNAPSHOT_ID</code> with the full ID and use a distinctive, non-sensitive phrase from a message, preferably one absent from the title.</p>
     <pre><code>savestate search "saffron crocuses" --snapshot SNAPSHOT_ID --type memory</code></pre>
     <p>Look for the words around your phrase and a path containing <code>#conversation:</code>. The memory search includes archived message text. Conversation search covers titles. If an older snapshot only has titles, take a fresh snapshot from the original export.</p>
     <p>Chat history is read-only. SaveState does not insert it into Claude.ai. The <a href="/docs/adapters.html">Claude.ai restore guide</a> explains how to re-enter saved memories and project instructions manually.</p>
+
+    <h2>Can you recover your project instructions?</h2>
+    <p>Try a local restore before buying cloud storage. In the same folder, use the full snapshot ID and your passphrase.</p>
+    <pre><code>savestate restore SNAPSHOT_ID --to claude-web</code></pre>
+    <p>Open <code>.savestate/restore/claude-web/projects/project-instructions.md</code> and compare each project’s section with the original. For Atlas, look for a rule you depend on, such as “Use UTC for every deadline.” You can paste that section into a new Claude Project manually.</p>
+    <p>If the file or a rule is missing, check the source folder, take another full snapshot and repeat the restore with the new ID. Keep the original export. The restored instructions are plain text, so keep the folder private.</p>
 
     <h2>Keep the verified snapshot off this computer</h2>
     <p>Pro includes 10 GB of cloud storage. After checkout, run <code>savestate login</code> in the same folder and enter the emailed API key at the prompt. Use the ID you just checked.</p>
