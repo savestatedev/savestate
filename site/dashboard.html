@@ -1025,6 +1025,18 @@ async function checkAuth() {
   }
 }
 
+function renderStorage(storage) {
+  document.getElementById('stat-limit').textContent = formatBytes(storage.limit);
+  document.getElementById('stat-storage').textContent = formatBytes(storage.used);
+
+  const pct = storage.limit > 0 ? (storage.used / storage.limit) * 100 : 0;
+  const fill = document.getElementById('storage-fill');
+  fill.style.width = `${pct}%`;
+  fill.className = 'fill';
+  if (pct > 90) fill.classList.add('danger');
+  else if (pct > 70) fill.classList.add('warning');
+}
+
 function showDashboard() {
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('dashboard').classList.add('active');
@@ -1039,15 +1051,7 @@ function showDashboard() {
 
   // Update stats
   document.getElementById('stat-plan').textContent = account.tier.charAt(0).toUpperCase() + account.tier.slice(1);
-  document.getElementById('stat-limit').textContent = formatBytes(account.storage.limit);
-  document.getElementById('stat-storage').textContent = formatBytes(account.storage.used);
-
-  const pct = account.storage.limit > 0 ? (account.storage.used / account.storage.limit) * 100 : 0;
-  const fill = document.getElementById('storage-fill');
-  fill.style.width = `${pct}%`;
-  fill.className = 'fill';
-  if (pct > 90) fill.classList.add('danger');
-  else if (pct > 70) fill.classList.add('warning');
+  renderStorage(account.storage);
 
   // Load snapshots
   loadSnapshots();
@@ -1250,6 +1254,7 @@ async function loadSnapshots() {
 
     const data = await res.json();
     if (revision !== authRevision) return;
+    if (data.storage) renderStorage(data.storage);
     const items = data.items || [];
 
     document.getElementById('stat-snapshots').textContent = items.length;

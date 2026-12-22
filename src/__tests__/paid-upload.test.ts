@@ -68,3 +68,29 @@ it.each([
     expect(sql).toHaveBeenLastCalledWith(expect.anything(), used + archive.length, 'buyer');
   }
 });
+
+it('returns account-wide usage with the paid snapshot list even when R2 truncates it', async () => {
+  vi.stubEnv('DATABASE_URL', 'mock');
+  vi.stubEnv('R2_ENDPOINT', 'https://storage.invalid');
+  vi.stubEnv('R2_BUCKET', 'mock');
+  vi.stubEnv('R2_ACCESS_KEY_ID', 'mock');
+  vi.stubEnv('R2_SECRET_ACCESS_KEY', 'mock');
+  const { default: storage } = await import('../../api/storage.js');
+  sql.mockImplementation(async ([query]: TemplateStringsArray) =>
+    query.includes('SELECT * FROM accounts') ? [{
+      id: 'buyer', tier: 'pro', storage_used_bytes: '4200', storage_limit_bytes: String(TIER_LIMITS.pro),
+    }] : [],
+  );
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(
+    '<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>accounts/buyer/first.saf.enc</Key>' +
+    '<LastModified>2026-12-20T00:00:00Z</LastModified><Size>42</Size></Contents></ListBucketResult>',
+  )));
+  const req = { method: 'GET', headers: { authorization: 'Bearer mock' }, query: { list: 'true' } };
+  const res = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+  await storage(req as unknown as VercelRequest, res as unknown as VercelResponse);
+  expect(res.json).toHaveBeenCalledWith({
+    items: [{ key: 'first.saf.enc', lastModified: '2026-12-20T00:00:00Z', size: 42 }],
+    count: 1,
+    storage: { used: 4200, limit: TIER_LIMITS.pro },
+  });
+});
