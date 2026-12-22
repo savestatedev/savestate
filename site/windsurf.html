@@ -454,6 +454,14 @@ savestate init</code></pre>
     <p>Use <code>--full</code> so the new laptop can open this snapshot without downloading earlier backups. Keep the passphrase somewhere you can reach from the new laptop and copy the snapshot ID printed on success.</p>
     <pre><code>savestate snapshot --adapter windsurf --full</code></pre>
 
+    <h2>Check your Windsurf rules before subscribing</h2>
+    <p>Replace <code>SNAPSHOT_ID</code> with the full ID from the previous step. You can check the encrypted copy locally without changing your editor settings.</p>
+    <pre><code>savestate inspect SNAPSHOT_ID</code></pre>
+    <p>Look for <code>windsurf</code> under <code>Adapter</code>. Compare <code>Skills</code> with the number of Markdown files directly inside <code>.windsurf/rules/</code>. For example, if you have only <code>testing.md</code> and <code>style.md</code>, expect <code>Skills 2</code>. Global rules and the legacy <code>.windsurfrules</code> file are separate.</p>
+    <p>If you use global rules, replace <code>npm run smoke</code> with a distinctive phrase from <code>~/.codeium/windsurf/memories/global_rules.md</code>.</p>
+    <pre><code>savestate search "npm run smoke" --snapshot SNAPSHOT_ID --type identity</code></pre>
+    <p>Check the matching line in the result. If the phrase is missing or the count is off, confirm the project folder and rule files, then take a fresh full snapshot. Use the ID you verified for the upload below.</p>
+
     <h2>Keep a copy off this laptop</h2>
     <p>A local snapshot stays on your laptop until you copy it elsewhere. <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">SaveState Pro ($9/month)</a> includes 10 GB of cloud storage. You can also use an existing Pro or Team account.</p>
     <p>In the same project, run <code>savestate login</code> and paste the API key from your checkout email at the prompt. Your key connects the account. Keep your archive passphrase separate.</p>
