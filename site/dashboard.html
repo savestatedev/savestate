@@ -1007,13 +1007,14 @@ async function checkAuth() {
     const savedAccount = await res.json();
     if (revision !== authRevision) return;
     if (!['free', 'pro', 'team'].includes(savedAccount.tier)) throw new Error('Unknown plan');
-    account = savedAccount;
-
-    if (account.tier === 'free') {
+    if (savedAccount.tier === 'free') {
       clearSavedAccess();
       return;
     }
 
+    // A buyer may already be entering another key before submitting the form.
+    if (document.getElementById('api-key').value) return;
+    account = savedAccount;
     showDashboard();
   } catch {
     // A network or service failure doesn't invalidate the buyer's saved key.
