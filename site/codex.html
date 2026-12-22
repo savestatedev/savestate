@@ -452,13 +452,21 @@ footer a { color: var(--text-muted); }
     <p>If you only want to search local snapshots from Codex, start with the free CLI and the MCP setup below. Connecting MCP alone won’t save your Codex conversations.</p>
     <p>If your laptop holds the only copy of your snapshots, losing it means losing those archives. Pro includes 10 GB of cloud storage for $9/month. Use the <a href="/pricing#capacity">storage calculator</a> to compare plans using your archive size and the number of copies you want to keep.</p>
 
-    <h2>Put your first snapshot in cloud storage</h2>
-    <p>For example, if you use Codex alongside Claude Code, you can back up a Claude Code snapshot. Run these commands in the same project folder.</p>
-    <ul class="snap-list">
-      <li><strong>Before checkout</strong> Install the CLI with <code>npm install -g @savestate/cli</code>. Run <code>savestate init</code> once for a new project, then <code>savestate snapshot --adapter claude-code</code>. Check that the snapshot succeeds locally.</li>
-      <li><strong>After checkout</strong> Run <code>savestate login</code> and enter the emailed API key at the terminal prompt. Keep the key out of your Codex chat.</li>
-      <li><strong>Upload and verify</strong> Run <code>savestate cloud push</code> to upload the newest encrypted snapshot. Open the <a href="/dashboard">dashboard</a> and check for the new archive.</li>
-    </ul>
+    <h2>Find a project instruction before you pay</h2>
+    <p>If you use Codex alongside Claude Code, pick a line from your project’s <code>CLAUDE.md</code> that you’d want in a new thread. A release command is a good example. From the project root, install the CLI and initialize SaveState once.</p>
+    <pre><code>npm install -g @savestate/cli
+savestate init</code></pre>
+    <p>Create a full snapshot. Copy its complete ID into the search command in place of <code>SNAPSHOT_ID</code> and replace <code>npm run smoke</code> with your own phrase.</p>
+    <pre><code>savestate snapshot --adapter claude-code --full
+savestate search "npm run smoke" --snapshot SNAPSHOT_ID --type identity</code></pre>
+    <p>Look for the instruction under <code>CLAUDE.md</code> in the result. If it’s missing, check the project folder, phrase and snapshot ID before subscribing. Cloud storage keeps a copy of the archive you made.</p>
+
+    <h2>Keep a second copy of that snapshot</h2>
+    <p>For off-device storage, <a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">subscribe to Pro for $9/month</a>. If you already have Pro or Team, use your existing key. In the same project, enter your emailed API key at the login prompt. Keep it out of Codex chat. Use the snapshot ID you just checked for the upload.</p>
+    <pre><code>savestate login
+savestate cloud push --id SNAPSHOT_ID
+savestate cloud list --json</code></pre>
+    <p>Check that the same ID appears under <code>snapshots</code> in the cloud list. Keep your passphrase somewhere you can access if you lose this laptop.</p>
 
     <h2>Wire SaveState as Codex MCP</h2>
     <p>One command. Full setup lives in the <a href="/docs/mcp.html#codex">MCP guide</a>.</p>
