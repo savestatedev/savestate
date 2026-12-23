@@ -85,14 +85,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const delayed = event.type === 'checkout.session.async_payment_succeeded';
         // A retried completion replays the original unpaid snapshot even
         // when the subscription payment has settled since Checkout closed.
-        // A Payment Link or agent source may be the only purchase reference
-        // on a partial event. Refresh before deciding whether it was a subscription.
-        const pendingSubscription = session.payment_status === 'unpaid'
-          && (session.mode === 'subscription'
+        let needsRefresh = !session.payment_status || (delayed && session.payment_status !== 'paid');
+        if (!needsRefresh && session.payment_status === 'unpaid') {
+          // A partial replay can omit every subscription hint. A stored claim
+          // identifies our checkout, but only Stripe can confirm settlement.
+          needsRefresh = session.mode === 'subscription'
             || (!session.mode && Boolean(session.subscription || session.payment_link
-              || session.metadata?.source === 'agent_v1_keys')));
-        const needsRefresh = !session.payment_status || pendingSubscription
-          || (delayed && session.payment_status !== 'paid');
+              || session.metadata?.source === 'agent_v1_keys'
+              || await getKeyClaimBySessionId(session.id)));
+        }
         if (needsRefresh) {
           const current = await getStripe().checkout.sessions.retrieve(session.id);
           if (delayed && current.payment_status !== 'paid') throw new Error('Delayed payment not yet confirmed');
