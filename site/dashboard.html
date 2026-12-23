@@ -797,7 +797,7 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
         <div class="timeline-legend" id="timeline-legend"></div>
       </div>
 
-      <!-- Team Section (Team tier only) -->
+      <!-- Team membership and setup -->
       <div class="team-section" id="team-section" style="display: none;">
         <div class="section-header">
           <h2>Team</h2>
@@ -843,28 +843,30 @@ tr:hover td { background: rgba(3, 193, 223, 0.02); }
           </table>
         </div>
 
-        <div class="section-header">
-          <h2 style="font-size: 16px;">Audit Log Export</h2>
-        </div>
-        <div class="stat-card" style="margin-bottom: 20px;">
-          <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
-            Export the audit trail for your team. CSV is single-shot; JSON includes a <code style="background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 12px;">next_cursor</code> for pagination beyond 10,000 rows.
-          </p>
-          <div style="display: flex; gap: 12px; align-items: end; flex-wrap: wrap;">
-            <div class="input-group" style="margin: 0; flex: 1; min-width: 160px;">
-              <label for="audit-since">Since</label>
-              <input type="date" id="audit-since" style="font-family: var(--font);">
-            </div>
-            <div class="input-group" style="margin: 0; flex: 1; min-width: 160px;">
-              <label for="audit-until">Until</label>
-              <input type="date" id="audit-until" style="font-family: var(--font);">
-            </div>
-            <button class="btn sm" onclick="downloadAudit('csv')">⬇ CSV</button>
-            <button class="btn secondary sm" onclick="downloadAudit('json')">⬇ JSON</button>
+        <div id="team-audit" hidden>
+          <div class="section-header">
+            <h2 style="font-size: 16px;">Audit Log Export</h2>
           </div>
-          <p style="color: var(--text-dim); font-size: 12px; margin-top: 12px;">
-            Defaults to the last 30 days when no dates are set. Snapshots remain encrypted with each user's passphrase — role-scoped decryption is coming soon.
-          </p>
+          <div class="stat-card" style="margin-bottom: 20px;">
+            <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">
+              Export the audit trail for your team. CSV is single-shot; JSON includes a <code style="background: var(--bg); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 12px;">next_cursor</code> for pagination beyond 10,000 rows.
+            </p>
+            <div style="display: flex; gap: 12px; align-items: end; flex-wrap: wrap;">
+              <div class="input-group" style="margin: 0; flex: 1; min-width: 160px;">
+                <label for="audit-since">Since</label>
+                <input type="date" id="audit-since" style="font-family: var(--font);">
+              </div>
+              <div class="input-group" style="margin: 0; flex: 1; min-width: 160px;">
+                <label for="audit-until">Until</label>
+                <input type="date" id="audit-until" style="font-family: var(--font);">
+              </div>
+              <button class="btn sm" onclick="downloadAudit('csv')">⬇ CSV</button>
+              <button class="btn secondary sm" onclick="downloadAudit('json')">⬇ JSON</button>
+            </div>
+            <p style="color: var(--text-dim); font-size: 12px; margin-top: 12px;">
+              Defaults to the last 30 days when no dates are set. Snapshots remain encrypted with each user's passphrase — role-scoped decryption is coming soon.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -1056,13 +1058,9 @@ function showDashboard() {
   // Load snapshots
   loadSnapshots();
 
-  // Team section visible only on Team tier
-  if (account.tier === 'team') {
-    document.getElementById('team-section').style.display = 'block';
-    loadTeam();
-  } else {
-    document.getElementById('team-section').style.display = 'none';
-  }
+  // Invited buyers can belong to a team on their own Pro subscription.
+  document.getElementById('team-section').style.display = account.tier === 'team' ? 'block' : 'none';
+  loadTeam();
 }
 
 const inviteForm = document.getElementById('invite-form');
@@ -1107,6 +1105,9 @@ inviteForm.addEventListener('submit', async event => {
 async function loadTeam(confirmCreation = false) {
   const revision = authRevision;
   inviteForm.hidden = true;
+  const audit = document.getElementById('team-audit');
+  audit.hidden = true;
+  const section = document.getElementById('team-section');
   const membersLoading = document.getElementById('team-members-loading');
   const membersTable = document.getElementById('team-members-table');
   const membersBody = document.getElementById('team-members-body');
@@ -1119,7 +1120,10 @@ async function loadTeam(confirmCreation = false) {
     });
     if (revision !== authRevision) return;
     if (teamRes.status === 404) {
-      // Account is on Team tier but hasn't created a team yet.
+      if (account.tier !== 'team') {
+        section.style.display = 'none';
+        return;
+      }
       membersLoading.innerHTML = `
         <div style="text-align:center;">
           <p style="margin-bottom: 16px;">${confirmCreation ? 'Could not confirm team creation. No team found for this account.' : 'No team yet.'}</p>
@@ -1130,7 +1134,10 @@ async function loadTeam(confirmCreation = false) {
     if (!teamRes.ok) throw new Error();
     const teamData = await teamRes.json();
     if (revision !== authRevision) return;
-    inviteForm.hidden = !['owner', 'admin'].includes(teamData.role);
+    section.style.display = 'block';
+    const canManage = ['owner', 'admin'].includes(teamData.role);
+    inviteForm.hidden = !canManage;
+    audit.hidden = !canManage;
     document.getElementById('team-name').textContent = teamData.team.name;
     document.getElementById('team-role').textContent = teamData.role;
 

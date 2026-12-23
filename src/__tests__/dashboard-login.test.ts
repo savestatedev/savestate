@@ -213,6 +213,7 @@ it.each(['owner', 'admin', 'member', 'viewer'])('handles Team dashboard invitati
   const form = getElementById('invite-form');
   const allowed = ['owner', 'admin'].includes(role);
   expect(form.hidden).toBe(!allowed);
+  expect(getElementById('team-audit').hidden).toBe(!allowed);
   if (!allowed) return;
 
   const email = getElementById('invite-email');
@@ -332,4 +333,31 @@ it('guides a paid buyer through the first cloud push and shows the upload on ref
   expect(getElementById('snapshots-body').innerHTML).toContain('first.saf.enc');
   expect(getElementById('stat-storage').textContent).toBe('42 B');
   expect(getElementById('storage-fill').style.width).toBe('42%');
+});
+
+it('shows a linked team to a Pro buyer without offering team creation', async () => {
+  const { context, getElementById, fetch } = dashboard('available');
+  fetch.mockResolvedValueOnce(Response.json({ tier: 'pro', storage: { used: 0, limit: 100 } }))
+    .mockResolvedValueOnce(Response.json({ items: [] }))
+    .mockResolvedValueOnce(Response.json({ team: { name: 'Studio' }, role: 'member' }))
+    .mockResolvedValueOnce(Response.json({ members: [
+      { role: 'owner', email: 'owner@example.com', invitedAt: '2026-12-01' },
+    ] }));
+  runInNewContext(script, context);
+  getElementById('api-key').value = 'ss_live_fixture';
+  await getElementById('login-form').addEventListener.mock.calls[0][1]({ preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+
+  expect(getElementById('team-section').style.display).toBe('block');
+  expect(getElementById('tier-badge').textContent).toBe('PRO');
+  expect(getElementById('team-name').textContent).toBe('Studio');
+  expect(getElementById('team-role').textContent).toBe('member');
+  expect(getElementById('team-owner').textContent).toBe('owner@example.com');
+  expect(getElementById('invite-form').hidden).toBe(true);
+  expect(getElementById('team-audit').hidden).toBe(true);
+
+  fetch.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  await runInNewContext('refreshTeam()', context);
+  expect(getElementById('team-section').style.display).toBe('none');
+  expect(getElementById('team-members-loading').innerHTML ?? '').not.toContain('Create your team');
 });
