@@ -92,16 +92,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
-  if (claim.status === 'claimed') {
-    if (claim.claimed_at === null) {
-      return res.status(409).json({
-        error: 'email_only',
-        message: 'Check the checkout inbox for your account key.',
-      });
-    }
-    return res.status(409).json({ error: 'already_claimed' });
-  }
-
   if (claim.status === 'expired') {
     return res.status(410).json({ error: 'claim_expired' });
   }
@@ -115,14 +105,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     && !/\bapplication\/json\b/i.test(accept);
   const browserVisit = navigation || htmlRequest;
 
-  function returnToAgent() {
+  function redirectBuyer(location: string) {
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Location', '/agent-checkout-return');
+    res.setHeader('Location', location);
     return res.status(303).end();
   }
 
+  if (claim.status === 'claimed') {
+    if (claim.claimed_at === null) {
+      // Returning buyers sign in with the emailed key. No agent poll can retrieve it.
+      if (browserVisit) return redirectBuyer('/pricing#claim');
+      return res.status(409).json({
+        error: 'email_only',
+        message: 'Check the checkout inbox for your account key.',
+      });
+    }
+    return res.status(409).json({ error: 'already_claimed' });
+  }
+
   function processingResponse() {
-    if (browserVisit) return returnToAgent();
+    if (browserVisit) return redirectBuyer('/agent-checkout-return');
     return res.status(202).json({
       status: 'processing',
       claim_url: self,
@@ -131,7 +133,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (claim.status === 'issued') {
     // Opening the link in a tab must not spend the agent's one-time claim.
-    if (browserVisit) return returnToAgent();
+    if (browserVisit) return redirectBuyer('/agent-checkout-return');
 
     let apiKey;
     try {
@@ -183,9 +185,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // A buyer may open the claim instead of the payment link. Keep the claim
   // URL out of the Referer and leave JSON polling to the agent.
   if (browserVisit && session.status === 'open' && session.url?.startsWith('https://checkout.stripe.com/')) {
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Location', session.url);
-    return res.status(303).end();
+    return redirectBuyer(session.url);
   }
 
   return res.status(402).json(

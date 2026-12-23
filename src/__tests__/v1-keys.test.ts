@@ -944,6 +944,19 @@ describe('production Stripe mode', () => {
     expect(webhook.statusCode).toBe(200);
     expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
     expect(claim.api_key === null).toBe(true);
+
+    const browser = mockRes();
+    await claimHandler(mockReq({
+      method: 'GET', query: { id: claim.id }, headers: { 'sec-fetch-mode': 'navigate' },
+    }), browser);
+    expect(browser.statusCode).toBe(303);
+    expect(browser.body).toBeUndefined();
+    expect(browser).toMatchObject({ headers: {
+      Location: '/pricing#claim',
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store',
+    } });
+
     const res = mockRes();
     await claimHandler(mockReq({ method: 'GET', query: { id: claim.id } }), res);
     expect(res.statusCode).toBe(409);
