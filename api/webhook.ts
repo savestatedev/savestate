@@ -144,9 +144,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // Older webhook versions put the subscription directly on the invoice.
         const subscription = invoice.parent?.subscription_details?.subscription
           ?? (invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription }).subscription;
-        if (invoice.customer && subscription) {
+        if (subscription) {
           await confirmPaymentStatus(
-            typeof invoice.customer === 'string' ? invoice.customer : invoice.customer.id,
+            typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id,
             typeof subscription === 'string' ? subscription : subscription.id,
             event.type === 'invoice.payment_failed' ? 'past_due' : 'active',
           );
@@ -384,11 +384,16 @@ function subscriptionTier(subscription: Stripe.Subscription): 'pro' | 'team' | u
 // Both invoice and subscription events can arrive after a successful retry.
 // Let lookup failures reach the webhook handler so Stripe retries delivery.
 async function confirmPaymentStatus(
-  customerId: string,
+  eventCustomerId: string | undefined,
   subscriptionId: string,
   status: 'active' | 'past_due' | 'unpaid' | 'trialing' | 'paused',
 ): Promise<void> {
   const current = await retrieveSubscriptionWithItems(subscriptionId);
+  // A partial invoice can omit the customer. Keep both account identifiers
+  // in the database match, even when Stripe expands the subscription customer.
+  const customerId = eventCustomerId ?? (typeof current.customer === 'string'
+    ? current.customer : current.customer?.id);
+  if (!customerId) throw new Error('Missing subscription customer');
   if (current.status === 'active') {
     // A retried failure notification can be the first lookup after recovery.
     // Restore only recognized plans on the subscription linked at checkout.
