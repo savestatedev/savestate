@@ -982,6 +982,39 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
+  it('delivers settled Pro when only agent metadata identifies the unpaid replay', async () => {
+    vi.mocked(sendEmail).mockClear();
+    const id = 'partial_agent';
+    const deliver = async (payment_status: 'unpaid' | 'paid') => {
+      stripeState.constructEvent.mockReturnValueOnce({
+        type: 'checkout.session.completed', livemode: true,
+        data: { object: {
+          id, payment_status: 'unpaid',
+          metadata: { source: 'agent_v1_keys', product: 'pro', claim_id: claimId },
+        } },
+      });
+      stripeState.retrieveSession.mockResolvedValueOnce({
+        id, mode: 'subscription', payment_status, customer: 'customer',
+        subscription: 'subscription', customer_details: { email: 'buyer@example.com' },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      expect(res.statusCode).toBe(200);
+    };
+
+    await deliver('unpaid');
+    expect(db.store.accounts).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: 'inline_pro' } }] },
+    });
+    await deliver('paid');
+    expect(db.store.accounts).toBe(1);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'pro' }));
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it('delivers settled Team access when only the Payment Link identifies a partial completion', async () => {
     vi.mocked(sendEmail).mockClear();
     const deliver = async (mode: 'payment' | 'subscription') => {
