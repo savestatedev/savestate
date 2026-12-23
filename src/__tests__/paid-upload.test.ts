@@ -69,6 +69,44 @@ it.each([
   }
 });
 
+it.each([
+  { status: 503, size: null, used: TIER_LIMITS.pro, expected: 502 },
+  { status: 503, size: '100000', used: 100_000, expected: 502 },
+  { status: 200, size: null, used: TIER_LIMITS.pro, expected: 502 },
+  { status: 200, size: '42bytes', used: TIER_LIMITS.pro, expected: 502 },
+  { status: 200, size: '100000', used: TIER_LIMITS.pro, expected: 200 },
+])('protects Pro quota on replacement when HEAD returns $status and size $size', async ({ status, size, used, expected }) => {
+  vi.stubEnv('DATABASE_URL', 'mock');
+  vi.stubEnv('R2_ENDPOINT', 'https://storage.invalid');
+  vi.stubEnv('R2_BUCKET', 'mock');
+  vi.stubEnv('R2_ACCESS_KEY_ID', 'mock');
+  vi.stubEnv('R2_SECRET_ACCESS_KEY', 'mock');
+  const { default: storage } = await import('../../api/storage.js');
+  sql.mockClear().mockImplementation(async ([query]: TemplateStringsArray) =>
+    query.includes('SELECT * FROM accounts') ? [{
+      id: 'buyer', tier: 'pro', storage_used_bytes: String(used),
+      storage_limit_bytes: String(TIER_LIMITS.pro),
+    }] : [],
+  );
+  const request = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status, headers: size ? { 'content-length': size } : {} }))
+    .mockResolvedValueOnce(new Response(null, { status: 200 }));
+  vi.stubGlobal('fetch', request);
+  const req = {
+    method: 'PUT', body: Buffer.alloc(100_000), headers: { authorization: 'Bearer mock' },
+    query: { key: 'first.saf.enc' },
+  };
+  const res = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+  await storage(req as unknown as VercelRequest, res as unknown as VercelResponse);
+  expect(res.status).toHaveBeenCalledWith(expected);
+  if (expected === 200) {
+    expect(sql).toHaveBeenLastCalledWith(expect.anything(), TIER_LIMITS.pro, 'buyer');
+    return;
+  }
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(sql.mock.calls.some(([query]) => /UPDATE accounts SET\s+storage_used_bytes/.test(query.join('')))).toBe(false);
+});
+
 it('returns account-wide usage with the paid snapshot list even when R2 truncates it', async () => {
   vi.stubEnv('DATABASE_URL', 'mock');
   vi.stubEnv('R2_ENDPOINT', 'https://storage.invalid');
