@@ -427,6 +427,7 @@ footer a:hover { color: var(--blue); }
     <section class="section">
       <h2>Do you need a cloud copy?</h2>
       <p>If you already keep a second copy on a separate drive, you can keep using the free CLI. If your laptop holds the only copy, losing it would also cost you your archive.</p>
+      <p>Replacing that laptop soon? Compare what you’ll need on the new machine in the <a style="color: var(--blue)" href="#new-laptop">recovery walkthrough</a> before choosing a plan.</p>
       <p>To budget for a year of monthly exports, multiply the size of your encrypted snapshot by 12. For example, twelve 2 MiB snapshots use 24 MiB, well within Pro’s 10 GB ($9/month). Team includes 50 GB total ($29/month). <a style="color: var(--blue)" href="/pricing#capacity">Estimate storage for your own snapshots</a> and leave room for longer conversations.</p>
     </section>
 
@@ -439,6 +440,24 @@ footer a:hover { color: var(--blue); }
       </div>
       <p>Find the full snapshot ID from <code>savestate list</code> in the <code>snapshots</code> array. Keep your passphrase safe. You’ll need it to decrypt the archive.</p>
       <p>For next month’s chats, request a fresh export, replace the files in <code>chatgpt-export</code>, then repeat the snapshot and upload steps.</p>
+    </section>
+
+    <section class="section" id="new-laptop">
+      <h2>How do I check my ChatGPT backup on a new laptop?</h2>
+      <p><strong>With the original ZIP:</strong> Copy it from your separate drive, extract it privately and repeat the free export check above. You’ll need the ZIP from the date you want to recover.</p>
+      <p><strong>With <a style="color: var(--blue)" href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro ($9/month)</a> or Team:</strong> Upload a full snapshot before retiring the old laptop. Keep the checkout email and the archive passphrase available separately. The emailed key gets you into cloud storage. The passphrase opens the downloaded copy.</p>
+      <p>On the new laptop, install the CLI and start in an empty private folder. Use your original passphrase and enter the emailed key at the login prompt.</p>
+      <div class="command-block">
+        <code>savestate init</code><br>
+        <code>savestate login</code><br>
+        <code>savestate cloud list --json</code>
+      </div>
+      <p>Find the full ID you saved at upload and substitute it for <code>SNAPSHOT_ID</code> below. Specifying the ID and destination lets you check that exact archive without the old project’s index.</p>
+      <div class="command-block">
+        <code>savestate cloud pull --id SNAPSHOT_ID</code><br>
+        <code>savestate restore SNAPSHOT_ID --to chatgpt --dry-run</code>
+      </div>
+      <p>Check the preview for the expected date, ChatGPT platform and conversation count. If they match, run <code>savestate restore SNAPSHOT_ID --to chatgpt</code> and compare a recent title in <code>chatgpt-restore-guide.md</code> with the one you checked on the old laptop. Keep the original export until you’ve verified the new copy.</p>
     </section>
 
     <!-- CTA -->
