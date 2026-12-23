@@ -21,10 +21,15 @@ function calculator() {
     fields.set('#' + id, field(value));
   }
   const output = {
-    textContent: '', href: '',
+    message: '', href: '',
+    get textContent() { return this.message; },
+    set textContent(value: string) {
+      this.message = value;
+      this.href = '';
+    },
     replaceChildren(_: string, link: { href: string }, details: string) {
       this.href = link.href;
-      this.textContent = details;
+      this.message = details;
     },
   };
   const capacity = {
@@ -77,4 +82,27 @@ it('preserves a custom history length and checks weekly storage limits', () => {
   expect(output.textContent).toContain('51,200 MiB of 51,200 MiB');
   enter('size', '5120.01');
   expect(output.textContent).toContain('exceeds the Team limit');
+});
+
+it('reserves space for existing archives before recommending a checkout', () => {
+  const { enter, output } = calculator();
+  enter('period', 'month');
+  enter('size', '100');
+  enter('existing', '9040');
+  expect(output.href).toBe(HUMAN_PRO_PAYMENT_LINK);
+  expect(output.textContent).toContain('10,240 MiB of 10,240 MiB');
+  expect(output.textContent).toContain('Pro holds up to 12 months');
+
+  enter('existing', '9040.01');
+  expect(output.href).toBe(HUMAN_TEAM_PAYMENT_LINK);
+  expect(output.textContent).toContain('Pro holds up to 11 months');
+  enter('existing', '50000');
+  expect(output.textContent).toContain('Pro cannot fit the existing archives');
+  expect(output.textContent).toContain('Team holds up to 12 months');
+  enter('existing', '50000.01');
+  expect(output.textContent).toContain('exceeds the Team limit');
+  expect(output.href).toBe('');
+  enter('existing', '0');
+  expect(output.href).toBe(HUMAN_PRO_PAYMENT_LINK);
+  expect(output.textContent).toContain('1,200 MiB of 10,240 MiB');
 });
