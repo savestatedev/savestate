@@ -354,3 +354,22 @@ it.each([
   });
   expect(listLineItems).toHaveBeenCalledWith('original');
 });
+
+it('restores Team from the current subscription when a paid invoice omits the customer', async () => {
+  await deliver('customer.subscription.updated', { customer: 'cus', id: 'current', status: 'unpaid' });
+  const invoice = { customer: null, parent: { subscription_details: { subscription: 'current' } } };
+  const active = {
+    id: 'current', status: 'active',
+    items: { data: [{ price: { id: 'price_1SuN4PEJ7b5sfPTDmE9uHVM6' } }] },
+  };
+  retrieve.mockResolvedValueOnce(active);
+  expect((await deliver('invoice.paid', invoice, 500))?.tier).toBe('free');
+
+  retrieve.mockResolvedValueOnce({ ...active, customer: 'other' });
+  expect((await deliver('invoice.paid', invoice))?.tier).toBe('free');
+
+  retrieve.mockResolvedValueOnce({ ...active, customer: { id: 'cus' } });
+  expect(await deliver('invoice.paid', invoice)).toEqual({
+    stripe_status: 'active', tier: 'team', storage_limit_bytes: 50 * 1024 ** 3,
+  });
+});
