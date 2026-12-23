@@ -85,11 +85,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const delayed = event.type === 'checkout.session.async_payment_succeeded';
         // A retried completion replays the original unpaid snapshot even
         // when the subscription payment has settled since Checkout closed.
-        // A Payment Link may be the only remaining purchase reference
+        // A Payment Link or agent source may be the only purchase reference
         // on a partial event. Refresh before deciding whether it was a subscription.
         const pendingSubscription = session.payment_status === 'unpaid'
           && (session.mode === 'subscription'
-            || (!session.mode && Boolean(session.subscription || session.payment_link)));
+            || (!session.mode && Boolean(session.subscription || session.payment_link
+              || session.metadata?.source === 'agent_v1_keys')));
         const needsRefresh = !session.payment_status || pendingSubscription
           || (delayed && session.payment_status !== 'paid');
         if (needsRefresh) {
