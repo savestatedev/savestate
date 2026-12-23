@@ -1430,6 +1430,26 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(db.store.accounts).toBe(0);
   });
 
+  it.each(['unpaid', 'processing'] as const)('returns buyers to setup while completed checkout is %s locally', async status => {
+    db.store.claim = { ...unpaidClaim(), status };
+    stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
+    const query = { id: claimId };
+    const browser = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query, headers: { 'sec-fetch-mode': 'navigate' } }), browser);
+    expect(browser.statusCode).toBe(303);
+    expect(browser.body).toBeUndefined();
+    expect(browser).toMatchObject({ headers: {
+      Location: '/agent-checkout-return',
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store',
+    } });
+    expect(db.store.claim.status).toBe(status);
+
+    const agent = mockRes();
+    await claimHandler(mockReq({ method: 'GET', query }), agent);
+    expect(agent).toMatchObject({ statusCode: 202, body: { status: 'processing' } });
+  });
+
   it('returns 202 when Stripe shows paid but the webhook has not issued', async () => {
     db.store.claim = unpaidClaim();
     stripeState.retrieve = { payment_status: 'paid', status: 'complete' };
