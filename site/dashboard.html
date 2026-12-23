@@ -1084,6 +1084,15 @@ inviteForm.addEventListener('submit', async event => {
       body: JSON.stringify({ email, role: 'member' }),
     });
     if (revision !== authRevision) return;
+    if (response.status === 502) {
+      const failure = await response.json();
+      if (revision !== authRevision) return;
+      if (failure.code === 'invite_email_failed') {
+        inviteResult.textContent = 'Invitation saved, but email delivery failed. Resubmit to retry.';
+        await loadTeam();
+        return;
+      }
+    }
     if (!response.ok) throw new Error();
     inviteEmail.value = '';
     inviteResult.textContent = `Invitation recorded for ${email}.`;

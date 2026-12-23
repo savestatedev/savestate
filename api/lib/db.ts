@@ -458,6 +458,15 @@ export async function addTeamMember(params: {
     if (linked.length) return linked[0] as unknown as TeamMember;
   }
 
+  // SMTP can fail after the invitation is saved. A resend must reuse the
+  // same membership and must never replace a linked account's role.
+  const existing = await sql`
+    SELECT * FROM team_members
+    WHERE team_id = ${params.teamId}::uuid AND email = ${params.email}
+    LIMIT 1
+  `;
+  if (existing.length) return existing[0] as unknown as TeamMember;
+
   const inserted = account
     ? await sql`
         INSERT INTO team_members (team_id, account_id, email, role)

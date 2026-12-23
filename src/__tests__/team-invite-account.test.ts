@@ -20,7 +20,7 @@ vi.mock('../../api/lib/db.js', async (importOriginal) => ({
   appendAuditLog: vi.fn(),
 }));
 
-it.each([false, true])('links the exact checkout account without duplicating a pending invite (pending=%s)', async pending => {
+it.each([false, true])('retries failed Team email without duplicating the exact checkout membership (pending=%s)', async pending => {
   vi.stubEnv('DATABASE_URL', 'local');
   db = new DatabaseSync(':memory:');
   try {
@@ -39,16 +39,31 @@ it.each([false, true])('links the exact checkout account without duplicating a p
       body: { email: ' Buyer+Pro@example.com ' },
     } as VercelRequest;
     const res = { setHeader: vi.fn(), status: vi.fn().mockReturnThis(), json: vi.fn() };
+    const retryAfterFailure = async (invitation: VercelRequest) => {
+      vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Relay unavailable'));
+      await handler(invitation, res as unknown as VercelResponse);
+      expect(res.status).toHaveBeenLastCalledWith(502);
+      expect(res.json).toHaveBeenLastCalledWith(expect.objectContaining({ code: 'invite_email_failed' }));
+      await handler(invitation, res as unknown as VercelResponse);
+      expect(res.status).toHaveBeenLastCalledWith(201);
+      expect(sendEmail).toHaveBeenCalledTimes(2);
+      expect(db.prepare("SELECT email FROM team_members WHERE team_id = 'workspace'").all())
+        .toEqual([{ email: 'Buyer+Pro@example.com' }]);
+    };
     if (pending) {
       db.exec("INSERT INTO team_members VALUES ('another', NULL, 'Buyer+Pro@example.com', 'viewer')");
-      await handler({ ...req, body: { ...req.body, role: 'viewer' } } as VercelRequest, res as unknown as VercelResponse);
+      await retryAfterFailure({ ...req, body: { ...req.body, role: 'viewer' } } as VercelRequest);
       expect(vi.mocked(sendEmail).mock.calls[0][0].html).toContain('https://savestate.dev/pricing');
       expect(await getTeamForAccount('other')).toBeNull();
       vi.clearAllMocks();
     }
 
     db.exec("INSERT INTO accounts VALUES ('intended', 'Buyer+Pro@example.com', NULL, 'pro')");
-    await handler(req, res as unknown as VercelResponse);
+    if (pending) {
+      await handler(req, res as unknown as VercelResponse);
+    } else {
+      await retryAfterFailure(req);
+    }
 
     expect(res.status).toHaveBeenCalledWith(201);
     expect(await getTeamForAccount('intended')).toMatchObject({ id: 'workspace' });

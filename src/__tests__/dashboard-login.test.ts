@@ -226,6 +226,13 @@ it.each(['owner', 'admin', 'member', 'viewer'])('handles Team dashboard invitati
   expect(email.value).toBe('');
   expect(request.mock.calls.filter(([url]) => url === '/api/team/members')).toHaveLength(3);
 
+  request.mockResolvedValueOnce(Response.json({ code: 'invite_email_failed' }, { status: 502 }));
+  email.value = 'retry@example.com';
+  await form.addEventListener.mock.calls[0][1]({ preventDefault() {} });
+  expect(email.value).toBe('retry@example.com');
+  expect(getElementById('invite-result').textContent).toContain('Resubmit');
+  expect(getElementById('invite-submit').disabled).toBe(false);
+
   request.mockRejectedValueOnce(new Error('Offline'));
   email.value = 'second@example.com';
   await form.addEventListener.mock.calls[0][1]({ preventDefault() {} });
