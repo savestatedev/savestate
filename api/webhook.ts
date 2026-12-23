@@ -105,7 +105,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           const signedLink = session.payment_link;
           const signedDetailsEmail = session.customer_details?.email;
           const signedPrefill = session.customer_email;
-          session = { ...session, ...current };
+          // Inline Pro prices have no fixed ID. Keep the signed source when
+          // the payment refresh omits it, while honoring any updated fields.
+          session = {
+            ...session,
+            ...current,
+            metadata: { ...session.metadata, ...current.metadata },
+          };
           // The address collected at Checkout outranks a prefill from either snapshot.
           session.customer_email = signedDetailsEmail || session.customer_email || signedPrefill;
           if (signedLink && !session.payment_link) session.payment_link = signedLink;

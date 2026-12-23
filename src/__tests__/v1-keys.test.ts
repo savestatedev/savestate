@@ -995,7 +995,7 @@ describe('production Stripe mode', () => {
     expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'team' }));
   });
 
-  it('delivers settled Pro when only agent metadata identifies the unpaid replay', async () => {
+  it.each([undefined, null, {}])('delivers settled Pro when the refresh returns metadata %j', async (metadata) => {
     vi.mocked(sendEmail).mockClear();
     const id = 'partial_agent';
     const deliver = async (payment_status: 'unpaid' | 'paid') => {
@@ -1008,6 +1008,7 @@ describe('production Stripe mode', () => {
       });
       stripeState.retrieveSession.mockResolvedValueOnce({
         id, mode: 'subscription', payment_status, customer: 'customer',
+        ...(metadata === undefined ? {} : { metadata }),
         subscription: 'subscription', customer_details: { email: 'buyer@example.com' },
       });
       const res = mockRes();
