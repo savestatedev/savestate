@@ -176,7 +176,16 @@ async function handleUpload(
 
   // Check if file already exists (for re-uploads)
   const headRes = await r2Request('HEAD', fullKey);
-  const existingSize = headRes.ok ? parseInt(headRes.headers.get('content-length') || '0') : 0;
+  // Only a missing object starts at zero. Guessing on a failed lookup can
+  // double-count a retry or reject a same-size replacement at the quota.
+  const length = headRes.headers.get('content-length');
+  let existingSize = 0;
+  if (headRes.status !== 404) {
+    if (headRes.status !== 200 || !length || !/^\d+$/.test(length) || !Number.isSafeInteger(Number(length))) {
+      return res.status(502).json({ error: 'Could not verify existing snapshot size. Retry the upload.' });
+    }
+    existingSize = Number(length);
+  }
 
   // Calculate net change (new size minus old size if replacing)
   const netChange = body.length - existingSize;
