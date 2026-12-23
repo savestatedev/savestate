@@ -445,7 +445,7 @@ footer a { color: var(--text-muted); }
     <p class="note">This is a full extract and restore. We put CLAUDE.md, project <code>.claude/</code>, and <code>~/.claude/</code> back on disk. Review paths after a machine switch. We do not invent conversation replay Claude Code does not store as files.</p>
     <p>Each snapshot is a <a href="/docs/format.html">SaveState Archive</a>, encrypted with AES-256-GCM before it leaves the machine. You hold the passphrase.</p>
 
-    <h2>Test a backup before changing CLAUDE.md</h2>
+    <h2 id="local-backup">Test a backup before changing CLAUDE.md</h2>
     <p>Open a terminal at the root of the project that contains <code>CLAUDE.md</code>. Install the CLI if needed. Run <code>savestate init</code> once per project and keep your archive passphrase somewhere you can reach if you lose this laptop.</p>
     <pre><code>npm install -g @savestate/cli
 savestate init</code></pre>

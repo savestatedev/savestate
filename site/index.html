@@ -1002,6 +1002,17 @@ nav .container {
   margin-bottom: 64px;
 }
 
+.plan-guide {
+  max-width: 960px;
+  margin: 40px auto 0;
+}
+
+.plan-guide h3 { margin-bottom: 12px; }
+.plan-guide details { border-bottom: 1px solid var(--border); }
+.plan-guide summary { padding: 14px 0; cursor: pointer; font-weight: 600; }
+.plan-guide summary::marker, .plan-guide a { color: var(--blue); }
+.plan-guide p { max-width: 75ch; margin-bottom: 16px; color: var(--text-muted); }
+
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2077,6 +2088,30 @@ nav .container {
         </ul>
         <a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01" class="btn btn-secondary btn-pricing" data-cta="team-checkout">Subscribe to Team</a>
       </div>
+    </div>
+    <div class="plan-guide">
+      <h3>Which plan fits your next backup?</h3>
+      <details>
+        <summary>I want to try a restore before I pay</summary>
+        <p>Start with Free. Before you edit a project’s Claude Code instructions,
+          <a href="/claude-code#local-backup">take a local snapshot and preview the restore</a>.
+          If you keep both copies on one laptop, losing it means losing both.</p>
+      </details>
+      <details>
+        <summary>I want a copy I can reach if I lose my laptop</summary>
+        <p><a href="https://buy.stripe.com/aFa00j5E4ees8hf3kp2ZO00">Pro ($9/month)</a>
+          includes 10 GB of cloud storage. After checkout, use your emailed API key to
+          <a href="/pricing#cli-setup">connect the project and upload a full snapshot</a>.
+          Keep your encryption passphrase somewhere you can reach from another device.</p>
+      </details>
+      <details>
+        <summary>I need to invite coworkers or store more than 10 GB</summary>
+        <p><a href="https://buy.stripe.com/8x27sLc2s4DSapn4ot2ZO01">Team ($29/month)</a>
+          includes 50 GB. To set up a team, use the owner’s email at checkout, then sign in
+          to the <a href="/dashboard">dashboard</a> with the emailed key to create the team
+          and invite members. If storage is the deciding factor,
+          <a href="/pricing#capacity">check how many backups will fit</a> before you buy.</p>
+      </details>
     </div>
   </div>
 </section>
