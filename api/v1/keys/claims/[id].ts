@@ -109,10 +109,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const mode = req.headers['sec-fetch-mode'];
   // Some webviews omit Fetch Metadata. Keep JSON and wildcard polling intact.
   const accept = req.headers.accept ?? '';
-  const [firstType, ...parameters] = accept.split(',', 1)[0].split(';');
-  const htmlRequest = !mode && firstType.trim().toLowerCase() === 'text/html'
-    && !parameters.some(value => /^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(value))
-    && !/\bapplication\/json\b/i.test(accept);
+  const acceptedTypes = accept.split(',').flatMap(range => {
+    const [type, ...parameters] = range.split(';');
+    if (parameters.some(value => /^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(value))) return [];
+    return [type.trim().toLowerCase()];
+  });
+  // A webview may list XHTML first. An explicit q=0 excludes a format.
+  const htmlRequest = !mode && acceptedTypes.includes('text/html')
+    && (acceptedTypes[0] === 'text/html' || acceptedTypes[0] === 'application/xhtml+xml')
+    && !acceptedTypes.includes('application/json');
   const browserVisit = navigation || htmlRequest;
 
   function returnToAgent() {
