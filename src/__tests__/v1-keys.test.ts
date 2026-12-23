@@ -779,6 +779,47 @@ describe('production Stripe mode', () => {
     expect(db.store.accounts).toBe(0);
   });
 
+  it('emails paid Pro access when only the subscription identifies the agent purchase', async () => {
+    const id = 'subscription_only_agent';
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.completed', livemode: true,
+      data: { object: {
+        id, mode: 'subscription', payment_status: 'paid', payment_link: null,
+        customer: 'customer', subscription: 'subscription', customer_details: { email: 'buyer@example.com' },
+      } },
+    });
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: 'price_inline' } }] },
+      metadata: { source: 'agent_v1_keys', product: 'pro', claim_id: claimId },
+    });
+
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(db.store.processed.has(id)).toBe(true);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      tier: 'pro', email: 'buyer@example.com', stripeSubscriptionId: 'subscription',
+    }));
+    expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
+  it.each([
+    { payment_link: 'other_link', items: 1, claim_id: claimId },
+    { payment_link: null, items: 2, claim_id: claimId },
+    { payment_link: null, items: 1, claim_id: '' },
+  ])('does not infer agent access from ambiguous subscription metadata %j', async ({ payment_link, items, claim_id }) => {
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: Array(items).fill({ price: { id: 'price_inline' } }) },
+      metadata: { source: 'agent_v1_keys', product: 'pro', claim_id },
+    });
+    await fulfillCheckoutSession({
+      id: 'ambiguous_checkout', mode: 'subscription', payment_status: 'paid', payment_link,
+      customer: 'customer', subscription: 'subscription', customer_details: { email: 'buyer@example.com' },
+    } as Stripe.Checkout.Session);
+    expect(db.store.accounts).toBe(0);
+  });
+
   it('emails paid Pro access when only the retrieved Checkout identifies the agent purchase', async () => {
     const id = 'partial_paid_agent';
     stripeState.constructEvent.mockReturnValueOnce({

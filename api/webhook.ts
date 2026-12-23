@@ -368,10 +368,18 @@ async function resolvePaidTier(
 
   if (agentCheckout) return tier ?? 'pro';
 
-  if (overdue || tier === 'pro') return tier;
+  if (overdue || tier) return tier;
 
   const claim = await getKeyClaimBySessionId(session.id);
-  return claim ? 'pro' : tier;
+  if (claim) return 'pro';
+
+  // Inline Pro checkouts also stamp the subscription. If the claim row is
+  // missing, use the renewal checks to recover email delivery for a single
+  // active plan without borrowing another checkout's claim.
+  if (subscription.status === 'active' && !session.payment_link && subscription.items.data.length === 1) {
+    return paidPlan(subscription);
+  }
+  return undefined;
 }
 
 function missingSubscriptionPrice(subscription: Stripe.Subscription): boolean {
