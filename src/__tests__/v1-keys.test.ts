@@ -370,6 +370,8 @@ describe('production Stripe mode', () => {
   it.each([
     { 'sec-fetch-mode': 'navigate' },
     { accept: 'text/html,application/xhtml+xml' },
+    { accept: 'application/xhtml+xml,text/html;q=0.9,*/*;q=0.8' },
+    { accept: 'text/html,application/json;q=0' },
   ])('opens unpaid Pro checkout in a browser from the original claim %j', async headers => {
     vi.stubEnv('VERCEL_ENV', 'production');
     stripeState.liveSession = true;
@@ -1567,6 +1569,8 @@ describe('GET /v1/keys/claims/:id', () => {
     { 'sec-fetch-dest': 'document' },
     { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' },
     { accept: 'text/html;q=1.0,application/xhtml+xml;q=0.9,*/*;q=0.8' },
+    { accept: 'application/xhtml+xml,text/html;q=0.9,*/*;q=0.8' },
+    { accept: 'text/html,application/json;q=0' },
   ])('keeps the paid key for the agent when a buyer opens the claim link %j', async headers => {
     db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
     const query = { id: claimId };
@@ -1586,7 +1590,7 @@ describe('GET /v1/keys/claims/:id', () => {
     expect(agent.body).toEqual({ api_key: 'fixture', claimed: true });
   });
 
-  it.each(['text/html;q=0, */*', 'text/html;q=0.5, application/json', '*/*'])(
+  it.each(['text/html;q=0, */*', 'text/html;q=0.5, application/json', '*/*', '*/*, text/html;q=0.1'])(
     'delivers the paid key to an agent accepting %s',
     async accept => {
       db.store.claim = { ...unpaidClaim(), status: 'issued', api_key: 'fixture' };
