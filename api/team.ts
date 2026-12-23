@@ -176,18 +176,20 @@ async function handleInviteMember(account: Account, req: VercelRequest, res: Ver
     action: 'team.member.invited',
     resourceType: 'team_member',
     resourceId: member.id,
-    metadata: { email, role },
+    metadata: { email, role: member.role },
   });
 
-  // Fire-and-forget invite email; do not fail the request if SMTP is down.
   try {
     await sendEmail({
       to: email,
       subject: `You've been invited to join ${team.name} on SaveState`,
-      html: inviteEmailHtml({ teamName: team.name, inviterEmail: account.email, role, linked: !!member.account_id }),
+      html: inviteEmailHtml({ teamName: team.name, inviterEmail: account.email, role: member.role, linked: !!member.account_id }),
     });
-  } catch (err) {
-    console.error(`Failed to send invite email to ${email}:`, err);
+  } catch {
+    return res.status(502).json({
+      code: 'invite_email_failed',
+      error: 'Invitation saved, but email delivery failed. Resubmit the invitation to retry.',
+    });
   }
 
   return res.status(201).json({ member: serializeMember(member) });
