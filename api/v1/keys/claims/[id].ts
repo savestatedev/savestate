@@ -115,13 +115,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     && !/\bapplication\/json\b/i.test(accept);
   const browserVisit = navigation || htmlRequest;
 
+  function returnToAgent() {
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Location', '/agent-checkout-return');
+    return res.status(303).end();
+  }
+
+  function processingResponse() {
+    if (browserVisit) return returnToAgent();
+    return res.status(202).json({
+      status: 'processing',
+      claim_url: self,
+    });
+  }
+
   if (claim.status === 'issued') {
     // Opening the link in a tab must not spend the agent's one-time claim.
-    if (browserVisit) {
-      res.setHeader('Referrer-Policy', 'no-referrer');
-      res.setHeader('Location', '/agent-checkout-return');
-      return res.status(303).end();
-    }
+    if (browserVisit) return returnToAgent();
 
     let apiKey;
     try {
@@ -139,12 +149,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  if (claim.status === 'processing') {
-    return res.status(202).json({
-      status: 'processing',
-      claim_url: self,
-    });
-  }
+  if (claim.status === 'processing') return processingResponse();
 
   // Stripe can expire Checkout before the local claim deadline.
   const session = await retrieveCheckout(claim.stripe_session_id);
@@ -163,12 +168,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(410).json({ error: 'claim_expired' });
   }
 
-  if (pending) {
-    return res.status(202).json({
-      status: 'processing',
-      claim_url: self,
-    });
-  }
+  if (pending) return processingResponse();
 
   if (!canOfferProCheckout()) {
     return res.status(503).json({ error: 'Checkout is not configured', claim_url: self });
