@@ -141,11 +141,14 @@
 
     <section id="capacity" hidden>
       <h2>How much cloud storage will I need?</h2>
-      <p>Enter the average size of your encrypted .saf.enc files and how many snapshots you save across all projects per day, week or month. For monthly exports, choose Month and enter 12 months for a year of history. The estimate assumes empty storage and a steady file size.</p>
+      <p>Enter the average size of your encrypted .saf.enc files and how many snapshots you save across all projects per day, week or month. For monthly exports, choose Month and enter 12 months for a year of history. If you plan to keep older backups alongside new ones, enter their combined size separately. For example, enter 2048 MiB for 2 GiB of existing archives.</p>
       <label for="samples">Optional: select one or more .saf.enc snapshots to calculate the average. Files stay on this device. The estimate uses exact sizes even when the displayed average rounds up or down.</label>
       <input id="samples" type="file" accept=".saf.enc" multiple>
       <div class="inputs">
-        <label>Average snapshot size (MiB)
+        <label>Existing archives to keep (MiB)
+          <input id="existing" type="number" min="0" step="0.01" value="0">
+        </label>
+        <label>Average new snapshot size (MiB)
           <input id="size" type="number" min="0.01" step="0.01" value="2">
         </label>
         <label>Estimate by
@@ -166,7 +169,7 @@
         <input id="create-team" type="checkbox">
         I need to create a team and invite members
       </label>
-      <output for="samples size period frequency count create-team"></output>
+      <output for="samples existing size period frequency count create-team"></output>
     </section>
 
     <h2 id="claim">Get the API key</h2>
@@ -208,6 +211,7 @@
 
 <script>
 const capacity = document.getElementById('capacity');
+const existing = capacity.querySelector('#existing');
 const size = capacity.querySelector('#size');
 const periods = capacity.querySelector('#count');
 const period = capacity.querySelector('#period');
@@ -239,6 +243,10 @@ function estimateStorage() {
     ? files.reduce((sum, file) => sum + file.size, 0) / files.length / (1024 ** 2)
     : null;
   if (averageMiB !== null) size.value = Math.max(0.01, averageMiB).toFixed(2);
+  if (!existing.value || !existing.validity.valid) {
+    result.textContent = 'Enter the total size of existing archives in MiB with up to two decimal places. Enter 0 to start empty.';
+    return;
+  }
   if ([size, frequency, periods].some(input => !input.value || !input.validity.valid)) {
     result.textContent = 'Enter a size of at least 0.01 MiB in hundredths and positive whole numbers for snapshot count and history length.';
     return;
@@ -249,13 +257,17 @@ function estimateStorage() {
     ? Math.round(size.valueAsNumber * 100)
     : averageMiB * 100;
   const periodHundredths = sizeHundredths * frequency.valueAsNumber;
-  const total = periodHundredths * periods.valueAsNumber / 100;
+  const reserved = Math.round(existing.valueAsNumber * 100);
+  const total = (reserved + periodHundredths * periods.valueAsNumber) / 100;
   const coverage = gib => {
-    const fullPeriods = Math.floor(gib * 1024 * 100 / periodHundredths);
-    if (!fullPeriods) return 'less than one ' + unit;
-    return fullPeriods.toLocaleString('en-US') + ' ' + unit + (fullPeriods === 1 ? '' : 's');
+    const available = gib * 1024 * 100 - reserved;
+    if (available < 0) return 'cannot fit the existing archives';
+    if (available === 0) return 'has no room for new snapshots';
+    const fullPeriods = Math.floor(available / periodHundredths);
+    if (!fullPeriods) return 'holds less than one ' + unit;
+    return 'holds up to ' + fullPeriods.toLocaleString('en-US') + ' ' + unit + (fullPeriods === 1 ? '' : 's');
   };
-  const comparison = `At this rate, Pro holds up to ${coverage(10)} of history and Team holds up to ${coverage(50)}.`;
+  const comparison = `For new snapshots, Pro ${coverage(10)} and Team ${coverage(50)}.`;
   if (total > 50 * 1024) {
     result.textContent = `${comparison} Your target exceeds the Team limit of 51,200 MiB. Keep fewer snapshots in the cloud or use local storage.`;
     return;
