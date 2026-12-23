@@ -779,6 +779,32 @@ describe('production Stripe mode', () => {
     expect(db.store.accounts).toBe(0);
   });
 
+  it('emails paid Pro access when only the retrieved Checkout identifies the agent purchase', async () => {
+    const id = 'partial_paid_agent';
+    stripeState.constructEvent.mockReturnValueOnce({
+      type: 'checkout.session.completed', livemode: true,
+      data: { object: { id, mode: 'subscription', payment_status: 'paid', customer: 'customer' } },
+    });
+    stripeState.retrieveSession.mockResolvedValueOnce({
+      id, mode: 'subscription', payment_status: 'paid', subscription: 'subscription',
+      metadata: { source: 'agent_v1_keys', product: 'pro', claim_id: claimId },
+      customer_details: { email: 'buyer@example.com' },
+    });
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: 'price_inline' } }] },
+    });
+
+    const res = mockRes();
+    await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(db.store.processed.has(id)).toBe(true);
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({
+      tier: 'pro', email: 'buyer@example.com', stripeSubscriptionId: 'subscription',
+    }));
+    expect(sendEmail).toHaveBeenLastCalledWith(expect.objectContaining({ to: 'buyer@example.com' }));
+  });
+
   it('delivers agent Pro access to the collected inbox when the event only has a prefill', async () => {
     stripeState.retrieveSubscription.mockResolvedValueOnce({
       status: 'active', items: { data: [{ price: { id: 'price_inline' } }] },

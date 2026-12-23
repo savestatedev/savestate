@@ -195,10 +195,13 @@ export async function fulfillCheckoutSession(session: Stripe.Checkout.Session, r
   if (!customer || !subscription || missingCheckoutEmail) {
     const current = await getStripe().checkout.sessions.retrieve(session.id);
     if (!session.mode && (current.mode === 'payment' || current.mode === 'setup')) return;
-    // A partial event can also omit the link needed to price the original purchase.
-    if (!session.payment_link) {
-      session = { ...session, payment_link: current.payment_link ?? null };
-    }
+    // The same refresh can recover the purchase source for inline Pro prices
+    // or the Payment Link for a hosted checkout.
+    session = {
+      ...session,
+      payment_link: session.payment_link || current.payment_link || null,
+      metadata: { ...session.metadata, ...current.metadata },
+    };
     customer ??= current.customer;
     subscription ??= current.subscription;
     email = session.customer_details?.email || current.customer_details?.email
