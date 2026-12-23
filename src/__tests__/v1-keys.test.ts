@@ -1015,6 +1015,43 @@ describe('production Stripe mode', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  it('delivers settled Pro when only the stored claim identifies the unpaid replay', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    stripeState.liveSession = true;
+    await keysHandler(mockReq({}), mockRes());
+    const claim = db.store.claim!;
+    const replay = async (id = claim.stripe_session_id) => {
+      stripeState.constructEvent.mockReturnValueOnce({
+        type: 'checkout.session.completed', livemode: true,
+        data: { object: { id, payment_status: 'unpaid' } },
+      });
+      const res = mockRes();
+      await webhookHandler(Object.assign(Readable.from(['{}']), mockReq({})), res);
+      expect(res.statusCode).toBe(200);
+    };
+
+    await replay('unrelated_session');
+    expect(stripeState.retrieveSession).not.toHaveBeenCalled();
+
+    stripeState.retrieve = { status: 'complete', payment_status: 'unpaid' };
+    await replay();
+    expect(claim.status).toBe('unpaid');
+    expect(db.store.accounts).toBe(0);
+
+    stripeState.retrieve = {
+      status: 'complete', payment_status: 'paid', customer: 'customer',
+      subscription: 'subscription', customer_details: { email: 'buyer@example.com' },
+    };
+    stripeState.retrieveSubscription.mockResolvedValueOnce({
+      status: 'active', items: { data: [{ price: { id: 'inline_pro' } }] },
+    });
+    await replay();
+    expect(claim.status).toBe('issued');
+    expect(createAccount).toHaveBeenLastCalledWith(expect.objectContaining({ tier: 'pro' }));
+    await replay();
+    expect(db.store.accounts).toBe(1);
+  });
+
   it('delivers settled Team access when only the Payment Link identifies a partial completion', async () => {
     vi.mocked(sendEmail).mockClear();
     const deliver = async (mode: 'payment' | 'subscription') => {
