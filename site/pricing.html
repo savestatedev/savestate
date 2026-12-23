@@ -31,7 +31,7 @@
   #capacity h2 { margin-top: 0; }
   #capacity #samples { display: block; max-width: 100%; margin: .5rem 0 1rem; font: inherit; }
   #capacity .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
-  #capacity .inputs input { display: block; width: 100%; margin-top: .4rem; padding: .65rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--text-dim); border-radius: var(--radius-sm); }
+  #capacity .inputs :is(input, select) { display: block; width: 100%; margin-top: .4rem; padding: .65rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--text-dim); border-radius: var(--radius-sm); }
   #capacity .team-option { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; }
   #capacity output { display: block; margin-top: 1rem; }
 </style>
@@ -141,17 +141,24 @@
 
     <section id="capacity" hidden>
       <h2>How much cloud storage will I need?</h2>
-      <p>Enter the average size of your encrypted .saf.enc files and the total number of snapshots you save each day across all projects. The estimate assumes empty storage and a steady file size.</p>
+      <p>Enter the average size of your encrypted .saf.enc files and how many snapshots you save across all projects per day, week or month. For monthly exports, choose Month and enter 12 months for a year of history. The estimate assumes empty storage and a steady file size.</p>
       <label for="samples">Optional: select one or more .saf.enc snapshots to calculate the average. Files stay on this device. The estimate uses exact sizes even when the displayed average rounds up or down.</label>
       <input id="samples" type="file" accept=".saf.enc" multiple>
       <div class="inputs">
         <label>Average snapshot size (MiB)
           <input id="size" type="number" min="0.01" step="0.01" value="2">
         </label>
-        <label>Snapshots per day
-          <input id="daily" type="number" min="1" step="1" value="1">
+        <label>Estimate by
+          <select id="period">
+            <option value="day">Day</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
+          </select>
         </label>
-        <label>Days of history to keep
+        <label>Snapshots per <span id="unit">day</span>
+          <input id="frequency" type="number" min="1" step="1" value="1">
+        </label>
+        <label><span id="units">Days</span> of history to keep
           <input id="count" type="number" min="1" step="1" value="365">
         </label>
       </div>
@@ -159,7 +166,7 @@
         <input id="create-team" type="checkbox">
         I need to create a team and invite members
       </label>
-      <output for="samples size daily count create-team"></output>
+      <output for="samples size period frequency count create-team"></output>
     </section>
 
     <h2 id="claim">Get the API key</h2>
@@ -202,15 +209,26 @@
 <script>
 const capacity = document.getElementById('capacity');
 const size = capacity.querySelector('#size');
-const days = capacity.querySelector('#count');
-const daily = capacity.querySelector('#daily');
+const periods = capacity.querySelector('#count');
+const period = capacity.querySelector('#period');
+const frequency = capacity.querySelector('#frequency');
 const createTeam = capacity.querySelector('#create-team');
 const result = capacity.querySelector('output');
 const samples = capacity.querySelector('#samples');
 
 size.addEventListener('input', () => { samples.value = ''; });
 
+// Keep the initial one-year example useful until the buyer sets a horizon.
+let useExample = true;
+periods.addEventListener('input', () => { useExample = false; });
+period.addEventListener('input', () => {
+  if (useExample) periods.value = { day: 365, week: 52, month: 12 }[period.value];
+});
+
 function estimateStorage() {
+  const unit = period.value;
+  capacity.querySelector('#unit').textContent = unit;
+  capacity.querySelector('#units').textContent = unit[0].toUpperCase() + unit.slice(1) + 's';
   const files = Array.from(samples.files);
   if (files.some(file => !file.size || !file.name.toLowerCase().endsWith('.saf.enc'))) {
     result.textContent = 'Choose nonempty .saf.enc files or enter an average size manually.';
@@ -221,8 +239,8 @@ function estimateStorage() {
     ? files.reduce((sum, file) => sum + file.size, 0) / files.length / (1024 ** 2)
     : null;
   if (averageMiB !== null) size.value = Math.max(0.01, averageMiB).toFixed(2);
-  if ([size, daily, days].some(input => !input.value || !input.validity.valid)) {
-    result.textContent = 'Enter a size of at least 0.01 MiB in hundredths and positive whole numbers for snapshots per day and days of history.';
+  if ([size, frequency, periods].some(input => !input.value || !input.validity.valid)) {
+    result.textContent = 'Enter a size of at least 0.01 MiB in hundredths and positive whole numbers for snapshot count and history length.';
     return;
   }
 
@@ -230,12 +248,12 @@ function estimateStorage() {
   const sizeHundredths = averageMiB === null
     ? Math.round(size.valueAsNumber * 100)
     : averageMiB * 100;
-  const dailyHundredths = sizeHundredths * daily.valueAsNumber;
-  const total = dailyHundredths * days.valueAsNumber / 100;
+  const periodHundredths = sizeHundredths * frequency.valueAsNumber;
+  const total = periodHundredths * periods.valueAsNumber / 100;
   const coverage = gib => {
-    const fullDays = Math.floor(gib * 1024 * 100 / dailyHundredths);
-    if (!fullDays) return 'less than one day';
-    return fullDays.toLocaleString('en-US') + (fullDays === 1 ? ' day' : ' days');
+    const fullPeriods = Math.floor(gib * 1024 * 100 / periodHundredths);
+    if (!fullPeriods) return 'less than one ' + unit;
+    return fullPeriods.toLocaleString('en-US') + ' ' + unit + (fullPeriods === 1 ? '' : 's');
   };
   const comparison = `At this rate, Pro holds up to ${coverage(10)} of history and Team holds up to ${coverage(50)}.`;
   if (total > 50 * 1024) {
