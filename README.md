@@ -1,5 +1,7 @@
 # ⚡ SaveState
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-savestatedev-savestate-3f2b3ec5/badge.svg)](https://www.tensorblock.co/mcp/servers/github-savestatedev-savestate-3f2b3ec5)
+
 ### Your AI's memory. Yours.
 
 **The portable, encrypted memory layer for every AI you use.**
